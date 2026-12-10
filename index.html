@@ -180,6 +180,10 @@
     <svg class="icon" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
     <span class="label">New chat</span>
   </button>
+  <button id="chatsBtn" title="Conversations">
+    <svg class="icon" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>
+    <span class="label">Chats</span>
+  </button>
   <button id="filesBtn" title="Files">
     <svg class="icon" viewBox="0 0 24 24"><path d="M4 7h6l2 2h8v10H4z"/></svg>
     <span class="label">Files</span>
@@ -301,6 +305,7 @@
   });
   sendBtn.addEventListener('click', go);
   document.getElementById('newChat').addEventListener('click', function(){
+    setConv('');
     thread.textContent = ''; hero.classList.remove('gone'); input.value = ''; autosize(); input.focus();
   });
   Array.prototype.forEach.call(document.querySelectorAll('.chip'), function(b){
@@ -339,6 +344,16 @@
   }
   unlockBtn.addEventListener('click', unlock);
   codeInput.addEventListener('keydown', function(e){ if (e.key === 'Enter'){ e.preventDefault(); unlock(); } });
+
+  // Which saved conversation this page has open. The run is told, so the messages and the files it
+  // leaves behind belong to that conversation and come back when it is opened again.
+  var CONV_KEY = 'nufena.conversation';
+  var currentConv = '';
+  try { currentConv = localStorage.getItem(CONV_KEY) || ''; } catch (e) {}
+  function setConv(id){
+    currentConv = id || '';
+    try { if (currentConv) localStorage.setItem(CONV_KEY, currentConv); else localStorage.removeItem(CONV_KEY); } catch (e) {}
+  }
 
   function newTurn(text){
     hero.classList.add('gone');
@@ -466,7 +481,7 @@
     fetch(RUN_URL, {
       method: 'POST',
       headers: headers,
-      body: JSON.stringify({ request: text })
+      body: JSON.stringify({ request: text, conversation: currentConv || '' })
     }).then(function(res){
       if (res.status === 401){
         dropToken();
@@ -502,7 +517,9 @@
                 try { data = JSON.parse(line.slice(5).trim()); } catch (e) { data = null; }
               }
             });
-            if (ev === 'step' && data && (data.status === 'done' || data.status === 'thin')){
+            if (ev === 'conversation' && data && data.id){
+              setConv(data.id);
+            } else if (ev === 'step' && data && (data.status === 'done' || data.status === 'thin')){
               setOutput(t, data.index, data);
               setStep(t, data.index, data.status, data);
             } else if (ev === 'step' && data){
@@ -568,13 +585,20 @@
     return panelBody;
   }
 
+  document.getElementById('chatsBtn').addEventListener('click', function(){ showChats(); });
   document.getElementById('filesBtn').addEventListener('click', function(){ showFiles(); });
   document.getElementById('settingsBtn').addEventListener('click', function(){ showSettings(); });
 
   function showFiles(){
     var b = openPanel('Files');
     b.appendChild(el('p', 'muted', 'Your files are still here next time. Your machine is not: every run gets a fresh one, so what a run writes stays, but nothing keeps running between messages.'));
-    api('/files').then(function(r){
+    var listUrl = currentConv ? ('/conversation-files?id=' + encodeURIComponent(currentConv)) : '/files';
+    var delUrl = function(name){
+      return currentConv
+        ? ('/conversation-files?id=' + encodeURIComponent(currentConv) + (name ? '&name=' + encodeURIComponent(name) : ''))
+        : ('/files' + (name ? '?name=' + encodeURIComponent(name) : ''));
+    };
+    api(listUrl).then(function(r){
       if (r.status === 401) return { locked: true };
       return r.json();
     }).then(function(j){
@@ -594,7 +618,7 @@
         var del = el('button', null, 'Delete');
         del.addEventListener('click', function(){
           del.disabled = true;
-          api('/files?name=' + encodeURIComponent(f.name), { method: 'DELETE' }).then(function(){ showFiles(); });
+          api(delUrl(f.name), { method: 'DELETE' }).then(function(){ showFiles(); });
         });
         row.appendChild(del);
         b.appendChild(row);
@@ -602,13 +626,102 @@
       var all = el('button', null, 'Delete all my files');
       all.addEventListener('click', function(){
         all.disabled = true;
-        api('/files', { method: 'DELETE' }).then(function(){ showFiles(); });
+        api(delUrl(''), { method: 'DELETE' }).then(function(){ showFiles(); });
       });
       b.appendChild(el('div', 'note', ''));
       b.appendChild(all);
     }).catch(function(){
       b.appendChild(el('p', 'muted', 'Could not load your files just now.'));
     });
+  }
+
+  // ---- saved conversations -------------------------------------------------
+  function whenText(iso){
+    if (!iso) return '';
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return '';
+    return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + ' \u00b7 ' +
+      d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+  }
+
+  function showChats(){
+    var b = openPanel('Chats');
+    b.appendChild(el('p', 'muted', 'Each conversation keeps its messages and the files its runs left behind, tied to this account rather than this browser.'));
+    api('/conversations').then(function(r){
+      if (r.status === 401) return { locked: true };
+      return r.json();
+    }).then(function(j){
+      if (j && j.locked){
+        b.appendChild(el('p', 'muted', 'Unlock with the access code first, then your conversations show here.'));
+        return;
+      }
+      var rows = (j && j.conversations) || [];
+      if (!rows.length){
+        b.appendChild(el('p', 'muted', 'Nothing saved yet. The next thing you send is kept here as the first conversation.'));
+        return;
+      }
+      rows.forEach(function(c){
+        var row = el('div', 'row');
+        var nm = el('button', 'nm', c.title || 'Untitled');
+        nm.style.textAlign = 'left';
+        nm.style.background = 'transparent';
+        nm.style.border = '0';
+        nm.style.color = 'inherit';
+        nm.style.font = 'inherit';
+        nm.style.cursor = 'pointer';
+        nm.addEventListener('click', function(){ openConversation(c.id); });
+        row.appendChild(nm);
+        row.appendChild(el('span', 'sz', whenText(c.updated)));
+        var del = el('button', null, 'Delete');
+        del.addEventListener('click', function(){
+          del.disabled = true;
+          api('/conversation?id=' + encodeURIComponent(c.id), { method: 'DELETE' }).then(function(){
+            if (c.id === currentConv) setConv('');
+            showChats();
+          });
+        });
+        row.appendChild(del);
+        b.appendChild(row);
+      });
+    }).catch(function(){
+      b.appendChild(el('p', 'muted', 'Could not load your conversations just now.'));
+    });
+  }
+
+  function openConversation(id){
+    api('/conversation?id=' + encodeURIComponent(id)).then(function(r){ return r.json(); }).then(function(j){
+      var doc = j && j.conversation;
+      if (!doc) return;
+      setConv(doc.id);
+      thread.textContent = '';
+      hero.classList.add('gone');
+      var asked = '';
+      (doc.msgs || []).forEach(function(m){
+        if (m.role === 'user'){ asked = m.text || ''; return; }
+        var t = newTurn(asked || '(no message)');
+        (m.steps || []).forEach(function(st){
+          var li = el('li', st.ok === false ? 'failed' : 'done');
+          var row = el('div', 'row');
+          row.appendChild(el('span', 'dot'));
+          row.appendChild(el('span', 'title', st.title || 'step'));
+          row.appendChild(el('span', 'state', st.ok === false ? 'failed' : 'done'));
+          li.appendChild(row);
+          if (st.note) li.appendChild(el('div', 'detail', st.note));
+          if (st.output){
+            var out = el('div', 'out');
+            var pre = document.createElement('pre');
+            pre.textContent = st.output;
+            out.appendChild(pre);
+            li.appendChild(out);
+          }
+          t.steps.appendChild(li);
+        });
+        t.answer.textContent = m.text || '';
+        asked = '';
+      });
+      panel.hidden = true; panelBody.innerHTML = '';
+      scrollDown();
+    }).catch(function(){});
   }
 
   function showSettings(){
