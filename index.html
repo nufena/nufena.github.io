@@ -546,13 +546,15 @@
       var box = el('div', 'files');
       (data.files || []).forEach(function(f){
         if (f.image){
-          // A picture the run made is shown, not described: the store hands back the same bytes an
-          // image decoder would fetch, so this img and a decoder see one file.
+          // A picture the run made is shown, not described, and it stands in place of its own chip:
+          // the store hands back the same bytes an image decoder would fetch, so this img and a
+          // decoder see one file. A row reading "triangle.png 423 bytes" under the picture is noise.
           var img = el('img', 'shot');
           img.setAttribute('src', f.url);
           img.setAttribute('alt', f.name);
           img.setAttribute('loading', 'lazy');
           box.appendChild(img);
+          return;
         }
         var a = el('a', null, f.name);
         a.setAttribute('href', f.url);
