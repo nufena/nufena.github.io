@@ -33,6 +33,9 @@
   body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:15px;
     -webkit-font-smoothing:antialiased;display:flex;overflow:hidden}
 
+  .gate-or{color:var(--ink-3);font-size:12px;text-align:center;margin:12px 0 8px}
+  #gsi{display:flex;justify-content:center}
+
   /* ---- panels ---- */
   .panel{position:fixed;inset:0;background:rgba(0,0,0,.38);display:grid;place-items:center;z-index:40}
   .panel[hidden]{display:none}
@@ -247,9 +250,13 @@
       <button id="unlock">Unlock</button>
     </div>
     <div class="gate-err" id="gateErr" hidden></div>
+    <div class="gate-or">or</div>
+    <div id="gsi"></div>
+    <div class="gate-err" id="googleErr" hidden></div>
   </div>
 </div>
 
+<script src="https://accounts.google.com/gsi/client" async defer></script>
 <script>
 (function(){
   var input = document.getElementById('input');
@@ -645,6 +652,43 @@
         b.appendChild(rm);
       }
     }).catch(function(){});
+  }
+
+  // ---- the second door: Google ----
+  var GOOGLE_CLIENT_ID = '270043434972-jegvqv64ikf49eljolb54dcu431q0d84.apps.googleusercontent.com';
+  var googleErr = document.getElementById('googleErr');
+
+  function googleMessage(text){
+    if (!googleErr) return;
+    googleErr.textContent = text;
+    googleErr.hidden = !text;
+  }
+
+  function onGoogle(response){
+    if (!response || !response.credential){ googleMessage('Google did not return a sign-in.'); return; }
+    googleMessage('');
+    fetch(API_BASE + '/google', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ credential: response.credential })
+    }).then(function(r){ return r.json().then(function(j){ return { ok: r.ok, j: j }; }); })
+      .then(function(out){
+        if (!out.ok || !out.j || !out.j.token){ googleMessage((out.j && out.j.error) || 'That sign-in did not go through.'); return; }
+        setToken(out.j.token);
+        hideGate();
+      })
+      .catch(function(){ googleMessage('That sign-in did not go through.'); });
+  }
+
+  function mountGoogle(){
+    if (!window.google || !google.accounts || !google.accounts.id) return false;
+    google.accounts.id.initialize({ client_id: GOOGLE_CLIENT_ID, callback: onGoogle, auto_select: false });
+    google.accounts.id.renderButton(document.getElementById('gsi'), { theme: 'outline', size: 'large', text: 'continue_with', shape: 'pill' });
+    return true;
+  }
+  if (!mountGoogle()){
+    var tries = 0;
+    var t = setInterval(function(){ tries += 1; if (mountGoogle() || tries > 20) clearInterval(t); }, 400);
   }
 
   // Ask the server whether this deployment is gated at all. A 401 on the diagnostics route means
