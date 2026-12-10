@@ -156,6 +156,16 @@
   .answer{margin-top:24px;font-size:16px;line-height:26px;color:var(--ink);
     white-space:pre-wrap;word-break:break-word}
   .answer h2{font-size:20px;line-height:28px;font-weight:500;margin:20px 0 10px}
+  .run-blocks{margin-top:16px}
+  .run-blocks[hidden]{display:none}
+  .block-label{font-size:12px;color:#6b7280;margin:0 0 6px}
+  .block-code,.block-out,.answer .fence{background:#f8f9fa;border:1px solid #e3e3e3;border-radius:12px;
+    padding:12px 14px;font:12.5px/19px var(--mono);white-space:pre-wrap;word-break:break-word;
+    margin:0 0 12px;direction:ltr;text-align:left;color:#1f1f1f;max-height:360px;overflow:auto}
+  @media (prefers-color-scheme: dark){
+    .block-code,.block-out,.answer .fence{background:#1e1f20;border-color:#2d2f31;color:#e3e3e3}
+  }
+  .answer code{background:var(--pill);border-radius:6px;padding:1px 5px;font-family:var(--mono);font-size:13.5px}
   .meta{margin-top:12px;font-size:11px;color:var(--ink-3);font-family:var(--mono)}
   .shot{display:block;max-width:min(100%,520px);border-radius:12px;border:1px solid var(--line);margin:0 0 8px}
   .files{margin-top:12px;font-size:13.5px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
@@ -314,7 +324,7 @@
     </div>
     <div class="under">
       <span>Code runs on a shared public sandbox and is kept there afterwards. Your message is sent to external services to be answered. Nufena keeps no history of it.</span>
-      <span class="build" id="build">b12101418</span>
+      <span class="build" id="build">b12101427</span>
     </div>
   </div>
 </div>
@@ -502,8 +512,11 @@
     var answer = el('div', 'answer');
     answer.setAttribute('dir', 'auto');
     var meta = el('div', 'meta');
+    var blocks = el('div', 'run-blocks');
+    blocks.hidden = true;
     turn.appendChild(ask); turn.appendChild(goal); turn.appendChild(steps);
-    turn.appendChild(answer); turn.appendChild(meta);
+    turn.appendChild(answer); turn.appendChild(blocks); turn.appendChild(meta);
+    turn.blocks = blocks;
     thread.appendChild(turn);
     scrollDown();
     return { root: turn, goal: goal, steps: steps, answer: answer, meta: meta, items: [] };
@@ -580,10 +593,51 @@
   // The conversation reads like a chat: the question, a plain working line, then the answer. The
   // plan, the code and the per-step states are the machine's own bookkeeping and stay off the
   // screen, which is what he asked for.
+  // One prose answer, and the tool output still shows. A sandbox run, its exit status and its
+  // printed output are not a second answer, so they render as their own blocks under the answer.
+  function renderAnswer(node, text){
+    var src = String(text || '');
+    var esc = src.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    var parts = esc.split(/```/);
+    var html = '';
+    for (var i = 0; i < parts.length; i++){
+      if (i % 2 === 1){
+        html += '<pre class="fence">' + parts[i].replace(/^[a-zA-Z0-9]+\n/, '') + '</pre>';
+        continue;
+      }
+      var lines = parts[i].split('\n');
+      for (var j = 0; j < lines.length; j++){
+        var line = lines[j].replace(/^\s*[*\u2022-]\s+/, '\u2022 ');
+        line = line.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+        line = line.replace(/`([^`]+)`/g, '<code>$1</code>');
+        html += line + (j === lines.length - 1 ? '' : '\n');
+      }
+    }
+    node.innerHTML = html;
+  }
+
+  function plural(n, one, many){ return n + ' ' + (n === 1 ? one : many); }
+
+  function showRunBlocks(t, run){
+    if (!t.blocks || !run) return;
+    t.blocks.textContent = '';
+    if (run.code){
+      t.blocks.appendChild(el('div', 'block-label', 'the script'));
+      t.blocks.appendChild(el('pre', 'block-code', run.code));
+    }
+    if (run.output !== undefined && run.output !== null && String(run.output).trim()){
+      var exit = (run.exit === null || run.exit === undefined) ? '' : ' \u00b7 exit ' + run.exit;
+      t.blocks.appendChild(el('div', 'block-label', 'what it printed' + exit));
+      t.blocks.appendChild(el('pre', 'block-out', String(run.output)));
+    }
+    t.blocks.hidden = false;
+    scrollDown();
+  }
+
   function handle(t, ev, data){
     if (ev === 'status'){ tag.textContent = 'working'; }
     else if (ev === 'plan' || ev === 'code' || ev === 'step' || ev === 'retry' || ev === 'timing'){ return; }
-    else if (ev === 'answer'){ t.answer.textContent = data.text; scrollDown(); }
+    else if (ev === 'answer'){ renderAnswer(t.answer, data.text); showRunBlocks(t, t.ran); scrollDown(); }
     else if (ev === 'failed'){ t.answer.textContent = data.reason || 'That did not finish. Try again.'; scrollDown(); }
     else if (ev === 'files'){
       var box = el('div', 'files');
@@ -609,8 +663,9 @@
       scrollDown();
     }
     else if (ev === 'metrics'){
-      t.meta.textContent = data.steps + ' steps \u00b7 ' + data.llmCalls + ' model calls \u00b7 ' +
-        data.sandboxRuns + ' sandbox runs \u00b7 ' + data.seconds + 's';
+      t.meta.textContent = plural(data.steps, 'step', 'steps') + ' \u00b7 ' +
+        plural(data.llmCalls, 'model call', 'model calls') + ' \u00b7 ' +
+        plural(data.sandboxRuns, 'sandbox run', 'sandbox runs') + ' \u00b7 ' + data.seconds + 's';
     }
   }
 
@@ -673,6 +728,7 @@
             if (ev === 'conversation' && data && data.id){
               setConv(data.id);
             } else if (ev === 'step' && data && (data.status === 'done' || data.status === 'thin')){
+              if (data.code || data.output) t.ran = { code: data.code || '', lang: data.lang || '', output: data.output, exit: data.exit };
               setOutput(t, data.index, data);
               setStep(t, data.index, data.status, data);
             } else if (ev === 'step' && data){
