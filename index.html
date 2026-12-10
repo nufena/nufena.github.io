@@ -67,9 +67,10 @@
   .rail{width:72px;flex:0 0 72px;background:var(--rail);display:flex;flex-direction:column;
     align-items:center;gap:6px;padding:12px 0;transition:width .18s ease}
   .rail.open{width:260px;align-items:stretch;padding:12px 10px}
-  .rail button{background:transparent;border:0;color:var(--ink-2);font:inherit;cursor:pointer;
+  .rail a{text-decoration:none}
+  .rail button,.rail a{background:transparent;border:0;color:var(--ink-2);font:inherit;cursor:pointer;
     display:flex;align-items:center;gap:12px;border-radius:999px;padding:9px 10px;font-size:13.5px}
-  .rail.open button{padding:9px 14px}
+  .rail.open button,.rail.open a{padding:9px 14px}
   .rail button:hover{background:var(--pill-2)}
   .rail .label{display:none}
   .rail.open .label{display:inline}
@@ -193,9 +194,10 @@
     border:1px solid var(--line);border-radius:16px;padding:6px;min-width:200px;
     box-shadow:0 6px 24px rgba(0,0,0,.12);display:flex;flex-direction:column}
   .menu[hidden]{display:none}
-  .menu button{border:0;background:transparent;font:inherit;font-size:14.5px;text-align:start;
+  .menu a{text-decoration:none}
+  .menu button,.menu a{border:0;background:transparent;font:inherit;font-size:14.5px;text-align:start;
     padding:11px 14px;border-radius:10px;cursor:pointer;color:var(--ink)}
-  .menu button:hover{background:var(--pill)}
+  .menu button:hover,.menu a:hover{background:var(--pill)}
   .menu-foot .tag{border:0;padding:0;background:transparent;font-size:11px;color:var(--ink-3)}
   .menu-foot{display:flex;gap:10px;align-items:center;padding:8px 14px 4px;border-top:1px solid var(--line);
     margin-top:4px;font-size:11px;color:var(--ink-3)}
@@ -231,6 +233,10 @@
     <svg class="icon" viewBox="0 0 24 24"><path d="M4 7h6l2 2h8v10H4z"/></svg>
     <span class="label">Files</span>
   </button>
+  <a id="downloadLink" href="download.html" title="Download the app">
+    <svg class="icon" viewBox="0 0 24 24"><path d="M12 4v11M7.5 11l4.5 4.5 4.5-4.5M5 20h14"/></svg>
+    <span class="label">Download</span>
+  </a>
   <button id="settingsBtn" title="Settings">
     <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></svg>
     <span class="label">Settings</span>
@@ -281,6 +287,7 @@
     <button type="button" id="mNew">New chat</button>
     <button type="button" id="mChats">Conversations</button>
     <button type="button" id="mFiles">Files</button>
+    <a href="download.html" id="mDownload">Download the app</a>
     <button type="button" id="mAccount">Account</button>
     <div class="menu-foot"><span class="tag" id="tag">ready</span><span class="build" id="build">b1322</span></div>
   </div>

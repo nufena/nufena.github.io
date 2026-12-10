@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Download Nufena</title>
+<link rel="canonical" href="https://nufena.github.io/download.html">
+<meta name="description" content="Download Nufena for Android and Windows. Version, size, date and the exact checksum of each file.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20512%20512%22%20width%3D%22512%22%20height%3D%22512%22%3E%3Crect%20width%3D%22512%22%20height%3D%22512%22%20rx%3D%22112%22%20fill%3D%22%23EE9B00%22%2F%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%231a1200%22%20stroke-width%3D%2240%22%3E%0A%3Cellipse%20cx%3D%22256%22%20cy%3D%22256%22%20rx%3D%22176%22%20ry%3D%2276%22%20transform%3D%22rotate(-38%20256%20256)%22%2F%3E%0A%3Cellipse%20cx%3D%22256%22%20cy%3D%22256%22%20rx%3D%22176%22%20ry%3D%2276%22%20transform%3D%22rotate(38%20256%20256)%22%2F%3E%3C%2Fg%3E%3Ccircle%20cx%3D%22256%22%20cy%3D%22256%22%20r%3D%2248%22%20fill%3D%22%231a1200%22%2F%3E%3C%2Fsvg%3E">
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20512%20512%22%20width%3D%22512%22%20height%3D%22512%22%3E%3Crect%20width%3D%22512%22%20height%3D%22512%22%20rx%3D%22112%22%20fill%3D%22%23EE9B00%22%2F%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%231a1200%22%20stroke-width%3D%2240%22%3E%0A%3Cellipse%20cx%3D%22256%22%20cy%3D%22256%22%20rx%3D%22176%22%20ry%3D%2276%22%20transform%3D%22rotate(-38%20256%20256)%22%2F%3E%0A%3Cellipse%20cx%3D%22256%22%20cy%3D%22256%22%20rx%3D%22176%22%20ry%3D%2276%22%20transform%3D%22rotate(38%20256%20256)%22%2F%3E%3C%2Fg%3E%3Ccircle%20cx%3D%22256%22%20cy%3D%22256%22%20r%3D%2248%22%20fill%3D%22%231a1200%22%2F%3E%3C%2Fsvg%3E">
+<meta name="theme-color" content="#ffffff">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Download Nufena">
+<meta property="og:description" content="Nufena for Android and Windows: version, size, date and checksums.">
+<meta property="og:url" content="https://nufena.github.io/download.html">
+<style>
+  :root{
+    --bg:#ffffff; --ink:#1f1f1f; --ink-2:#444746; --ink-3:#6b7280;
+    --line:#dadce0; --pill:#f0f4f9; --accent:#A15C00; --accent-soft:#FDF1DC;
+    --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    --sans:"Google Sans Text",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#131314; --ink:#e3e3e3; --ink-2:#c4c7c5; --ink-3:#9aa0a6;
+      --line:#2d2f31; --pill:#1e1f20; --accent:#F5B84B; --accent-soft:#2A2318; }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:16px;line-height:26px;
+    -webkit-font-smoothing:antialiased}
+  a{color:var(--accent)}
+  .wrap{max-width:44rem;margin:0 auto;padding:0 20px 64px}
+  header{height:56px;display:flex;align-items:center;gap:10px;padding:0 8px}
+  header .brand{font-size:18px;font-weight:500}
+  header .brand svg{width:26px;height:26px;vertical-align:-6px;margin-right:6px}
+  header .spacer{flex:1}
+  header a.back{font-size:14px;color:var(--ink-2);text-decoration:none;border:1px solid var(--line);
+    border-radius:18px;padding:7px 14px}
+  header a.back:hover{border-color:var(--accent);color:var(--accent)}
+  h1{font-size:32px;line-height:40px;font-weight:500;margin:28px 0 6px}
+  .ver{color:var(--ink-2);font-size:15px;margin:0 0 4px}
+  .ver b{font-weight:500;color:var(--ink)}
+  .lead{color:var(--ink-2);font-size:15px;margin:18px 0 0}
+  .card{border:1px solid var(--line);border-radius:20px;padding:20px 22px;margin-top:22px}
+  .card h2{font-size:20px;line-height:28px;font-weight:500;margin:0 0 2px}
+  .card .sub{color:var(--ink-3);font-size:13px;margin:0 0 16px}
+  .facts{display:grid;grid-template-columns:max-content 1fr;gap:6px 16px;font-size:13px;margin:0 0 18px}
+  .facts dt{color:var(--ink-3)}
+  .facts dd{margin:0;font-family:var(--mono);font-size:12.5px;word-break:break-all;color:var(--ink-2)}
+  .get{display:inline-block;background:var(--accent);color:#fff;text-decoration:none;font-weight:500;
+    font-size:15px;border-radius:999px;padding:11px 22px}
+  @media (prefers-color-scheme: dark){ .get{color:#1a1200} }
+  .get:hover{filter:brightness(.95)}
+  .get small{display:block;font-weight:400;font-size:11.5px;opacity:.85;margin-top:1px}
+  ol.steps{margin:18px 0 0;padding-inline-start:20px;font-size:14px;line-height:23px;color:var(--ink-2)}
+  ol.steps li{margin-bottom:6px}
+  ol.steps b{color:var(--ink);font-weight:500}
+  .note{margin-top:26px;background:var(--pill);border-radius:14px;padding:14px 16px;font-size:14px;
+    line-height:23px;color:var(--ink-2)}
+  footer{margin-top:34px;font-size:12.5px;color:var(--ink-3)}
+  footer a{color:var(--ink-3)}
+</style>
+</head>
+<body>
+<header>
+  <span class="brand"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512"><rect width="512" height="512" rx="112" fill="#EE9B00"/><g fill="none" stroke="#1a1200" stroke-width="34">
+<ellipse cx="256" cy="256" rx="176" ry="72" transform="rotate(-38 256 256)"/>
+<ellipse cx="256" cy="256" rx="176" ry="72" transform="rotate(38 256 256)"/>
+</g>
+<circle cx="256" cy="256" r="52" fill="#1a1200"/>
+<circle cx="256" cy="256" r="22" fill="#EE9B00"/>
+
+</svg>Nufena</span>
+  <span class="spacer"></span>
+  <a class="back" href="/">Open Nufena</a>
+</header>
+<div class="wrap">
+  <h1>Download Nufena</h1>
+  <p class="ver">Version <b>1.0.0</b> &middot; 10 December 2026 &middot; free</p>
+  <p class="lead">Both apps open nufena.github.io, so the assistant inside them is always the current one: a new answer path, a new model or a new screen reaches them with no reinstall. You only download again when the version on this page changes.</p>
+
+  <div class="card">
+    <h2>Android</h2>
+    <p class="sub">Phone or tablet, Android 7 and newer</p>
+    <dl class="facts">
+      <dt>File</dt><dd>Nufena-1.0.0-7ab4db12.apk</dd>
+      <dt>Size</dt><dd>85 KB</dd>
+      <dt>Version</dt><dd>1.0.0</dd>
+      <dt>Date</dt><dd>10 December 2026</dd>
+      <dt>sha256</dt><dd>b1883e2647ba43f02b1683c5540f84c4142122b87bfd3b442114512eb29ea515</dd>
+    </dl>
+    <a class="get" href="files/Nufena-1.0.0-7ab4db12.apk" download>Download for Android<small>85 KB &middot; .apk</small></a>
+    <ol class="steps">
+      <li>Tap the button, then open the file that lands in <b>Downloads</b>.</li>
+      <li>Android asks once to allow installs from this app or browser: choose <b>Settings</b>, turn on <b>Allow from this source</b>, go back and tap <b>Install</b>.</li>
+      <li>Open Nufena and sign in with your email and the code it sends you.</li>
+    </ol>
+  </div>
+
+  <div class="card">
+    <h2>Windows</h2>
+    <p class="sub">Windows 10 and 11, 64-bit</p>
+    <dl class="facts">
+      <dt>File</dt><dd>Nufena-1.0.0-win64-08f2e371.zip</dd>
+      <dt>Size</dt><dd>1.15 MB</dd>
+      <dt>Version</dt><dd>1.0.0</dd>
+      <dt>Date</dt><dd>10 December 2026</dd>
+      <dt>sha256</dt><dd>5914352140341293c6d3e17ecd2a6c19a98a8110a590a6753492ee16163921d9</dd>
+    </dl>
+    <a class="get" href="files/Nufena-1.0.0-win64-08f2e371.zip" download>Download for Windows<small>1.15 MB &middot; .zip</small></a>
+    <ol class="steps">
+      <li><b>Extract the whole folder first</b> and run it from Desktop or Downloads, not from inside the zip.</li>
+      <li>Double-click <b>Nufena.exe</b>. If Windows shows <b>Windows protected your PC</b>, click <b>More info</b> then <b>Run anyway</b>: that message appears for any app without a paid signing certificate.</li>
+      <li>It needs Microsoft Edge WebView2, which Windows 11 and most Windows 10 already have.</li>
+    </ol>
+  </div>
+
+  <div class="note">Neither app copies the website: each one opens the live site, so a change made now is in your app the next time you open it. The checksum above is the fingerprint of the exact file you download: if it does not match, the file was changed on the way and should not be installed.</div>
+
+  <footer>Same files, same checksums as the archive of record at
+    <a href="https://github.com/nufena/nufena.github.io/releases/tag/v1.0.0">github.com/nufena/nufena.github.io</a>.
+    Machine-readable copy: <a href="version.json">version.json</a>.</footer>
+</div>
+</body>
+</html>

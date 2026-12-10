@@ -1,0 +1,17 @@
+{
+  "version": "1.0.0",
+  "date": "2026-12-10",
+  "notes": "First public build. Both apps open the live site, so the assistant inside them updates on its own; download again only when this version changes.",
+  "files": {
+    "android": {
+      "name": "Nufena-1.0.0-7ab4db12.apk",
+      "size": 87430,
+      "sha256": "b1883e2647ba43f02b1683c5540f84c4142122b87bfd3b442114512eb29ea515"
+    },
+    "windows": {
+      "name": "Nufena-1.0.0-win64-08f2e371.zip",
+      "size": 1203614,
+      "sha256": "5914352140341293c6d3e17ecd2a6c19a98a8110a590a6753492ee16163921d9"
+    }
+  }
+}
