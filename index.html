@@ -328,7 +328,7 @@
     </div>
     <div class="under">
       <span>Code runs on a shared public sandbox and is kept there afterwards. Your message is sent to external services to be answered. Nufena keeps no history of it.</span>
-      <span class="build" id="build">b12101550</span>
+      <span class="build" id="build">b12101559</span>
     </div>
   </div>
 </div>
@@ -726,8 +726,9 @@
       scrollDown();
     }
     else if (ev === 'metrics'){
-      t.meta.textContent = plural(data.steps, 'step', 'steps') + ' \u00b7 ' +
-        plural(data.llmCalls, 'model call', 'model calls') + ' \u00b7 ' +
+      // Facts about the run only. No step count and no list of what the steps were: the shape of the
+      // work stays off the screen.
+      t.meta.textContent = plural(data.llmCalls, 'model call', 'model calls') + ' \u00b7 ' +
         plural(data.sandboxRuns, 'sandbox run', 'sandbox runs') + ' \u00b7 ' + data.seconds + 's';
     }
   }
