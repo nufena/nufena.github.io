@@ -324,7 +324,7 @@
     </div>
     <div class="under">
       <span>Code runs on a shared public sandbox and is kept there afterwards. Your message is sent to external services to be answered. Nufena keeps no history of it.</span>
-      <span class="build" id="build">b12101435</span>
+      <span class="build" id="build">b12101436</span>
     </div>
   </div>
 </div>
@@ -1146,22 +1146,46 @@
     googleErr.hidden = !text;
   }
 
+  // A sign-in that never finishes is worse than one that fails: the person watches a spinner and
+  // the product looks broken. Every wait here has a deadline, and every failure writes a line the
+  // person can read on the gate.
   function onGoogle(response){
     if (!response || !response.credential){ googleMessage('Google did not return a sign-in.'); return; }
-    googleMessage('');
+    googleMessage('Signing you in...');
+    var done = false;
+    var giveUp = setTimeout(function(){
+      if (done) return;
+      done = true;
+      googleMessage('The sign-in did not answer in time. Try again, or use your email and a code.');
+    }, 15000);
     fetch(API_BASE + '/google', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ credential: response.credential })
     }).then(function(r){ return r.json().then(function(j){ return { ok: r.ok, j: j }; }); })
       .then(function(out){
-        if (!out.ok || !out.j || !out.j.token){ googleMessage((out.j && out.j.error) || 'That sign-in did not go through.'); return; }
+        if (done) return;
+        if (!out.ok || !out.j || !out.j.token){ done = true; clearTimeout(giveUp);
+          googleMessage((out.j && out.j.error) || 'That sign-in did not go through.'); return; }
         setToken(out.j.token);
-        setPerson(out.j.name || '', out.j.email || '');
-        paintAccount(); paintGreeting();
-        hideGate();
+        return fetch(WHO_URL, { headers: { authorization: 'Bearer ' + out.j.token } }).then(function(w){
+          if (done) return;
+          done = true; clearTimeout(giveUp);
+          if (!w.ok){
+            try { localStorage.removeItem('nufena.token'); } catch (e) {}
+            googleMessage('That sign-in was not accepted. Try again, or use your email and a code.');
+            return;
+          }
+          setPerson(out.j.name || '', out.j.email || '');
+          paintAccount(); paintGreeting();
+          hideGate();
+        });
       })
-      .catch(function(){ googleMessage('That sign-in did not go through.'); });
+      .catch(function(){
+        if (done) return;
+        done = true; clearTimeout(giveUp);
+        googleMessage('That sign-in did not go through.');
+      });
   }
 
   function mountGoogle(){
