@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Nufena</title>
 <link rel="canonical" href="https://nufena.github.io/">
-<meta name="build" content="2026-12-10.1302">
+<meta name="build" content="2026-12-10.1304">
 <meta name="description" content="Nufena: a free AI that plans, runs code in Linux and shows every step.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Nufena">
@@ -264,7 +264,7 @@
     <div class="under">
       <span class="model" id="model">Nufena 1 &middot; plans, runs code in Linux</span>
       <div class="spacer"></div>
-      <span class="build" id="build">build 2026-12-10.1302 &middot; </span><span>Code runs on a shared public sandbox and is kept there afterwards. Your message is sent to external services to be answered. Nufena keeps no history of it.</span>
+      <span class="build" id="build">build 2026-12-10.1304 &middot; </span><span>Code runs on a shared public sandbox and is kept there afterwards. Your message is sent to external services to be answered. Nufena keeps no history of it.</span>
     </div>
   </div>
 </div>
@@ -774,8 +774,17 @@
     if (!who || !lbl) return;
     var e = email();
     var signed = !!token();
-    who.textContent = e ? e.charAt(0).toUpperCase() : (signed ? '\u2713' : '?');
-    lbl.textContent = signed ? (e ? e.split('@')[0].slice(0, 12) : 'Signed in') : 'Sign in';
+    var mark = e ? e.charAt(0).toUpperCase() : (signed ? '\u2713' : '?');
+    var word = signed ? (e ? e.split('@')[0].slice(0, 12) : 'Signed in') : 'Sign in';
+    who.textContent = mark;
+    lbl.textContent = word;
+    // The desktop rail shows the same thing, so the session is never invisible on either layout.
+    var railWho = document.querySelector('#who .who');
+    var railLbl = document.querySelector('#who .label');
+    if (railWho) railWho.textContent = mark;
+    if (railLbl) railLbl.textContent = word;
+    var rw = document.getElementById('who');
+    if (rw) rw.title = e ? ('Signed in as ' + e) : (signed ? 'Signed in' : 'Sign in');
   }
 
   function showAccount(){
