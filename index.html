@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Nufena</title>
 <link rel="canonical" href="https://nufena.github.io/">
-<meta name="build" content="2026-12-10.1305">
+<meta name="build" content="2026-12-10.1312">
 <meta name="description" content="Nufena: a free AI that plans, runs code in Linux and shows every step.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Nufena">
@@ -205,7 +205,7 @@
     <span class="label">Settings</span>
   </button>
   <div class="grow"></div>
-  <button id="who" title="Mencx"><span class="who">M</span><span class="label">Mencx</span></button>
+  <button id="who" title="Account"><span class="who">?</span><span class="label">Account</span></button>
 </aside>
 
 <nav class="tabbar" id="tabbar">
@@ -243,7 +243,7 @@
 
   <div class="scroll" id="scroll">
     <div class="hero" id="hero">
-      <h1>Hello, Mencx</h1>
+      <h1 id="greet">Hello</h1>
       <p>What should I build today?</p>
       <div class="chips">
         <button class="chip">Write and run a Python script that lists the 10 smallest primes above 1000, then check the list with a second script.</button>
@@ -264,7 +264,7 @@
     <div class="under">
       <span class="model" id="model">Nufena 1 &middot; plans, runs code in Linux</span>
       <div class="spacer"></div>
-      <span class="build" id="build">b1305 &middot; </span><span>Code runs on a shared public sandbox and is kept there afterwards. Your message is sent to external services to be answered. Nufena keeps no history of it.</span>
+      <span class="build" id="build">b1312 &middot; </span><span>Code runs on a shared public sandbox and is kept there afterwards. Your message is sent to external services to be answered. Nufena keeps no history of it.</span>
     </div>
   </div>
 </div>
@@ -323,6 +323,13 @@
   // The address a person signed in with, so the account control can say who they are. It is a
   // label, not a credential: the token is the credential.
   function email(){ try { return localStorage.getItem('nufena.email') || ''; } catch (e) { return ''; } }
+  function personName(){ try { return localStorage.getItem('nufena.name') || ''; } catch (e) { return ''; } }
+  function setPerson(name, mail){
+    try {
+      if (name) localStorage.setItem('nufena.name', name); else localStorage.removeItem('nufena.name');
+      if (mail) localStorage.setItem('nufena.email', mail); else localStorage.removeItem('nufena.email');
+    } catch (e) {}
+  }
   function setEmail(v){ try { if (v) localStorage.setItem('nufena.email', v); else localStorage.removeItem('nufena.email'); } catch (e) {} }
 
   function el(tagName, cls, text){
@@ -626,10 +633,15 @@
   document.getElementById('tbChats').addEventListener('click', function(){ showChats(); });
   document.getElementById('tbFiles').addEventListener('click', function(){ showFiles(); });
   document.getElementById('tbAccount').addEventListener('click', function(){ showAccount(); });
-  paintAccount();
+  paintAccount(); paintGreeting();
   // Which door this session came through, asked once, so the control can say it rather than guess.
   if (token()) api('/whoami').then(function(r){ return r.ok ? r.json() : null; }).then(function(j){
-    if (j && j.header_used){ sessionVia = j.header_used === 'google' ? 'google' : ''; paintAccount(); }
+    if (j && j.header_used){ sessionVia = j.header_used === 'google' ? 'google' : ''; }
+    // The account knows its own name, so a browser that never stored it still greets correctly.
+    if (j && j.account && (j.account.name || j.account.email)){
+      if (!personName() && !email()) setPerson(j.account.name || '', j.account.email || '');
+    }
+    paintAccount(); paintGreeting();
   }).catch(function(){});
   document.getElementById('filesBtn').addEventListener('click', function(){ showFiles(); });
   document.getElementById('settingsBtn').addEventListener('click', function(){ showSettings(); });
@@ -773,6 +785,16 @@
   // On a phone the rail is gone, so who you are and how to sign in or out lives here, beside the
   // chats. Nothing that matters is left in an overflow menu.
   var sessionVia = '';
+
+  // The greeting is the account's, or nobody's. A signed-out visitor gets a plain hello, and a
+  // signed-in one gets their own name; no name is written into this page anywhere.
+  function paintGreeting(){
+    var h = document.getElementById('greet');
+    if (!h) return;
+    var mine = personName() || (email() ? email().split('@')[0] : '');
+    h.textContent = (token() && mine) ? ('Hello, ' + mine) : 'Hello';
+  }
+
   function paintAccount(){
     var who = document.getElementById('tbWho');
     var lbl = document.getElementById('tbWhoLabel');
@@ -802,7 +824,7 @@
           : 'Signed in with the access code on this browser.')));
       var out = el('button', null, 'Sign out');
       out.addEventListener('click', function(){
-        dropToken(); setEmail(''); paintAccount();
+        dropToken(); setPerson('', ''); paintAccount(); paintGreeting();
         panel.hidden = true; panelBody.innerHTML = '';
         showGate('Sign in again with the access code, or with Google.');
       });
@@ -890,8 +912,8 @@
       .then(function(out){
         if (!out.ok || !out.j || !out.j.token){ googleMessage((out.j && out.j.error) || 'That sign-in did not go through.'); return; }
         setToken(out.j.token);
-        setEmail(out.j.email || '');
-        paintAccount();
+        setPerson(out.j.name || '', out.j.email || '');
+        paintAccount(); paintGreeting();
         hideGate();
       })
       .catch(function(){ googleMessage('That sign-in did not go through.'); });
