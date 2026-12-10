@@ -165,9 +165,14 @@
 
 <div class="page">
   <div class="top">
-    <span class="brand"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512"><rect width="512" height="512" rx="112" fill="#EE9B00"/><g fill="none" stroke="#1a1200" stroke-width="40">
-<ellipse cx="256" cy="256" rx="176" ry="76" transform="rotate(-38 256 256)"/>
-<ellipse cx="256" cy="256" rx="176" ry="76" transform="rotate(38 256 256)"/></g><circle cx="256" cy="256" r="48" fill="#1a1200"/></svg>Nufena</span>
+    <span class="brand"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512"><rect width="512" height="512" rx="112" fill="#EE9B00"/><g fill="none" stroke="#1a1200" stroke-width="34">
+<ellipse cx="256" cy="256" rx="176" ry="72" transform="rotate(-38 256 256)"/>
+<ellipse cx="256" cy="256" rx="176" ry="72" transform="rotate(38 256 256)"/>
+</g>
+<circle cx="256" cy="256" r="52" fill="#1a1200"/>
+<circle cx="256" cy="256" r="22" fill="#EE9B00"/>
+
+</svg>Nufena</span>
     <div class="spacer"></div>
     <span class="tag" id="tag">ready</span>
   </div>
@@ -195,7 +200,7 @@
     <div class="under">
       <span class="model" id="model">Nufena 1 &middot; plans, runs code in Linux</span>
       <div class="spacer"></div>
-      <span>Code runs on a shared public sandbox and is kept there afterwards. Do not paste secrets.</span>
+      <span>Code runs on a shared public sandbox and is kept there afterwards. Your message is answered by free third-party model services: Kilo, Pollinations and flm (which publishes no terms and no operator), and AI Horde, where volunteers' machines can read it. Nufena keeps no history of your messages, but those services decide what they do with them, so do not paste secrets.</span>
     </div>
   </div>
 </div>
@@ -234,6 +239,7 @@
   var RUN_URL = API_BASE ? API_BASE + '/run' : '/api/run';
   var SESSION_URL = API_BASE ? API_BASE + '/session' : '/api/session';
   var WHO_URL = API_BASE ? API_BASE + '/whoami' : '/api/whoami';
+  var RELAY_URL = API_BASE ? API_BASE + '/relay' : '/api/relay';
 
   var TOKEN_KEY = 'nufena.token';
   function token(){ try { return localStorage.getItem(TOKEN_KEY) || ''; } catch (e) { return ''; } }
@@ -463,6 +469,8 @@
               setStep(t, data.index, data.status, data);
               if (data.status === 'running') tag.textContent = 'step ' + (data.index + 1);
               if (data.status === 'done') tag.textContent = 'working';
+            } else if (ev === 'model' && data){
+              relayModel(data);
             } else if (data){
               handle(t, ev, data);
             }
@@ -475,6 +483,22 @@
       t.root.appendChild(el('div', 'err', 'Stopped: ' + String((e && e.message) || e)));
       finish();
     });
+
+    // A lane that has to be counted against this visitor's own address is called from here, not
+    // from the server: the prompt goes browser -> lane, and the answer comes back on a second
+    // request that the waiting run picks up.
+    function relayModel(m){
+      if (!m || !m.rid || !m.url) return;
+      fetch(m.url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: m.body })
+        .then(function(r){ return r.text().then(function(txt){ relayAnswer(m.rid, r.status, txt); }); })
+        .catch(function(e){ relayAnswer(m.rid, 0, String((e && e.message) || e)); });
+    }
+
+    function relayAnswer(rid, status, text){
+      var h = { 'content-type': 'application/json' };
+      if (token()) h.authorization = 'Bearer ' + token();
+      fetch(RELAY_URL, { method: 'POST', headers: h, body: JSON.stringify({ rid: rid, status: status, text: String(text || '').slice(0, 200000) }) }).catch(function(){});
+    }
 
     function finish(){
       busy = false; sendBtn.disabled = false;
