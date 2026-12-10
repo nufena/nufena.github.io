@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Nufena</title>
 <link rel="canonical" href="https://nufena.github.io/">
-<meta name="build" content="2026-12-10.1319">
+<meta name="build" content="2026-12-10.1322">
 <meta name="description" content="Nufena: a free AI that plans, runs code in Linux and shows every step.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Nufena">
@@ -264,7 +264,7 @@
     <div class="under">
       <span class="model" id="model">Nufena 1 &middot; plans, runs code in Linux</span>
       <div class="spacer"></div>
-      <span class="build" id="build">b1319 &middot; </span><span>Code runs on a shared public sandbox and is kept there afterwards. Your message is sent to external services to be answered. Nufena keeps no history of it.</span>
+      <span class="build" id="build">b1322 &middot; </span><span>Code runs on a shared public sandbox and is kept there afterwards. Your message is sent to external services to be answered. Nufena keeps no history of it.</span>
     </div>
   </div>
 </div>
@@ -278,11 +278,15 @@
 
 <div class="gate" id="gate" hidden>
   <div class="gate-in">
-    <h3>Access code</h3>
-    <p>A run costs a model call and sandbox time, so this page is not open to the internet. Type the code once on this browser.</p>
+    <h3>Sign in</h3>
+    <p>Type your email and we send you a six-digit code. The code signs you in and creates your account; your chats and files stay with it.</p>
     <div class="gate-row">
-      <input id="code" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="access code">
-      <button id="unlock">Unlock</button>
+      <input id="emailIn" type="email" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" placeholder="you@gmail.com">
+      <button id="sendCode">Send code</button>
+    </div>
+    <div class="gate-row" id="codeRow" hidden style="margin-top:8px">
+      <input id="codeIn" type="text" autocomplete="one-time-code" inputmode="numeric" maxlength="6" placeholder="6-digit code">
+      <button id="signIn">Sign in</button>
     </div>
     <div class="gate-err" id="gateErr" hidden></div>
     <div class="gate-or">or</div>
@@ -301,8 +305,11 @@
   var scrollBox = document.getElementById('scroll');
   var tag = document.getElementById('tag');
   var gate = document.getElementById('gate');
-  var codeInput = document.getElementById('code');
-  var unlockBtn = document.getElementById('unlock');
+  var emailIn = document.getElementById('emailIn');
+  var codeIn = document.getElementById('codeIn');
+  var codeRow = document.getElementById('codeRow');
+  var sendCodeBtn = document.getElementById('sendCode');
+  var signInBtn = document.getElementById('signIn');
   var gateErr = document.getElementById('gateErr');
   var rail = document.getElementById('rail');
   var busy = false;
@@ -370,29 +377,57 @@
   }
   function hideGate(){ gate.hidden = true; }
 
-  function unlock(){
-    var code = String(codeInput.value || '').trim();
-    if (!code){ showGate('Type the access code.'); return; }
-    unlockBtn.disabled = true;
-    fetch(SESSION_URL, {
+  // The door is an email and a code now. The code signs you in and creates the account in one step.
+  function sendCode(){
+    var address = String(emailIn.value || '').trim();
+    if (!address || address.indexOf('@') < 0){ showGate('Type your email address.'); return; }
+    sendCodeBtn.disabled = true;
+    fetch(API_BASE + '/email/start', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ code: code })
+      body: JSON.stringify({ email: address })
     }).then(function(res){
       return res.json().then(function(d){ return { ok: res.ok, d: d || {} }; });
     }).then(function(r){
-      unlockBtn.disabled = false;
-      if (!r.ok || !r.d.token){ showGate(r.d.error || 'that did not work'); return; }
-      setToken(r.d.token);
-      hideGate();
-      input.focus();
+      sendCodeBtn.disabled = false;
+      if (!r.ok){ showGate(r.d.error || 'the code could not be sent'); return; }
+      codeRow.hidden = false;
+      showGate('A code is on its way to ' + address + '. It works once, for ten minutes.');
+      codeIn.focus();
     }).catch(function(e){
-      unlockBtn.disabled = false;
+      sendCodeBtn.disabled = false;
       showGate(String((e && e.message) || e));
     });
   }
-  unlockBtn.addEventListener('click', unlock);
-  codeInput.addEventListener('keydown', function(e){ if (e.key === 'Enter'){ e.preventDefault(); unlock(); } });
+
+  function signIn(){
+    var address = String(emailIn.value || '').trim();
+    var code = String(codeIn.value || '').replace(/\D/g, '');
+    if (code.length < 6){ showGate('Type the six digits from the email.'); return; }
+    signInBtn.disabled = true;
+    fetch(API_BASE + '/email/verify', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ email: address, code: code })
+    }).then(function(res){
+      return res.json().then(function(d){ return { ok: res.ok, d: d || {} }; });
+    }).then(function(r){
+      signInBtn.disabled = false;
+      if (!r.ok || !r.d.token){ showGate(r.d.error || 'that code did not work'); return; }
+      setToken(r.d.token);
+      setPerson(r.d.name || '', r.d.email || '');
+      paintAccount(); paintGreeting();
+      hideGate();
+      input.focus();
+    }).catch(function(e){
+      signInBtn.disabled = false;
+      showGate(String((e && e.message) || e));
+    });
+  }
+  sendCodeBtn.addEventListener('click', sendCode);
+  signInBtn.addEventListener('click', signIn);
+  emailIn.addEventListener('keydown', function(e){ if (e.key === 'Enter'){ e.preventDefault(); sendCode(); } });
+  codeIn.addEventListener('keydown', function(e){ if (e.key === 'Enter'){ e.preventDefault(); signIn(); } });
 
   // Which saved conversation this page has open. The run is told, so the messages and the files it
   // leaves behind belong to that conversation and come back when it is opened again.
@@ -535,7 +570,7 @@
     }).then(function(res){
       if (res.status === 401){
         dropToken();
-        showGate('The access code is needed again.');
+        showGate('Sign in again with your email.');
         input.value = text; autosize();
         t.root.appendChild(el('div', 'notice', 'this browser was locked out of the sandbox - the code unlocks it again'));
         finish();
@@ -674,7 +709,7 @@
       return r.json();
     }).then(function(j){
       if (j && j.locked){
-        b.appendChild(el('p', 'muted', 'Unlock with the access code first, then your files show here.'));
+        b.appendChild(el('p', 'muted', 'Sign in with your email first, then your files show here.'));
         return;
       }
       var files = (j && j.files) || [];
@@ -723,7 +758,7 @@
       return r.json();
     }).then(function(j){
       if (j && j.locked){
-        b.appendChild(el('p', 'muted', 'Unlock with the access code first, then your conversations show here.'));
+        b.appendChild(el('p', 'muted', 'Sign in with your email first, then your conversations show here.'));
         return;
       }
       var rows = (j && j.conversations) || [];
@@ -835,16 +870,16 @@
         ? 'Signed in as ' + email() + '. Your chats, files and quota follow this account.'
         : (sessionVia === 'google'
           ? 'Signed in with Google on this browser. Your chats, files and quota follow that account.'
-          : 'Signed in with the access code on this browser.')));
+          : 'Signed in with your email on this browser.')));
       var out = el('button', null, 'Sign out');
       out.addEventListener('click', function(){
         dropToken(); setPerson('', ''); paintAccount(); paintGreeting();
         panel.hidden = true; panelBody.innerHTML = '';
-        showGate('Sign in again with the access code, or with Google.');
+        showGate('Sign in again with your email, or with Google.');
       });
       b.appendChild(out);
     } else {
-      b.appendChild(el('p', 'muted', 'Sign in with Google, or use the access code. Either way your chats and files are kept for you.'));
+      b.appendChild(el('p', 'muted', 'Sign in with Google, or with your email. Either way your chats and files are kept for you.'));
       var box = document.createElement('div');
       b.appendChild(box);
       if (window.google && window.google.accounts && google.accounts.id){
@@ -853,7 +888,7 @@
         b.appendChild(el('p', 'muted', 'Google sign-in is still loading. Close this and open it again in a moment.'));
       }
       b.appendChild(el('div', 'note', ''));
-      var code = el('button', null, 'Use the access code');
+      var code = el('button', null, 'Sign in with email');
       code.addEventListener('click', function(){
         panel.hidden = true; panelBody.innerHTML = '';
         showGate('');
