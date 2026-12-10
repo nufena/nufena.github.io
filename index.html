@@ -717,10 +717,16 @@
     var b = openPanel('Files');
     b.appendChild(el('p', 'muted', 'Your files are still here next time. Your machine is not: every run gets a fresh one, so what a run writes stays, but nothing keeps running between messages.'));
     var listUrl = currentConv ? ('/conversation-files?id=' + encodeURIComponent(currentConv)) : '/files';
-    var delUrl = function(name){
-      return currentConv
-        ? ('/conversation-files?id=' + encodeURIComponent(currentConv) + (name ? '&name=' + encodeURIComponent(name) : ''))
-        : ('/files' + (name ? '?name=' + encodeURIComponent(name) : ''));
+    // Deleting has to reach both places a file can sit in: the workspace the next run restores, and
+    // the saved conversation it was written in. Asking only one of them left the row on screen.
+    var delOne = function(name){
+      var ws = '/files' + (name ? '?name=' + encodeURIComponent(name) : '');
+      var conv = currentConv
+        ? '/conversation-files?id=' + encodeURIComponent(currentConv) + (name ? '&name=' + encodeURIComponent(name) : '')
+        : '';
+      return api(ws, { method: 'DELETE' }).then(function(){
+        return conv ? api(conv, { method: 'DELETE' }) : null;
+      });
     };
     api(listUrl).then(function(r){
       if (r.status === 401) return { locked: true };
@@ -742,7 +748,7 @@
         var del = el('button', null, 'Delete');
         del.addEventListener('click', function(){
           del.disabled = true;
-          api(delUrl(f.name), { method: 'DELETE' }).then(function(){ showFiles(); });
+          delOne(f.name).then(function(){ showFiles(); });
         });
         row.appendChild(del);
         b.appendChild(row);
@@ -750,7 +756,7 @@
       var all = el('button', null, 'Delete all my files');
       all.addEventListener('click', function(){
         all.disabled = true;
-        api(delUrl(''), { method: 'DELETE' }).then(function(){ showFiles(); });
+        delOne('').then(function(){ showFiles(); });
       });
       b.appendChild(el('div', 'note', ''));
       b.appendChild(all);
