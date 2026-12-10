@@ -90,20 +90,21 @@
   .col{max-width:50rem;margin:0 auto;padding:0 20px 8px}
 
   /* ---- hero ---- */
-  .hero{padding:14vh 20px 0;max-width:50rem;margin:0 auto;transition:opacity .2s}
+  .hero{padding:22vh 28px 0;max-width:50rem;margin:0 auto;text-align:center;transition:opacity .2s}
   .hero.gone{display:none}
-  .hero h1{font-size:44px;line-height:1.15;font-weight:500;margin:0 0 10px;letter-spacing:-.02em;
+  .hero h1{font-size:28px;line-height:36px;font-weight:400;margin:0 0 28px;letter-spacing:0;
     background:linear-gradient(90deg,var(--ink) 35%,var(--accent));-webkit-background-clip:text;
     background-clip:text;color:transparent}
   .hero p{margin:0;color:var(--ink-3);font-size:15px}
-  .chips{display:flex;flex-wrap:wrap;gap:9px;margin-top:26px}
-  .chip{background:var(--pill);border:1px solid transparent;border-radius:12px;padding:10px 13px;
+  .chips{display:flex;flex-wrap:wrap;gap:10px;margin-top:0;justify-content:center}
+  .chip{background:transparent;border:1px solid #dadce0;border-radius:18px;padding:8px 14px;
+    font-size:14px;line-height:20px;
     font:inherit;font-size:13px;color:var(--ink-2);cursor:pointer;text-align:left;max-width:100%}
   .chip:hover{background:var(--pill-2)}
 
   /* ---- the composer ---- */
   .composer-wrap{padding:6px 20px 14px;max-width:50rem;margin:0 auto;width:100%}
-  .composer{display:flex;align-items:flex-end;gap:6px;background:var(--pill);border:1px solid transparent;
+  .composer{display:flex;align-items:flex-end;gap:8px;background:var(--bg);border:1px solid #dadce0;border-radius:22px;min-height:44px;
     border-radius:26px;padding:7px 8px 7px 14px}
   .composer:focus-within{background:var(--bg);border-color:var(--line);box-shadow:0 1px 6px rgba(0,0,0,.08)}
   textarea{flex:1;border:0;background:transparent;color:var(--ink);font:inherit;font-size:15px;resize:none;
@@ -117,10 +118,13 @@
   .under .spacer{flex:1}
 
   /* ---- a turn ---- */
-  .turn{margin:26px 0 34px}
-  .ask{display:flex;justify-content:flex-end;margin-bottom:16px}
-  .ask .bubble{background:var(--pill);border-radius:20px 20px 6px 20px;padding:11px 17px;max-width:80%;
-    white-space:pre-wrap;word-break:break-word}
+  /* ---- a turn: his message in a grey bubble, the answer as plain text ---- */
+  /* Metrics from Gemini's own chat screen at 390 px: bubble bg #f0f4f9 radius 20 padding 14/18 text
+     15/23, 24 px between turns, answer 16/26. Nothing enumerates steps. */
+  .turn{margin:0 0 24px}
+  .ask{display:flex;justify-content:flex-start;margin-bottom:0}
+  .ask .bubble{background:var(--pill);border-radius:20px;padding:14px 18px;max-width:88%;
+    font-size:15px;line-height:23px;white-space:pre-wrap;word-break:break-word}
   .goal{font-size:12.5px;color:var(--ink-3);margin:0 0 10px}
   .goal b{color:var(--ink-2);font-weight:600}
   ol.steps{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:16px;overflow:hidden}
@@ -148,7 +152,9 @@
     border-radius:0 10px 10px 0;padding:8px 11px;font-size:12.5px}
   .err{margin:9px 0 0 16px;background:var(--fail-soft);border-radius:10px;color:var(--fail);
     padding:9px 11px;font-size:13px;white-space:pre-wrap}
-  .answer{margin-top:18px;font-size:15px;white-space:pre-wrap;word-break:break-word;line-height:1.65}
+  .answer{margin-top:24px;font-size:16px;line-height:26px;color:var(--ink);
+    white-space:pre-wrap;word-break:break-word}
+  .answer h2{font-size:20px;line-height:28px;font-weight:500;margin:20px 0 10px}
   .meta{margin-top:12px;font-size:11px;color:var(--ink-3);font-family:var(--mono)}
   .shot{display:block;max-width:min(100%,520px);border-radius:12px;border:1px solid var(--line);margin:0 0 8px}
   .files{margin-top:12px;font-size:13.5px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
@@ -452,11 +458,14 @@
     hero.classList.add('gone');
     var turn = el('div', 'turn');
     var ask = el('div', 'ask');
-    ask.appendChild(el('div', 'bubble', text));
+    var bubble = el('div', 'bubble', text);
+    bubble.setAttribute('dir', 'auto');
+    ask.appendChild(bubble);
     var goal = el('div', 'goal');
     goal.hidden = true;
     var steps = el('ol', 'steps');
     var answer = el('div', 'answer');
+    answer.setAttribute('dir', 'auto');
     var meta = el('div', 'meta');
     turn.appendChild(ask); turn.appendChild(goal); turn.appendChild(steps);
     turn.appendChild(answer); turn.appendChild(meta);
