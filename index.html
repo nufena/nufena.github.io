@@ -328,7 +328,7 @@
     </div>
     <div class="under">
       <span>Code runs on a shared public sandbox and is kept there afterwards. Your message is sent to external services to be answered. Nufena keeps no history of it.</span>
-      <span class="build" id="build">b12101443</span>
+      <span class="build" id="build">b12101541</span>
     </div>
   </div>
 </div>
@@ -636,6 +636,39 @@
 
   function plural(n, one, many){ return n + ' ' + (n === 1 ? one : many); }
 
+  // A data URI in an answer is a wall of base64 to the person reading it. Whatever the model does,
+  // it never reaches the screen as text: it is cut out and shown as a picture, or cut out with one
+  // line saying it arrived incomplete.
+  function extractDataImages(text){
+    var out = { clean: String(text || ''), images: [] };
+    var re = /data:image\/(png|jpeg|jpg|gif|webp|svg\+xml);base64,([A-Za-z0-9+/=\s]+)/gi;
+    out.clean = out.clean.replace(re, function(all, kind, body){
+      var b64 = body.replace(/\s+/g, '');
+      var complete = b64.length > 120 && b64.length % 4 === 0 && /^[A-Za-z0-9+/]+={0,2}$/.test(b64);
+      out.images.push({ uri: 'data:image/' + kind + ';base64,' + b64, ok: complete });
+      return '';
+    });
+    out.clean = out.clean.replace(/data:image\/[a-zA-Z0-9.+-]+(;[a-zA-Z0-9=.-]+)*,?[^\s]*/g, '');
+    return out;
+  }
+
+  function showInlineImages(t, images){
+    if (!images || !images.length || !t.blocks) return;
+    images.forEach(function(im){
+      if (im.ok){
+        var img = el('img', 'shot');
+        img.setAttribute('src', im.uri);
+        img.setAttribute('alt', 'image from this reply');
+        t.blocks.insertBefore(img, t.blocks.firstChild);
+      } else {
+        var note = el('div', 'notice', 'The picture came through incomplete, so it is not shown. Ask for it again and it will be sent as a file.');
+        t.blocks.insertBefore(note, t.blocks.firstChild);
+      }
+    });
+    t.blocks.hidden = false;
+    scrollDown();
+  }
+
   function showRunBlocks(t, run){
     if (!t.blocks || !run) return;
     t.blocks.textContent = '';
@@ -655,7 +688,13 @@
   function handle(t, ev, data){
     if (ev === 'status'){ tag.textContent = 'working'; }
     else if (ev === 'plan' || ev === 'code' || ev === 'step' || ev === 'retry' || ev === 'timing'){ return; }
-    else if (ev === 'answer'){ renderAnswer(t.answer, data.text); showRunBlocks(t, t.ran); scrollDown(); }
+    else if (ev === 'answer'){
+      var ex = extractDataImages(data.text);
+      renderAnswer(t.answer, ex.clean);
+      showInlineImages(t, ex.images);
+      showRunBlocks(t, t.ran);
+      scrollDown();
+    }
     else if (ev === 'failed'){ t.answer.textContent = data.reason || 'That did not finish. Try again.'; scrollDown(); }
     else if (ev === 'files'){
       var box = el('div', 'files');
