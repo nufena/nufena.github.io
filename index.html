@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Nufena</title>
 <link rel="canonical" href="https://nufena.github.io/">
-<meta name="build" content="b12101626">
+<meta name="build" content="b12101633">
 <meta name="description" content="Nufena: a free AI that plans, runs code in Linux and shows every step.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Nufena">
@@ -328,7 +328,7 @@
     </div>
     <div class="under">
       <span>Code runs on a shared public sandbox and is kept there afterwards. Your message is sent to external services to be answered. Nufena keeps no history of it.</span>
-      <span class="build" id="build">b12101626</span>
+      <span class="build" id="build">b12101633</span>
     </div>
   </div>
 </div>
@@ -353,9 +353,11 @@
       <button id="signIn">Sign in</button>
     </div>
     <div class="gate-err" id="gateErr" hidden></div>
+    <div id="googleBlock" hidden>
     <div class="gate-or">or</div>
     <a id="gsi" class="gsi-link" href="#">Continue with Google</a>
     <div class="gate-err" id="googleErr" hidden></div>
+    </div>
   </div>
 </div>
 
@@ -376,6 +378,9 @@
   var gateErr = document.getElementById('gateErr');
   var rail = document.getElementById('rail');
   var busy = false;
+  // Google sign-in is built (full-page redirect) but cannot complete until its redirect address is
+  // registered on the OAuth client. Until then no button leads to it. Flip to true on that day.
+  var GOOGLE_READY = false;
 
   // Where the agent lives. Empty means the page and the agent share this host and the /api/*
   // function hands the call over; a full URL means the page is static somewhere else (GitHub
@@ -766,7 +771,7 @@
           // answer slot stays empty.
           var note = el('div', 'notice', 'Not run: ' + m);
           t.root.appendChild(note);
-          if (j && j.need === 'account') showGate('Create an account to run anything: continue with Google below.');
+          if (j && j.need === 'account') showGate('Create an account to run anything: type your email and we send you a code.');
           if (j && j.blocked === 'automated') showGate('This page is for a person. For a program, create an API key in Settings.');
           finish();
         });
@@ -1081,11 +1086,11 @@
       out.addEventListener('click', function(){
         dropToken(); setPerson('', ''); paintAccount(); paintGreeting();
         panel.hidden = true; panelBody.innerHTML = '';
-        showGate('Sign in again with your email, or with Google.');
+        showGate('Sign in again with your email.');
       });
       b.appendChild(out);
     } else {
-      b.appendChild(el('p', 'muted', 'Sign in with Google, or with your email. Either way your chats and files are kept for you.'));
+      b.appendChild(el('p', 'muted', 'Sign in with your email: we send a six-digit code. Your chats and files are kept for you.'));
       // One Google path only: the full-page redirect. A second, iframe-based path that fails
       // silently is how a person ended up on a blank page.
       var g = document.createElement('a');
@@ -1096,8 +1101,7 @@
       g.style.textAlign = 'center';
       g.style.margin = '10px 0';
       g.style.textDecoration = 'none';
-      b.appendChild(g);
-      b.appendChild(el('div', 'note', ''));
+      if (GOOGLE_READY) b.appendChild(g);
       var code = el('button', null, 'Sign in with email');
       code.addEventListener('click', function(){
         panel.hidden = true; panelBody.innerHTML = '';
@@ -1202,6 +1206,8 @@
   // Google sign-in is a full-page redirect with PKCE. There is no iframe, no popup and no
   // third-party cookie in the path, because the GSI endpoint renders blank when it is loaded as a
   // page or when cookies are blocked, and that is what a person on a phone hits.
+  var gBlock = document.getElementById('googleBlock');
+  if (gBlock) gBlock.hidden = !GOOGLE_READY;
   var gsiLink = document.getElementById('gsi');
   if (gsiLink){
     gsiLink.setAttribute('href', API_BASE + '/auth/google/start');
