@@ -646,6 +646,36 @@
       }
     }
     node.innerHTML = html;
+    revealText(node, Math.min(6000, Math.max(1200, src.length * 14)));
+  }
+
+  // The reply arrives whole from the server, so it is drawn progressively here: the person
+  // watches it arrive instead of it appearing in one frame. The characters in the DOM are the
+  // real answer at every step, and when the reveal finishes the page says exactly what it
+  // would have said without it. Reduced-motion users get the answer at once.
+  function revealText(node, ms){
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    var walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT, null);
+    var parts = [], n;
+    while ((n = walker.nextNode())) if (n.nodeValue) parts.push({ node: n, full: n.nodeValue });
+    var total = 0;
+    parts.forEach(function(p){ total += p.full.length; });
+    if (!total) return;
+    parts.forEach(function(p){ p.node.nodeValue = ''; });
+    var perTick = Math.max(1, Math.ceil(total / Math.max(1, ms / 16)));
+    var pi = 0, ci = 0;
+    var id = setInterval(function(){
+      var budget = perTick;
+      while (budget > 0 && pi < parts.length){
+        var p = parts[pi];
+        if (ci >= p.full.length){ pi++; ci = 0; continue; }
+        var take = Math.min(budget, p.full.length - ci);
+        ci += take; budget -= take;
+        p.node.nodeValue = p.full.slice(0, ci);
+      }
+      scrollDown();
+      if (pi >= parts.length) clearInterval(id);
+    }, 16);
   }
 
   function plural(n, one, many){ return n + ' ' + (n === 1 ? one : many); }
