@@ -385,7 +385,7 @@
   // registered on the OAuth client. Until then no button leads to it. Flip to true on that day.
   var GOOGLE_READY = true;
   var EMAIL_READY = false;
-  document.getElementById('emailSignIn').hidden = !EMAIL_READY;
+  document.getElementById('emailSignIn').hidden = !EMAIL_READY; var gateOr=document.querySelector('.gate-or'); if(gateOr) gateOr.hidden = !EMAIL_READY;
   document.getElementById('signinUnavailable').hidden = EMAIL_READY || GOOGLE_READY;
 
   // Where the agent lives. Empty means the page and the agent share this host and the /api/*
