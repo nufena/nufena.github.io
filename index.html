@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Nufena</title>
 <link rel="canonical" href="https://nufena.github.io/">
-<meta name="build" content="b12101633">
+<meta name="build" content="b12101634">
 <meta name="description" content="Nufena: a free AI that plans, runs code in Linux and shows every step.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Nufena">
@@ -188,6 +188,7 @@
   .gate-in h3{margin:0 0 6px;font-size:17px;font-weight:500}
   .gate-in p{margin:0 0 14px;font-size:13px;color:var(--ink-3);line-height:1.5}
   .gate-row{display:flex;gap:8px}
+  .gate-row[hidden]{display:none}
   .gate-row input{flex:1;border:1px solid var(--line);border-radius:12px;background:var(--pill);color:var(--ink);
     font:inherit;font-size:14px;padding:10px 13px;outline:none}
   .gate-row input:focus{border-color:var(--accent)}
@@ -328,7 +329,7 @@
     </div>
     <div class="under">
       <span>Code runs on a shared public sandbox and is kept there afterwards. Your message is sent to external services to be answered. Nufena keeps no history of it.</span>
-      <span class="build" id="build">b12101633</span>
+      <span class="build" id="build">b12101634</span>
     </div>
   </div>
 </div>
@@ -343,6 +344,8 @@
 <div class="gate" id="gate" hidden>
   <div class="gate-in">
     <h3>Sign in</h3>
+    <p id="signinUnavailable">New sign-ins are temporarily unavailable.</p>
+    <div id="emailSignIn" hidden>
     <p>Type your email and we send you a six-digit code. The code signs you in and creates your account; your chats and files stay with it.</p>
     <div class="gate-row">
       <input id="emailIn" type="email" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" placeholder="you@gmail.com">
@@ -353,6 +356,7 @@
       <button id="signIn">Sign in</button>
     </div>
     <div class="gate-err" id="gateErr" hidden></div>
+    </div>
     <div id="googleBlock" hidden>
     <div class="gate-or">or</div>
     <a id="gsi" class="gsi-link" href="#">Continue with Google</a>
@@ -381,6 +385,9 @@
   // Google sign-in is built (full-page redirect) but cannot complete until its redirect address is
   // registered on the OAuth client. Until then no button leads to it. Flip to true on that day.
   var GOOGLE_READY = false;
+  var EMAIL_READY = false;
+  document.getElementById('emailSignIn').hidden = !EMAIL_READY;
+  document.getElementById('signinUnavailable').hidden = EMAIL_READY || GOOGLE_READY;
 
   // Where the agent lives. Empty means the page and the agent share this host and the /api/*
   // function hands the call over; a full URL means the page is static somewhere else (GitHub
@@ -454,9 +461,12 @@
 
   function showGate(message){
     gate.hidden = false;
-    gateErr.hidden = !message;
+    gateErr.hidden = !EMAIL_READY || !message;
     gateErr.textContent = message || '';
-    if (codeIn){ codeIn.value = ''; codeIn.focus(); }
+    if (EMAIL_READY){
+      codeIn.value = '';
+      (codeRow.hidden ? emailIn : codeIn).focus();
+    }
   }
   function hideGate(){ gate.hidden = true; }
 
@@ -759,7 +769,7 @@
         dropToken();
         showGate('Sign in again with your email.');
         input.value = text; autosize();
-        t.root.appendChild(el('div', 'notice', 'this browser was locked out of the sandbox - the code unlocks it again'));
+        t.root.appendChild(el('div', 'notice', 'Sign in is required to run this request.'));
         finish();
         return;
       }
@@ -1075,6 +1085,7 @@
   }
 
   function showAccount(){
+    if (!token()) { showGate(''); return; }
     var b = openPanel('Account');
     if (token()){
       b.appendChild(el('p', 'muted', email()
@@ -1089,25 +1100,7 @@
         showGate('Sign in again with your email.');
       });
       b.appendChild(out);
-    } else {
-      b.appendChild(el('p', 'muted', 'Sign in with your email: we send a six-digit code. Your chats and files are kept for you.'));
-      // One Google path only: the full-page redirect. A second, iframe-based path that fails
-      // silently is how a person ended up on a blank page.
-      var g = document.createElement('a');
-      g.setAttribute('href', API_BASE + '/auth/google/start');
-      g.className = 'gsi-link';
-      g.textContent = 'Continue with Google';
-      g.style.display = 'block';
-      g.style.textAlign = 'center';
-      g.style.margin = '10px 0';
-      g.style.textDecoration = 'none';
-      if (GOOGLE_READY) b.appendChild(g);
-      var code = el('button', null, 'Sign in with email');
-      code.addEventListener('click', function(){
-        panel.hidden = true; panelBody.innerHTML = '';
-        showGate('');
-      });
-      b.appendChild(code);
+
     }
   }
 
