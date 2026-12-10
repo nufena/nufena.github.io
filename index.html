@@ -12,18 +12,20 @@
 <meta property="og:description" content="A free AI that plans, runs code in Linux and shows every step.">
 <meta property="og:url" content="https://nufena.github.io/">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%231f1f1f'/%3E%3Ctext x='32' y='44' font-family='system-ui' font-size='32' fill='%23a8c7fa' text-anchor='middle'%3EN%3C/text%3E%3C/svg%3E">
+<meta property="og:image" content="https://nufena.github.io/share.png">
+<meta name="twitter:image" content="https://nufena.github.io/share.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20512%20512%22%20width%3D%22512%22%20height%3D%22512%22%3E%3Crect%20width%3D%22512%22%20height%3D%22512%22%20rx%3D%22112%22%20fill%3D%22%23EE9B00%22%2F%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%231a1200%22%20stroke-width%3D%2240%22%3E%0A%3Cellipse%20cx%3D%22256%22%20cy%3D%22256%22%20rx%3D%22176%22%20ry%3D%2276%22%20transform%3D%22rotate(-38%20256%20256)%22%2F%3E%0A%3Cellipse%20cx%3D%22256%22%20cy%3D%22256%22%20rx%3D%22176%22%20ry%3D%2276%22%20transform%3D%22rotate(38%20256%20256)%22%2F%3E%3C%2Fg%3E%3Ccircle%20cx%3D%22256%22%20cy%3D%22256%22%20r%3D%2248%22%20fill%3D%22%231a1200%22%2F%3E%3C%2Fsvg%3E">
 <style>
   :root{
     --bg:#ffffff; --rail:#f0f4f9; --ink:#1f1f1f; --ink-2:#444746; --ink-3:#6b7280;
-    --line:#e3e3e3; --pill:#f0f4f9; --pill-2:#e9eef6; --accent:#0b57d0; --accent-soft:#e8f0fe;
+    --line:#e3e3e3; --pill:#f0f4f9; --pill-2:#e9eef6; --accent:#A15C00; --accent-soft:#FDF1DC;
     --ok:#1f8a55; --warn:#a97400; --fail:#b3261e; --fail-soft:#fce8e6;
     --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
     --sans:"Google Sans Text",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
   }
   @media (prefers-color-scheme: dark){
     :root{ --bg:#131314; --rail:#1e1f20; --ink:#e3e3e3; --ink-2:#c4c7c5; --ink-3:#9aa0a6;
-      --line:#2d2f31; --pill:#1e1f20; --pill-2:#282a2c; --accent:#a8c7fa; --accent-soft:#1f2733;
+      --line:#2d2f31; --pill:#1e1f20; --pill-2:#282a2c; --accent:#F5B84B; --accent-soft:#2A2318;
       --ok:#6dd58c; --warn:#fdd663; --fail:#f28b82; --fail-soft:#3a1f1d; }
   }
   *{box-sizing:border-box}
@@ -42,6 +44,7 @@
   .rail .label{display:none}
   .rail.open .label{display:inline}
   .rail .grow{flex:1}
+  .brand svg{width:18px;height:18px;vertical-align:-4px;margin-right:7px}
   .rail .who{width:30px;height:30px;border-radius:50%;background:var(--accent-soft);color:var(--accent);
     display:grid;place-items:center;font-weight:600;font-size:13px}
   .icon{width:20px;height:20px;flex:0 0 20px;stroke:currentColor;fill:none;stroke-width:1.7;
@@ -162,7 +165,14 @@
 
 <div class="page">
   <div class="top">
-    <span class="brand">Nufena</span>
+    <span class="brand"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512"><rect width="512" height="512" rx="112" fill="#EE9B00"/><g fill="none" stroke="#1a1200" stroke-width="34">
+<ellipse cx="256" cy="256" rx="176" ry="72" transform="rotate(-38 256 256)"/>
+<ellipse cx="256" cy="256" rx="176" ry="72" transform="rotate(38 256 256)"/>
+</g>
+<circle cx="256" cy="256" r="52" fill="#1a1200"/>
+<circle cx="256" cy="256" r="22" fill="#EE9B00"/>
+
+</svg>Nufena</span>
     <div class="spacer"></div>
     <span class="tag" id="tag">ready</span>
   </div>
