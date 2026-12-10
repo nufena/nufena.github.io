@@ -324,7 +324,7 @@
     </div>
     <div class="under">
       <span>Code runs on a shared public sandbox and is kept there afterwards. Your message is sent to external services to be answered. Nufena keeps no history of it.</span>
-      <span class="build" id="build">b12101433</span>
+      <span class="build" id="build">b12101435</span>
     </div>
   </div>
 </div>
@@ -448,8 +448,7 @@
     gate.hidden = false;
     gateErr.hidden = !message;
     gateErr.textContent = message || '';
-    codeInput.value = '';
-    codeInput.focus();
+    if (codeIn){ codeIn.value = ''; codeIn.focus(); }
   }
   function hideGate(){ gate.hidden = true; }
 
