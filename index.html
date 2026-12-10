@@ -324,7 +324,7 @@
     </div>
     <div class="under">
       <span>Code runs on a shared public sandbox and is kept there afterwards. Your message is sent to external services to be answered. Nufena keeps no history of it.</span>
-      <span class="build" id="build">b12101431</span>
+      <span class="build" id="build">b12101433</span>
     </div>
   </div>
 </div>
@@ -382,6 +382,22 @@
   var SESSION_URL = API_BASE ? API_BASE + '/session' : '/api/session';
   var WHO_URL = API_BASE ? API_BASE + '/whoami' : '/api/whoami';
   var RELAY_URL = API_BASE ? API_BASE + '/relay' : '/api/relay';
+  // The owner's way in that does not depend on a third party's button: a private link carrying a
+  // key. The key is checked by the worker and never appears in this page.
+  (function ownerLink(){
+    var m = location.search.match(/[?&]k=([^&]+)/);
+    if (!m) return;
+    fetch(API_BASE + '/owner', { method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ key: decodeURIComponent(m[1]) }) })
+      .then(function(r){ return r.json(); })
+      .then(function(j){
+        if (!j || !j.token) return;
+        try { localStorage.setItem('nufena.token', j.token); } catch (e) {}
+        var clean = location.href.replace(/([?&])k=[^&]+&?/, '$1').replace(/[?&]$/, '');
+        location.replace(clean);
+      })
+      .catch(function(){});
+  })();
 
   var TOKEN_KEY = 'nufena.token';
   function token(){ try { return localStorage.getItem(TOKEN_KEY) || ''; } catch (e) { return ''; } }
