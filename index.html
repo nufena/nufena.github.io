@@ -383,7 +383,7 @@
   var busy = false;
   // Google sign-in is built (full-page redirect) but cannot complete until its redirect address is
   // registered on the OAuth client. Until then no button leads to it. Flip to true on that day.
-  var GOOGLE_READY = false;
+  var GOOGLE_READY = true;
   var EMAIL_READY = false;
   document.getElementById('emailSignIn').hidden = !EMAIL_READY;
   document.getElementById('signinUnavailable').hidden = EMAIL_READY || GOOGLE_READY;
