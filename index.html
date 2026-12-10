@@ -567,7 +567,14 @@
   function showFiles(){
     var b = openPanel('Files');
     b.appendChild(el('p', 'muted', 'Your files are still here next time. Your machine is not: every run gets a fresh one, so what a run writes stays, but nothing keeps running between messages.'));
-    api('/files').then(function(r){ return r.json(); }).then(function(j){
+    api('/files').then(function(r){
+      if (r.status === 401) return { locked: true };
+      return r.json();
+    }).then(function(j){
+      if (j && j.locked){
+        b.appendChild(el('p', 'muted', 'Unlock with the access code first, then your files show here.'));
+        return;
+      }
       var files = (j && j.files) || [];
       if (!files.length){
         b.appendChild(el('p', 'muted', 'Nothing saved yet. Files a run writes are kept here for your next message.'));
