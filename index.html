@@ -114,6 +114,7 @@
   .round.ghost{background:transparent;color:var(--ink-2)}
   .round:disabled{opacity:.4;cursor:default}
   .under{text-align:center;margin-top:8px;padding:0 6px;font-size:11px;line-height:16px;color:#747775}
+  .under .build{display:block;font-family:var(--mono);font-size:10px;opacity:.75;margin-top:2px}
   .under .model{border:1px solid var(--line);border-radius:999px;padding:2px 9px;color:var(--ink-2)}
   .under .spacer{flex:1}
 
@@ -289,7 +290,7 @@
     <button type="button" id="mFiles">Files</button>
     <a href="download.html" id="mDownload">Download the app</a>
     <button type="button" id="mAccount">Account</button>
-    <div class="menu-foot"><span class="tag" id="tag">ready</span><span class="build" id="build">b1322</span></div>
+    <div class="menu-foot"><span class="tag" id="tag">ready</span></div>
   </div>
 
   <div class="scroll" id="scroll">
@@ -313,6 +314,7 @@
     </div>
     <div class="under">
       <span>Code runs on a shared public sandbox and is kept there afterwards. Your message is sent to external services to be answered. Nufena keeps no history of it.</span>
+      <span class="build" id="build">b12101418</span>
     </div>
   </div>
 </div>
