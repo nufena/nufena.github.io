@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Nufena</title>
 <link rel="canonical" href="https://nufena.github.io/">
-<meta name="build" content="2026-12-10.1255">
+<meta name="build" content="2026-12-10.1302">
 <meta name="description" content="Nufena: a free AI that plans, runs code in Linux and shows every step.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Nufena">
@@ -166,8 +166,19 @@
   .gate-row button:disabled{opacity:.5}
   .gate-err{margin-top:10px;font-size:12.5px;color:var(--fail)}
 
+  /* ---- the phone bar ---- */
+  .tabbar{display:none}
   @media (max-width:720px){
     .rail{display:none}
+    .tabbar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:45;background:var(--rail);
+      border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+    .tabbar button{flex:1;background:transparent;border:0;color:var(--ink-2);font:inherit;font-size:11px;
+      display:flex;flex-direction:column;align-items:center;gap:3px;padding:5px 2px;border-radius:10px;cursor:pointer}
+    .tabbar button:active{background:var(--pill-2)}
+    .tabbar .icon{width:22px;height:22px}
+    .tabbar .who{width:22px;height:22px;border-radius:50%;background:var(--accent-soft);color:var(--accent);
+      display:grid;place-items:center;font-weight:600;font-size:11px}
+    .page{padding-bottom:64px}
     .hero{padding-top:9vh}
     .hero h1{font-size:32px}
     .ask .bubble{max-width:92%}
@@ -196,6 +207,25 @@
   <div class="grow"></div>
   <button id="who" title="Mencx"><span class="who">M</span><span class="label">Mencx</span></button>
 </aside>
+
+<nav class="tabbar" id="tabbar">
+  <button id="tbNew" type="button" title="New chat">
+    <svg class="icon" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+    <span>New</span>
+  </button>
+  <button id="tbChats" type="button" title="Chats">
+    <svg class="icon" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>
+    <span>Chats</span>
+  </button>
+  <button id="tbFiles" type="button" title="Files">
+    <svg class="icon" viewBox="0 0 24 24"><path d="M4 7h6l2 2h8v10H4z"/></svg>
+    <span>Files</span>
+  </button>
+  <button id="tbAccount" type="button" title="Account">
+    <span class="who" id="tbWho">?</span>
+    <span id="tbWhoLabel">Account</span>
+  </button>
+</nav>
 
 <div class="page">
   <div class="top">
@@ -234,7 +264,7 @@
     <div class="under">
       <span class="model" id="model">Nufena 1 &middot; plans, runs code in Linux</span>
       <div class="spacer"></div>
-      <span class="build" id="build">build 2026-12-10.1255 &middot; </span><span>Code runs on a shared public sandbox and is kept there afterwards. Your message is sent to external services to be answered. Nufena keeps no history of it.</span>
+      <span class="build" id="build">build 2026-12-10.1302 &middot; </span><span>Code runs on a shared public sandbox and is kept there afterwards. Your message is sent to external services to be answered. Nufena keeps no history of it.</span>
     </div>
   </div>
 </div>
@@ -290,6 +320,10 @@
   function token(){ try { return localStorage.getItem(TOKEN_KEY) || ''; } catch (e) { return ''; } }
   function setToken(v){ try { localStorage.setItem(TOKEN_KEY, v); } catch (e) {} }
   function dropToken(){ try { localStorage.removeItem(TOKEN_KEY); } catch (e) {} }
+  // The address a person signed in with, so the account control can say who they are. It is a
+  // label, not a credential: the token is the credential.
+  function email(){ try { return localStorage.getItem('nufena.email') || ''; } catch (e) { return ''; } }
+  function setEmail(v){ try { if (v) localStorage.setItem('nufena.email', v); else localStorage.removeItem('nufena.email'); } catch (e) {} }
 
   function el(tagName, cls, text){
     var n = document.createElement(tagName);
@@ -587,6 +621,12 @@
   }
 
   document.getElementById('chatsBtn').addEventListener('click', function(){ showChats(); });
+  document.getElementById('who').addEventListener('click', function(){ showAccount(); });
+  document.getElementById('tbNew').addEventListener('click', function(){ document.getElementById('newChat').click(); });
+  document.getElementById('tbChats').addEventListener('click', function(){ showChats(); });
+  document.getElementById('tbFiles').addEventListener('click', function(){ showFiles(); });
+  document.getElementById('tbAccount').addEventListener('click', function(){ showAccount(); });
+  paintAccount();
   document.getElementById('filesBtn').addEventListener('click', function(){ showFiles(); });
   document.getElementById('settingsBtn').addEventListener('click', function(){ showSettings(); });
 
@@ -725,6 +765,51 @@
     }).catch(function(){});
   }
 
+  // ---- the account control -------------------------------------------------
+  // On a phone the rail is gone, so who you are and how to sign in or out lives here, beside the
+  // chats. Nothing that matters is left in an overflow menu.
+  function paintAccount(){
+    var who = document.getElementById('tbWho');
+    var lbl = document.getElementById('tbWhoLabel');
+    if (!who || !lbl) return;
+    var e = email();
+    var signed = !!token();
+    who.textContent = e ? e.charAt(0).toUpperCase() : (signed ? '\u2713' : '?');
+    lbl.textContent = signed ? (e ? e.split('@')[0].slice(0, 12) : 'Signed in') : 'Sign in';
+  }
+
+  function showAccount(){
+    var b = openPanel('Account');
+    if (token()){
+      b.appendChild(el('p', 'muted', email()
+        ? 'Signed in as ' + email() + '. Your chats, files and quota follow this account.'
+        : 'Signed in with the access code on this browser.'));
+      var out = el('button', null, 'Sign out');
+      out.addEventListener('click', function(){
+        dropToken(); setEmail(''); paintAccount();
+        panel.hidden = true; panelBody.innerHTML = '';
+        showGate('Sign in again with the access code, or with Google.');
+      });
+      b.appendChild(out);
+    } else {
+      b.appendChild(el('p', 'muted', 'Sign in with Google, or use the access code. Either way your chats and files are kept for you.'));
+      var box = document.createElement('div');
+      b.appendChild(box);
+      if (window.google && window.google.accounts && google.accounts.id){
+        google.accounts.id.renderButton(box, { theme: 'outline', size: 'large', text: 'continue_with', shape: 'pill' });
+      } else {
+        b.appendChild(el('p', 'muted', 'Google sign-in is still loading. Close this and open it again in a moment.'));
+      }
+      b.appendChild(el('div', 'note', ''));
+      var code = el('button', null, 'Use the access code');
+      code.addEventListener('click', function(){
+        panel.hidden = true; panelBody.innerHTML = '';
+        showGate('');
+      });
+      b.appendChild(code);
+    }
+  }
+
   function showSettings(){
     var b = openPanel('Settings');
     b.appendChild(el('p', 'muted', 'Your own key is used before any shared lane, and the quota it spends is yours. Without one, answers come from shared free lanes that count Nufena’s address, not yours.'));
@@ -789,6 +874,8 @@
       .then(function(out){
         if (!out.ok || !out.j || !out.j.token){ googleMessage((out.j && out.j.error) || 'That sign-in did not go through.'); return; }
         setToken(out.j.token);
+        setEmail(out.j.email || '');
+        paintAccount();
         hideGate();
       })
       .catch(function(){ googleMessage('That sign-in did not go through.'); });
