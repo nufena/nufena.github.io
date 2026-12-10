@@ -43,7 +43,11 @@
     -webkit-font-smoothing:antialiased;display:flex;overflow:hidden}
 
   .gate-or{color:var(--ink-3);font-size:12px;text-align:center;margin:12px 0 8px}
-  #gsi{display:flex;justify-content:center}
+  #gsi{display:flex;justify-content:center;align-items:center;gap:10px;margin:6px auto 0;
+    border:1px solid #dadce0;border-radius:999px;padding:10px 18px;max-width:280px;
+    font-size:14.5px;color:#1f1f1f;text-decoration:none;background:#fff}
+  #gsi:hover{background:#f8f9fa}
+  #gsi svg{width:18px;height:18px;flex:0 0 18px}
 
   /* ---- panels ---- */
   .panel{position:fixed;inset:0;background:rgba(0,0,0,.38);display:grid;place-items:center;z-index:40}
@@ -324,7 +328,7 @@
     </div>
     <div class="under">
       <span>Code runs on a shared public sandbox and is kept there afterwards. Your message is sent to external services to be answered. Nufena keeps no history of it.</span>
-      <span class="build" id="build">b12101438</span>
+      <span class="build" id="build">b12101443</span>
     </div>
   </div>
 </div>
@@ -350,12 +354,11 @@
     </div>
     <div class="gate-err" id="gateErr" hidden></div>
     <div class="gate-or">or</div>
-    <div id="gsi"></div>
+    <a id="gsi" class="gsi-link" href="#">Continue with Google</a>
     <div class="gate-err" id="googleErr" hidden></div>
   </div>
 </div>
 
-<script src="https://accounts.google.com/gsi/client" async defer></script>
 <script>
 (function(){
   var input = document.getElementById('input');
@@ -1037,13 +1040,17 @@
       b.appendChild(out);
     } else {
       b.appendChild(el('p', 'muted', 'Sign in with Google, or with your email. Either way your chats and files are kept for you.'));
-      var box = document.createElement('div');
-      b.appendChild(box);
-      if (window.google && window.google.accounts && google.accounts.id){
-        google.accounts.id.renderButton(box, { theme: 'outline', size: 'large', text: 'continue_with', shape: 'pill' });
-      } else {
-        b.appendChild(el('p', 'muted', 'Google sign-in is still loading. Close this and open it again in a moment.'));
-      }
+      // One Google path only: the full-page redirect. A second, iframe-based path that fails
+      // silently is how a person ended up on a blank page.
+      var g = document.createElement('a');
+      g.setAttribute('href', API_BASE + '/auth/google/start');
+      g.className = 'gsi-link';
+      g.textContent = 'Continue with Google';
+      g.style.display = 'block';
+      g.style.textAlign = 'center';
+      g.style.margin = '10px 0';
+      g.style.textDecoration = 'none';
+      b.appendChild(g);
       b.appendChild(el('div', 'note', ''));
       var code = el('button', null, 'Sign in with email');
       code.addEventListener('click', function(){
@@ -1146,58 +1153,37 @@
     googleErr.hidden = !text;
   }
 
-  // A sign-in that never finishes is worse than one that fails: the person watches a spinner and
-  // the product looks broken. Every wait here has a deadline, and every failure writes a line the
-  // person can read on the gate.
-  function onGoogle(response){
-    if (!response || !response.credential){ googleMessage('Google did not return a sign-in.'); return; }
-    googleMessage('Signing you in...');
-    var done = false;
-    var giveUp = setTimeout(function(){
-      if (done) return;
-      done = true;
-      googleMessage('The sign-in did not answer in time. Try again, or use your email and a code.');
-    }, 15000);
-    fetch(API_BASE + '/google', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ credential: response.credential })
-    }).then(function(r){ return r.json().then(function(j){ return { ok: r.ok, j: j }; }); })
-      .then(function(out){
-        if (done) return;
-        if (!out.ok || !out.j || !out.j.token){ done = true; clearTimeout(giveUp);
-          googleMessage((out.j && out.j.error) || 'That sign-in did not go through.'); return; }
-        setToken(out.j.token);
-        return fetch(WHO_URL, { headers: { authorization: 'Bearer ' + out.j.token } }).then(function(w){
-          if (done) return;
-          done = true; clearTimeout(giveUp);
-          if (!w.ok){
-            try { localStorage.removeItem('nufena.token'); } catch (e) {}
-            googleMessage('That sign-in was not accepted. Try again, or use your email and a code.');
-            return;
-          }
-          setPerson(out.j.name || '', out.j.email || '');
-          paintAccount(); paintGreeting();
-          hideGate();
-        });
-      })
-      .catch(function(){
-        if (done) return;
-        done = true; clearTimeout(giveUp);
-        googleMessage('That sign-in did not go through.');
-      });
+  // Google sign-in is a full-page redirect with PKCE. There is no iframe, no popup and no
+  // third-party cookie in the path, because the GSI endpoint renders blank when it is loaded as a
+  // page or when cookies are blocked, and that is what a person on a phone hits.
+  var gsiLink = document.getElementById('gsi');
+  if (gsiLink){
+    gsiLink.setAttribute('href', API_BASE + '/auth/google/start');
+    gsiLink.innerHTML = '<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.5l6.7-6.7C35.6 2.4 30.2 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.8 6.1C12.3 13.4 17.6 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-2.8-.4-4.1H24v8.1h12.5c-.3 2.1-1.6 5.2-4.6 7.3l7.6 5.9c4.4-4.1 6.6-10.1 6.6-17.2z"/><path fill="#FBBC05" d="M10.4 28.7A14.6 14.6 0 0 1 9.6 24c0-1.6.3-3.2.8-4.7l-7.8-6.1A24 24 0 0 0 0 24c0 3.9.9 7.5 2.6 10.8l7.8-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 12-2.1 16-5.8l-7.6-5.9c-2 1.4-4.7 2.4-8.4 2.4-6.4 0-11.7-3.9-13.6-9.4l-7.8 6.1C6.5 42.6 14.6 48 24 48z"/></svg><span>Continue with Google</span>';
   }
 
-  function mountGoogle(){
-    if (!window.google || !google.accounts || !google.accounts.id) return false;
-    google.accounts.id.initialize({ client_id: GOOGLE_CLIENT_ID, callback: onGoogle, auto_select: false });
-    google.accounts.id.renderButton(document.getElementById('gsi'), { theme: 'outline', size: 'large', text: 'continue_with', shape: 'pill' });
-    return true;
-  }
-  if (!mountGoogle()){
-    var tries = 0;
-    var t = setInterval(function(){ tries += 1; if (mountGoogle() || tries > 20) clearInterval(t); }, 400);
-  }
+  // Coming back from Google: the token arrives in the fragment, so it never reaches a server or a
+  // log. It is stored, checked, and then stripped from the address bar.
+  (function returnFromGoogle(){
+    var m = location.hash.match(/[#&]t=([^&]+)/);
+    var bad = (location.search.match(/[?&]signin=([^&]+)/) || [])[1];
+    if (bad){
+      googleMessage('That Google sign-in did not complete (' + decodeURIComponent(bad) + '). Try again, or use your email and a code.');
+      history.replaceState(null, '', location.pathname);
+    }
+    if (!m) return;
+    var tok = decodeURIComponent(m[1]);
+    history.replaceState(null, '', location.pathname);
+    setToken(tok);
+    fetch(WHO_URL, { headers: { authorization: 'Bearer ' + tok } }).then(function(r){
+      if (!r.ok){ try { localStorage.removeItem('nufena.token'); } catch (e) {}
+        googleMessage('That sign-in was not accepted. Try again, or use your email and a code.'); return; }
+      return r.json().then(function(j){
+        setPerson((j.account && j.account.name) || '', (j.account && j.account.email) || '');
+        paintAccount(); paintGreeting(); hideGate();
+      });
+    }).catch(function(){ googleMessage('That sign-in did not go through.'); });
+  })();
 
   // Ask the server whether this deployment is gated at all. A 401 on the diagnostics route means
   // the code is needed; a 200 means the gate is not switched on yet, so the page opens normally.
