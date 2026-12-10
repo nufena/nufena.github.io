@@ -113,7 +113,7 @@
     display:grid;place-items:center;cursor:pointer;flex:0 0 36px}
   .round.ghost{background:transparent;color:var(--ink-2)}
   .round:disabled{opacity:.4;cursor:default}
-  .under{display:flex;align-items:center;gap:10px;margin-top:8px;padding:0 6px;font-size:11.5px;color:var(--ink-3)}
+  .under{text-align:center;margin-top:8px;padding:0 6px;font-size:11px;line-height:16px;color:#747775}
   .under .model{border:1px solid var(--line);border-radius:999px;padding:2px 9px;color:var(--ink-2)}
   .under .spacer{flex:1}
 
@@ -183,6 +183,23 @@
 
   /* ---- the phone bar ---- */
   .tabbar{display:none}
+  /* header, measured at 390 px: 56 tall, title 18/24 weight 500 */
+  .top{height:56px;flex:0 0 56px;display:flex;align-items:center;gap:8px;padding:0 8px}
+  .top .brand{font-size:18px;line-height:24px;font-weight:500;letter-spacing:.1px}
+  .top .brand .model{font-size:13px;color:#444746;font-weight:400;margin-inline-start:5px}
+  .icon-btn{width:40px;height:40px;display:grid;place-items:center;border:0;background:transparent;
+    border-radius:50%;color:#444746;cursor:pointer}
+  .icon-btn:hover{background:var(--pill)}
+  .menu{position:absolute;inset-inline-start:8px;top:52px;z-index:60;background:var(--bg);
+    border:1px solid var(--line);border-radius:16px;padding:6px;min-width:200px;
+    box-shadow:0 6px 24px rgba(0,0,0,.12);display:flex;flex-direction:column}
+  .menu[hidden]{display:none}
+  .menu button{border:0;background:transparent;font:inherit;font-size:14.5px;text-align:start;
+    padding:11px 14px;border-radius:10px;cursor:pointer;color:var(--ink)}
+  .menu button:hover{background:var(--pill)}
+  .menu-foot .tag{border:0;padding:0;background:transparent;font-size:11px;color:var(--ink-3)}
+  .menu-foot{display:flex;gap:10px;align-items:center;padding:8px 14px 4px;border-top:1px solid var(--line);
+    margin-top:4px;font-size:11px;color:var(--ink-3)}
   @media (max-width:720px){
     .rail{display:none}
     .tabbar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:45;background:var(--rail);
@@ -193,9 +210,9 @@
     .tabbar .icon{width:22px;height:22px}
     .tabbar .who{width:22px;height:22px;border-radius:50%;background:var(--accent-soft);color:var(--accent);
       display:grid;place-items:center;font-weight:600;font-size:11px}
-    .page{padding-bottom:64px}
-    .hero{padding-top:9vh}
-    .hero h1{font-size:32px}
+    .page{padding-bottom:8px}
+    .hero{padding-top:18vh}
+    .hero h1{font-size:28px;line-height:36px}
     .ask .bubble{max-width:92%}
   }
 </style>
@@ -244,6 +261,9 @@
 
 <div class="page">
   <div class="top">
+    <button class="icon-btn" id="menuBtn" type="button" title="Menu" aria-label="Menu">
+      <svg class="icon" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+    </button>
     <span class="brand"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512"><rect width="512" height="512" rx="112" fill="#EE9B00"/><g fill="none" stroke="#1a1200" stroke-width="34">
 <ellipse cx="256" cy="256" rx="176" ry="72" transform="rotate(-38 256 256)"/>
 <ellipse cx="256" cy="256" rx="176" ry="72" transform="rotate(38 256 256)"/>
@@ -251,9 +271,19 @@
 <circle cx="256" cy="256" r="52" fill="#1a1200"/>
 <circle cx="256" cy="256" r="22" fill="#EE9B00"/>
 
-</svg>Nufena</span>
+</svg>Nufena<span class="model">Hydrogen</span></span>
     <div class="spacer"></div>
-    <span class="tag" id="tag">ready</span>
+    <button class="icon-btn" id="topNew" type="button" title="New chat" aria-label="New chat">
+      <svg class="icon" viewBox="0 0 24 24"><path d="M4 20h4l10-10a2.8 2.8 0 0 0-4-4L4 16v4z"/></svg>
+    </button>
+  </div>
+
+  <div class="menu" id="menu" hidden>
+    <button type="button" id="mNew">New chat</button>
+    <button type="button" id="mChats">Conversations</button>
+    <button type="button" id="mFiles">Files</button>
+    <button type="button" id="mAccount">Account</button>
+    <div class="menu-foot"><span class="tag" id="tag">ready</span><span class="build" id="build">b1322</span></div>
   </div>
 
   <div class="scroll" id="scroll">
@@ -261,9 +291,9 @@
       <h1 id="greet">Hello</h1>
       <p>What should I build today?</p>
       <div class="chips">
-        <button class="chip">Write and run a Python script that lists the 10 smallest primes above 1000, then check the list with a second script.</button>
-        <button class="chip">What day of the week was 2031-03-14? Prove it with code, then tell me in one line.</button>
-        <button class="chip">Generate the first 20 Fibonacci numbers into a file, then read the file back and print only the even ones.</button>
+        <button class="chip" data-prompt="Write and run a Python script that lists the 10 smallest primes above 1000, then check the list with a second script.">Run a script</button>
+        <button class="chip" data-prompt="What day of the week was 2031-03-14? Prove it with code, then tell me in one line.">Check a date</button>
+        <button class="chip" data-prompt="Generate the first 20 Fibonacci numbers into a file, then read the file back and print only the even ones.">Build a file</button>
       </div>
     </div>
     <div class="col" id="thread"></div>
@@ -277,9 +307,7 @@
       </button>
     </div>
     <div class="under">
-      <span class="model" id="model">Nufena 1 &middot; plans, runs code in Linux</span>
-      <div class="spacer"></div>
-      <span class="build" id="build">b1322 &middot; </span><span>Code runs on a shared public sandbox and is kept there afterwards. Your message is sent to external services to be answered. Nufena keeps no history of it.</span>
+      <span>Code runs on a shared public sandbox and is kept there afterwards. Your message is sent to external services to be answered. Nufena keeps no history of it.</span>
     </div>
   </div>
 </div>
@@ -380,7 +408,7 @@
     thread.textContent = ''; hero.classList.remove('gone'); input.value = ''; autosize(); input.focus();
   });
   Array.prototype.forEach.call(document.querySelectorAll('.chip'), function(b){
-    b.addEventListener('click', function(){ input.value = b.textContent.trim(); autosize(); go(); });
+    b.addEventListener('click', function(){ input.value = (b.dataset.prompt || b.textContent).trim(); autosize(); go(); });
   });
 
   function showGate(message){
@@ -707,6 +735,21 @@
   document.getElementById('chatsBtn').addEventListener('click', function(){ showChats(); });
   document.getElementById('who').addEventListener('click', function(){ showAccount(); });
   document.getElementById('tbNew').addEventListener('click', function(){ document.getElementById('newChat').click(); });
+  (function(){
+    var menu = document.getElementById('menu');
+    document.getElementById('menuBtn').addEventListener('click', function(e){
+      e.stopPropagation(); menu.hidden = !menu.hidden;
+    });
+    document.addEventListener('click', function(){ menu.hidden = true; });
+    document.getElementById('topNew').addEventListener('click', function(){ document.getElementById('newChat').click(); });
+    function pass(id, target){
+      document.getElementById(id).addEventListener('click', function(){
+        menu.hidden = true; document.getElementById(target).click();
+      });
+    }
+    pass('mNew', 'newChat'); pass('mChats', 'chatsBtn');
+    pass('mFiles', 'filesBtn'); pass('mAccount', 'who');
+  })();
   document.getElementById('tbChats').addEventListener('click', function(){ showChats(); });
   document.getElementById('tbFiles').addEventListener('click', function(){ showFiles(); });
   document.getElementById('tbAccount').addEventListener('click', function(){ showAccount(); });
