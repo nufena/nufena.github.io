@@ -328,7 +328,7 @@
     </div>
     <div class="under">
       <span>Code runs on a shared public sandbox and is kept there afterwards. Your message is sent to external services to be answered. Nufena keeps no history of it.</span>
-      <span class="build" id="build">b12101545</span>
+      <span class="build" id="build">b12101547</span>
     </div>
   </div>
 </div>
@@ -652,6 +652,12 @@
     return out;
   }
 
+  function collapseBlobs(text){
+    return String(text || '').replace(/(data:image\/[a-zA-Z0-9.+-]+;base64,)[A-Za-z0-9+/=]{200,}/g, function(all, head){
+      return head + '(image data, ' + (all.length - head.length) + ' characters)';
+    });
+  }
+
   function showInlineImages(t, images){
     if (!images || !images.length || !t.blocks) return;
     images.forEach(function(im){
@@ -674,12 +680,12 @@
     t.blocks.textContent = '';
     if (run.code){
       t.blocks.appendChild(el('div', 'block-label', 'the script'));
-      t.blocks.appendChild(el('pre', 'block-code', run.code));
+      t.blocks.appendChild(el('pre', 'block-code', collapseBlobs(run.code)));
     }
     if (run.output !== undefined && run.output !== null && String(run.output).trim()){
       var exit = (run.exit === null || run.exit === undefined) ? '' : ' \u00b7 exit ' + run.exit;
       t.blocks.appendChild(el('div', 'block-label', 'what it printed' + exit));
-      t.blocks.appendChild(el('pre', 'block-out', String(run.output)));
+      t.blocks.appendChild(el('pre', 'block-out', collapseBlobs(String(run.output))));
     }
     t.blocks.hidden = false;
     scrollDown();
@@ -1015,7 +1021,7 @@
           if (st.output){
             var out = el('div', 'out');
             var pre = document.createElement('pre');
-            pre.textContent = st.output;
+            pre.textContent = collapseBlobs(st.output);
             out.appendChild(pre);
             li.appendChild(out);
           }
