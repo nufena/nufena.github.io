@@ -33,6 +33,24 @@
   body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:15px;
     -webkit-font-smoothing:antialiased;display:flex;overflow:hidden}
 
+  /* ---- panels ---- */
+  .panel{position:fixed;inset:0;background:rgba(0,0,0,.38);display:grid;place-items:center;z-index:20}
+  .panel[hidden]{display:none}
+  .panel-in{background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:16px;
+    padding:16px 18px;width:min(540px,92vw);max-height:80vh;overflow:auto;box-shadow:0 18px 60px rgba(0,0,0,.28)}
+  .panel-head{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+  .panel-head h3{margin:0;font-size:15px;font-weight:600}
+  .panel-in p.muted{color:var(--ink-3);font-size:12.5px;margin:6px 0 12px;line-height:1.5}
+  .panel-in .row{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+  .panel-in .row .nm{flex:1;font-family:var(--mono);font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .panel-in .row .sz{color:var(--ink-3);font-size:11.5px}
+  .panel-in input[type=password],.panel-in input[type=text]{flex:1;padding:9px 11px;border:1px solid var(--line);
+    border-radius:9px;background:var(--bg);color:var(--ink);font:inherit;font-size:13px}
+  .panel-in button{background:var(--pill);border:1px solid var(--line);color:var(--ink);font:inherit;
+    font-size:12.5px;border-radius:999px;padding:6px 12px;cursor:pointer}
+  .panel-in button:hover{background:var(--pill-2)}
+  .panel-in .note{font-size:12px;color:var(--ink-3);margin-top:10px}
+
   /* ---- the rail ---- */
   .rail{width:72px;flex:0 0 72px;background:var(--rail);display:flex;flex-direction:column;
     align-items:center;gap:6px;padding:12px 0;transition:width .18s ease}
@@ -159,6 +177,14 @@
     <svg class="icon" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
     <span class="label">New chat</span>
   </button>
+  <button id="filesBtn" title="Files">
+    <svg class="icon" viewBox="0 0 24 24"><path d="M4 7h6l2 2h8v10H4z"/></svg>
+    <span class="label">Files</span>
+  </button>
+  <button id="settingsBtn" title="Settings">
+    <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></svg>
+    <span class="label">Settings</span>
+  </button>
   <div class="grow"></div>
   <button id="who" title="Mencx"><span class="who">M</span><span class="label">Mencx</span></button>
 </aside>
@@ -202,6 +228,13 @@
       <div class="spacer"></div>
       <span>Code runs on a shared public sandbox and is kept there afterwards. Your message is answered by free third-party model services: Kilo, Pollinations and flm (which publishes no terms and no operator), and AI Horde, where volunteers' machines can read it. Nufena keeps no history of your messages, but those services decide what they do with them, so do not paste secrets.</span>
     </div>
+  </div>
+</div>
+
+<div class="panel" id="panel" hidden>
+  <div class="panel-in">
+    <div class="panel-head"><h3 id="panelTitle">Files</h3><span class="spacer"></span><button id="panelClose">Close</button></div>
+    <div id="panelBody"></div>
   </div>
 </div>
 
@@ -505,6 +538,106 @@
       tag.textContent = 'ready';
       input.focus();
     }
+  }
+
+  // ---- Files and Settings -------------------------------------------------
+  var panel = document.getElementById('panel');
+  var panelTitle = document.getElementById('panelTitle');
+  var panelBody = document.getElementById('panelBody');
+  document.getElementById('panelClose').addEventListener('click', function(){ panel.hidden = true; panelBody.innerHTML = ''; });
+  panel.addEventListener('click', function(e){ if (e.target === panel){ panel.hidden = true; panelBody.innerHTML = ''; } });
+
+  function api(path, opts){
+    var o = opts || {};
+    o.headers = o.headers || {};
+    if (token()) o.headers.authorization = 'Bearer ' + token();
+    return fetch((API_BASE || '') + path, o);
+  }
+
+  function openPanel(title){
+    panelTitle.textContent = title;
+    panelBody.innerHTML = '';
+    panel.hidden = false;
+    return panelBody;
+  }
+
+  document.getElementById('filesBtn').addEventListener('click', function(){ showFiles(); });
+  document.getElementById('settingsBtn').addEventListener('click', function(){ showSettings(); });
+
+  function showFiles(){
+    var b = openPanel('Files');
+    b.appendChild(el('p', 'muted', 'Your files are still here next time. Your machine is not: every run gets a fresh one, so what a run writes stays, but nothing keeps running between messages.'));
+    api('/files').then(function(r){ return r.json(); }).then(function(j){
+      var files = (j && j.files) || [];
+      if (!files.length){
+        b.appendChild(el('p', 'muted', 'Nothing saved yet. Files a run writes are kept here for your next message.'));
+        return;
+      }
+      files.forEach(function(f){
+        var row = el('div', 'row');
+        row.appendChild(el('span', 'nm', f.name));
+        row.appendChild(el('span', 'sz', (f.bytes || 0) + ' B'));
+        var del = el('button', null, 'Delete');
+        del.addEventListener('click', function(){
+          del.disabled = true;
+          api('/files?name=' + encodeURIComponent(f.name), { method: 'DELETE' }).then(function(){ showFiles(); });
+        });
+        row.appendChild(del);
+        b.appendChild(row);
+      });
+      var all = el('button', null, 'Delete all my files');
+      all.addEventListener('click', function(){
+        all.disabled = true;
+        api('/files', { method: 'DELETE' }).then(function(){ showFiles(); });
+      });
+      b.appendChild(el('div', 'note', ''));
+      b.appendChild(all);
+    }).catch(function(){
+      b.appendChild(el('p', 'muted', 'Could not load your files just now.'));
+    });
+  }
+
+  function showSettings(){
+    var b = openPanel('Settings');
+    b.appendChild(el('p', 'muted', 'Your own key is used before any shared lane, and the quota it spends is yours. Without one, answers come from shared free lanes that count Nufena’s address, not yours.'));
+    var row = el('div', 'row');
+    var inp = document.createElement('input');
+    inp.type = 'password';
+    inp.placeholder = 'Gemini API key';
+    inp.autocomplete = 'off';
+    row.appendChild(inp);
+    var save = el('button', null, 'Save');
+    var state = el('div', 'note', '');
+    save.addEventListener('click', function(){
+      var v = (inp.value || '').trim();
+      if (!v){ state.textContent = 'Paste a key first.'; return; }
+      save.disabled = true;
+      api('/key', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ key: v }) })
+        .then(function(r){ return r.json(); })
+        .then(function(j){
+          save.disabled = false;
+          if (j && j.ok){ inp.value = ''; state.textContent = 'Saved. Your key is used first from now on, and it is never shown back to anyone.'; }
+          else state.textContent = (j && j.error) || 'That did not save.';
+        })
+        .catch(function(){ save.disabled = false; state.textContent = 'That did not save.'; });
+    });
+    row.appendChild(save);
+    b.appendChild(row);
+    b.appendChild(state);
+
+    api('/key').then(function(r){ return r.json(); }).then(function(j){
+      var has = j && j.providers && j.providers.gemini;
+      var st = el('div', 'note', has ? 'A key is set on this browser’s workspace. You can replace it above or remove it below.' : 'No key set: answers come from the shared lanes.');
+      b.appendChild(st);
+      if (has){
+        var rm = el('button', null, 'Remove my key');
+        rm.addEventListener('click', function(){
+          api('/key', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ remove: true }) })
+            .then(function(){ showSettings(); });
+        });
+        b.appendChild(rm);
+      }
+    }).catch(function(){});
   }
 
   // Ask the server whether this deployment is gated at all. A 401 on the diagnostics route means
