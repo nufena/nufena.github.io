@@ -1,12 +1,12 @@
 {
-  "version": "1.0.0",
+  "version": "1.0.1",
   "date": "2026-12-10",
-  "notes": "First public build. Both apps open the live site, so the assistant inside them updates on its own; download again only when this version changes.",
+  "notes": "Android 1.0.1 finishes Google sign-in inside the app: the browser hands the session back to Nufena, so you sign in once and stay signed in. Both apps open the live site, so the assistant inside them updates on its own; download again only when this version changes.",
   "files": {
     "android": {
-      "name": "Nufena-1.0.0-7ab4db12.apk",
+      "name": "Nufena-1.0.1-e639df69.apk",
       "size": 87430,
-      "sha256": "b1883e2647ba43f02b1683c5540f84c4142122b87bfd3b442114512eb29ea515"
+      "sha256": "e639df69721fe8d90bab01aae12e6bf658a92475a7946c0fb1f5d8c8cb887937"
     },
     "windows": {
       "name": "Nufena-1.0.0-win64-08f2e371.zip",
