@@ -324,7 +324,7 @@
     </div>
     <div class="under">
       <span>Code runs on a shared public sandbox and is kept there afterwards. Your message is sent to external services to be answered. Nufena keeps no history of it.</span>
-      <span class="build" id="build">b12101429</span>
+      <span class="build" id="build">b12101431</span>
     </div>
   </div>
 </div>
@@ -728,7 +728,9 @@
             if (ev === 'conversation' && data && data.id){
               setConv(data.id);
             } else if (ev === 'step' && data && (data.status === 'done' || data.status === 'thin')){
-              if (data.code || data.output) t.ran = { code: data.code || '', lang: data.lang || '', output: data.output, exit: data.exit };
+              // Only the step that actually carried a script is the run whose code and output belong
+              // under the answer. The answer step reports prose in the same field and would overwrite it.
+              if (data.code) t.ran = { code: data.code, lang: data.lang || '', output: data.output, exit: data.exit };
               setOutput(t, data.index, data);
               setStep(t, data.index, data.status, data);
             } else if (ev === 'step' && data){
