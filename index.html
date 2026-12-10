@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Nufena</title>
 <link rel="canonical" href="https://nufena.github.io/">
-<meta name="build" content="2026-12-10.1312">
+<meta name="build" content="2026-12-10.1316">
 <meta name="description" content="Nufena: a free AI that plans, runs code in Linux and shows every step.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Nufena">
@@ -264,7 +264,7 @@
     <div class="under">
       <span class="model" id="model">Nufena 1 &middot; plans, runs code in Linux</span>
       <div class="spacer"></div>
-      <span class="build" id="build">b1312 &middot; </span><span>Code runs on a shared public sandbox and is kept there afterwards. Your message is sent to external services to be answered. Nufena keeps no history of it.</span>
+      <span class="build" id="build">b1316 &middot; </span><span>Code runs on a shared public sandbox and is kept there afterwards. Your message is sent to external services to be answered. Nufena keeps no history of it.</span>
     </div>
   </div>
 </div>
@@ -340,6 +340,13 @@
   }
   function autosize(){ input.style.height = 'auto'; input.style.height = Math.min(input.scrollHeight, 200) + 'px'; }
   function scrollDown(){ scrollBox.scrollTop = scrollBox.scrollHeight; }
+
+  // The page only ever talks to the server after a person has actually touched it. A script that
+  // drives the page without a gesture has nothing to send; a person's first tap sets this.
+  var touched = false;
+  ['pointerdown', 'touchstart', 'keydown', 'mousedown'].forEach(function(t){
+    window.addEventListener(t, function(e){ if (e && e.isTrusted) touched = true; }, { passive: true });
+  });
 
   input.addEventListener('input', autosize);
   input.addEventListener('keydown', function(e){
@@ -519,6 +526,7 @@
 
     var headers = { 'content-type': 'application/json' };
     if (token()) headers.authorization = 'Bearer ' + token();
+    if (touched) headers['x-nf-gesture'] = '1';
 
     fetch(RUN_URL, {
       method: 'POST',
@@ -535,9 +543,10 @@
       }
       if (!res.ok || !res.body){
         return res.text().then(function(txt){
-          var m = txt.slice(0, 300);
-          try { var j = JSON.parse(txt); if (j && j.error) m = j.error; } catch (e) {}
+          var m = txt.slice(0, 300), j = null;
+          try { j = JSON.parse(txt); if (j && j.error) m = j.error; } catch (e) {}
           t.root.appendChild(el('div', 'err', m));
+          if (j && j.need === 'account') showGate('Create an account to run anything: continue with Google below.');
           finish();
         });
       }
@@ -596,6 +605,7 @@
     function relayAnswer(rid, status, text){
       var h = { 'content-type': 'application/json' };
       if (token()) h.authorization = 'Bearer ' + token();
+      if (touched) h['x-nf-gesture'] = '1';
       fetch(RELAY_URL, { method: 'POST', headers: h, body: JSON.stringify({ rid: rid, status: status, text: String(text || '').slice(0, 200000) }) }).catch(function(){});
     }
 
@@ -875,6 +885,45 @@
     row.appendChild(save);
     b.appendChild(row);
     b.appendChild(state);
+
+    // ---- API keys: the sanctioned way for a program to use this account ----
+    b.appendChild(el('div', 'note', ''));
+    b.appendChild(el('p', 'muted', 'A key lets your own program or agent use this account: the same quota, the same files. A keyed request is never mistaken for a bot, and a key is shown once, when it is created.'));
+    var keyRow = el('div', 'row');
+    var make = el('button', null, 'Create an API key');
+    var keyOut = el('div', 'note', '');
+    make.addEventListener('click', function(){
+      make.disabled = true;
+      api('/keys', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ label: 'default' }) })
+        .then(function(r){ return r.json(); })
+        .then(function(j){
+          make.disabled = false;
+          if (j && j.key){
+            keyOut.textContent = 'This key is shown once. Copy it now: ' + j.key;
+          } else {
+            keyOut.textContent = (j && j.error) || 'That did not work.';
+          }
+        })
+        .catch(function(){ make.disabled = false; keyOut.textContent = 'That did not work.'; });
+    });
+    keyRow.appendChild(make);
+    b.appendChild(keyRow);
+    b.appendChild(keyOut);
+    var keyList = el('div', null, '');
+    b.appendChild(keyList);
+    api('/keys').then(function(r){ return r.json(); }).then(function(j){
+      (j && j.keys || []).forEach(function(k){
+        var row = el('div', 'row');
+        row.appendChild(el('span', 'nm', (k.label || 'key') + ' \u2026' + (k.last4 || '')));
+        var del = el('button', null, 'Revoke');
+        del.addEventListener('click', function(){
+          del.disabled = true;
+          api('/keys?id=' + encodeURIComponent(k.id), { method: 'DELETE' }).then(function(){ showSettings(); });
+        });
+        row.appendChild(del);
+        keyList.appendChild(row);
+      });
+    }).catch(function(){});
 
     api('/key').then(function(r){ return r.json(); }).then(function(j){
       var has = j && j.providers && j.providers.keyed;
