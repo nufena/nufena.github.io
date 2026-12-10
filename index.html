@@ -533,15 +533,14 @@
     scrollDown();
   }
 
+  // The conversation reads like a chat: the question, a plain working line, then the answer. The
+  // plan, the code and the per-step states are the machine's own bookkeeping and stay off the
+  // screen, which is what he asked for.
   function handle(t, ev, data){
-    if (ev === 'status'){ tag.textContent = data.message || 'working'; }
-    else if (ev === 'plan'){ setPlan(t, data); }
-    else if (ev === 'code'){ setStep(t, data.index, 'running', data); }
+    if (ev === 'status'){ tag.textContent = 'working'; }
+    else if (ev === 'plan' || ev === 'code' || ev === 'step' || ev === 'retry' || ev === 'timing'){ return; }
     else if (ev === 'answer'){ t.answer.textContent = data.text; scrollDown(); }
-    else if (ev === 'retry'){
-      var li = t.items[data.index];
-      if (li) li.appendChild(el('div', 'detail', 'first attempt failed (' + (data.reason || '') + ') - rewriting it once'));
-    }
+    else if (ev === 'failed'){ t.answer.textContent = data.reason || 'That did not finish. Try again.'; scrollDown(); }
     else if (ev === 'files'){
       var box = el('div', 'files');
       (data.files || []).forEach(function(f){
