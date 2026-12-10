@@ -93,8 +93,7 @@
   .hero{padding:22vh 28px 0;max-width:50rem;margin:0 auto;text-align:center;transition:opacity .2s}
   .hero.gone{display:none}
   .hero h1{font-size:28px;line-height:36px;font-weight:400;margin:0 0 28px;letter-spacing:0;
-    background:linear-gradient(90deg,var(--ink) 35%,var(--accent));-webkit-background-clip:text;
-    background-clip:text;color:transparent}
+    color:var(--ink)}
   .hero p{margin:0;color:var(--ink-3);font-size:15px}
   .chips{display:flex;flex-wrap:wrap;gap:10px;margin-top:0;justify-content:center}
   .chip{background:transparent;border:1px solid #dadce0;border-radius:18px;padding:8px 14px;
@@ -202,7 +201,7 @@
     margin-top:4px;font-size:11px;color:var(--ink-3)}
   @media (max-width:720px){
     .rail{display:none}
-    .tabbar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:45;background:var(--rail);
+    .tabbar{display:none!important;position:fixed;left:0;right:0;bottom:0;z-index:45;background:var(--rail);
       border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
     .tabbar button{flex:1;background:transparent;border:0;color:var(--ink-2);font:inherit;font-size:11px;
       display:flex;flex-direction:column;align-items:center;gap:3px;padding:5px 2px;border-radius:10px;cursor:pointer}
@@ -289,7 +288,6 @@
   <div class="scroll" id="scroll">
     <div class="hero" id="hero">
       <h1 id="greet">Hello</h1>
-      <p>What should I build today?</p>
       <div class="chips">
         <button class="chip" data-prompt="Write and run a Python script that lists the 10 smallest primes above 1000, then check the list with a second script.">Run a script</button>
         <button class="chip" data-prompt="What day of the week was 2031-03-14? Prove it with code, then tell me in one line.">Check a date</button>
