@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Nufena</title>
 <link rel="canonical" href="https://nufena.github.io/">
-<meta name="build" content="2026-12-10.1304">
+<meta name="build" content="2026-12-10.1305">
 <meta name="description" content="Nufena: a free AI that plans, runs code in Linux and shows every step.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Nufena">
@@ -264,7 +264,7 @@
     <div class="under">
       <span class="model" id="model">Nufena 1 &middot; plans, runs code in Linux</span>
       <div class="spacer"></div>
-      <span class="build" id="build">build 2026-12-10.1304 &middot; </span><span>Code runs on a shared public sandbox and is kept there afterwards. Your message is sent to external services to be answered. Nufena keeps no history of it.</span>
+      <span class="build" id="build">b1305 &middot; </span><span>Code runs on a shared public sandbox and is kept there afterwards. Your message is sent to external services to be answered. Nufena keeps no history of it.</span>
     </div>
   </div>
 </div>
@@ -627,6 +627,10 @@
   document.getElementById('tbFiles').addEventListener('click', function(){ showFiles(); });
   document.getElementById('tbAccount').addEventListener('click', function(){ showAccount(); });
   paintAccount();
+  // Which door this session came through, asked once, so the control can say it rather than guess.
+  if (token()) api('/whoami').then(function(r){ return r.ok ? r.json() : null; }).then(function(j){
+    if (j && j.header_used){ sessionVia = j.header_used === 'google' ? 'google' : ''; paintAccount(); }
+  }).catch(function(){});
   document.getElementById('filesBtn').addEventListener('click', function(){ showFiles(); });
   document.getElementById('settingsBtn').addEventListener('click', function(){ showSettings(); });
 
@@ -768,6 +772,7 @@
   // ---- the account control -------------------------------------------------
   // On a phone the rail is gone, so who you are and how to sign in or out lives here, beside the
   // chats. Nothing that matters is left in an overflow menu.
+  var sessionVia = '';
   function paintAccount(){
     var who = document.getElementById('tbWho');
     var lbl = document.getElementById('tbWhoLabel');
@@ -792,7 +797,9 @@
     if (token()){
       b.appendChild(el('p', 'muted', email()
         ? 'Signed in as ' + email() + '. Your chats, files and quota follow this account.'
-        : 'Signed in with the access code on this browser.'));
+        : (sessionVia === 'google'
+          ? 'Signed in with Google on this browser. Your chats, files and quota follow that account.'
+          : 'Signed in with the access code on this browser.')));
       var out = el('button', null, 'Sign out');
       out.addEventListener('click', function(){
         dropToken(); setEmail(''); paintAccount();
