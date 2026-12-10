@@ -328,7 +328,7 @@
     </div>
     <div class="under">
       <span>Code runs on a shared public sandbox and is kept there afterwards. Your message is sent to external services to be answered. Nufena keeps no history of it.</span>
-      <span class="build" id="build">b12101547</span>
+      <span class="build" id="build">b12101550</span>
     </div>
   </div>
 </div>
@@ -644,7 +644,7 @@
     var re = /data:image\/(png|jpeg|jpg|gif|webp|svg\+xml);base64,([A-Za-z0-9+/=]{40,})/gi;
     out.clean = out.clean.replace(re, function(all, kind, body){
       var b64 = body.replace(/\s+/g, '');
-      var complete = b64.length > 120 && b64.length % 4 === 0 && /^[A-Za-z0-9+/]+={0,2}$/.test(b64);
+      var complete = b64.length >= 48 && b64.length % 4 === 0 && /^[A-Za-z0-9+/]+={0,2}$/.test(b64);
       out.images.push({ uri: 'data:image/' + kind + ';base64,' + b64, ok: complete });
       return '';
     });
