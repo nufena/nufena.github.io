@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Nufena</title>
 <link rel="canonical" href="https://nufena.github.io/">
-<meta name="build" content="b12101637">
+<meta name="build" content="b12101706">
 <meta name="description" content="Nufena: a free AI that plans, runs code in Linux and shows every step.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Nufena">
@@ -310,7 +310,7 @@
     </div>
     <div class="under">
       <span>Code runs on a shared public sandbox and is kept there afterwards. Your message is sent to external services to be answered. Nufena keeps no history of it.</span>
-      <span class="build" id="build">b12101637</span>
+      <span class="build" id="build">b12101706</span>
     </div>
   </div>
 <nav class="tabbar" id="tabbar">
@@ -1021,29 +1021,23 @@
       setConv(doc.id);
       thread.textContent = '';
       hero.classList.add('gone');
-      var asked = '';
+      // One turn per question, drawn the way the live page drew it: the question, the answer, and a
+      // sandbox run as the script and what it printed. No step chip, no title, no "done" label, and
+      // no empty bubble between two copies of the same answer (older saves wrote the answer twice).
+      var turns = [];
       (doc.msgs || []).forEach(function(m){
-        if (m.role === 'user'){ asked = m.text || ''; return; }
-        var t = newTurn(asked || '(no message)');
-        (m.steps || []).forEach(function(st){
-          var li = el('li', st.ok === false ? 'failed' : 'done');
-          var row = el('div', 'row');
-          row.appendChild(el('span', 'dot'));
-          row.appendChild(el('span', 'title', st.title || 'step'));
-          row.appendChild(el('span', 'state', st.ok === false ? 'failed' : 'done'));
-          li.appendChild(row);
-          if (st.note) li.appendChild(el('div', 'detail', st.note));
-          if (st.output){
-            var out = el('div', 'out');
-            var pre = document.createElement('pre');
-            pre.textContent = collapseBlobs(st.output);
-            out.appendChild(pre);
-            li.appendChild(out);
-          }
-          t.steps.appendChild(li);
-        });
+        if (m.role === 'user'){ turns.push({ asked: m.text || '', said: [] }); return; }
+        if (!turns.length) return;
+        turns[turns.length - 1].said.push(m);
+      });
+      turns.forEach(function(tn){
+        var m = tn.said[tn.said.length - 1];
+        if (!m) return;
+        var ran = (m.steps || []).filter(function(st){ return st && st.code; }).pop();
+        if (!m.text && !ran) return;
+        var t = newTurn(tn.asked);
         t.answer.textContent = m.text || '';
-        asked = '';
+        if (ran) showRunBlocks(t, { code: ran.code, lang: ran.lang, output: ran.output, exit: ran.exit });
       });
       panel.hidden = true; panelBody.innerHTML = '';
       scrollDown();
