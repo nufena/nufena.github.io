@@ -673,7 +673,7 @@
         ci += take; budget -= take;
         p.node.nodeValue = p.full.slice(0, ci);
       }
-      scrollDown();
+      if (pi < parts.length) scrollBox.scrollTop = node.getBoundingClientRect().top - scrollBox.getBoundingClientRect().top + scrollBox.scrollTop; else scrollDown();
       if (pi >= parts.length) clearInterval(id);
     }, 16);
   }
