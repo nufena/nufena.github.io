@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Nufena</title>
 <link rel="canonical" href="https://nufena.github.io/">
-<meta name="build" content="2026-12-10.1316">
+<meta name="build" content="2026-12-10.1319">
 <meta name="description" content="Nufena: a free AI that plans, runs code in Linux and shows every step.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Nufena">
@@ -264,7 +264,7 @@
     <div class="under">
       <span class="model" id="model">Nufena 1 &middot; plans, runs code in Linux</span>
       <div class="spacer"></div>
-      <span class="build" id="build">b1316 &middot; </span><span>Code runs on a shared public sandbox and is kept there afterwards. Your message is sent to external services to be answered. Nufena keeps no history of it.</span>
+      <span class="build" id="build">b1319 &middot; </span><span>Code runs on a shared public sandbox and is kept there afterwards. Your message is sent to external services to be answered. Nufena keeps no history of it.</span>
     </div>
   </div>
 </div>
@@ -545,8 +545,12 @@
         return res.text().then(function(txt){
           var m = txt.slice(0, 300), j = null;
           try { j = JSON.parse(txt); if (j && j.error) m = j.error; } catch (e) {}
-          t.root.appendChild(el('div', 'err', m));
+          // A refusal is never an answer. It says so in its own shape, in the notice style, and the
+          // answer slot stays empty.
+          var note = el('div', 'notice', 'Not run: ' + m);
+          t.root.appendChild(note);
           if (j && j.need === 'account') showGate('Create an account to run anything: continue with Google below.');
+          if (j && j.blocked === 'automated') showGate('This page is for a person. For a program, create an API key in Settings.');
           finish();
         });
       }
