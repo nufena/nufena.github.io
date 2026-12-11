@@ -382,32 +382,32 @@
 <div class="drawer-wrap" id="drawerWrap" hidden>
   <div class="drawer-scrim" id="drawerScrim"></div>
   <aside class="drawer" id="drawer" role="dialog" aria-label="Chats, files and settings">
-    <button type="button" class="acct" id="who">
+    <button type="button" class="acct" id="drawerAcct">
       <span class="who" id="drawerWho">?</span>
       <span class="label" id="drawerName">Sign in</span>
     </button>
     <div class="drawer-sep"></div>
-    <button type="button" id="newChat">
+    <button type="button" id="dNew">
       <svg class="icon" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
       New chat
     </button>
-    <button type="button" id="chatsBtn">
+    <button type="button" id="dChats">
       <svg class="icon" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>
       Conversations
     </button>
-    <button type="button" id="filesBtn">
+    <button type="button" id="dFiles">
       <svg class="icon" viewBox="0 0 24 24"><path d="M4 7h6l2 2h8v10H4z"/></svg>
       Files
     </button>
-    <button type="button" id="mSafe">
+    <button type="button" id="dSafe">
       <svg class="icon" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8.5 10V7.5a3.5 3.5 0 0 1 7 0V10"/></svg>
       The safe
     </button>
-    <button type="button" id="settingsBtn">
+    <button type="button" id="dSettings">
       <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></svg>
       Settings
     </button>
-    <a href="download.html" id="downloadLink">
+    <a href="download.html" id="dDownload">
       <svg class="icon" viewBox="0 0 24 24"><path d="M12 4v11M7.5 11l4.5 4.5 4.5-4.5M5 20h14"/></svg>
       Download the app
     </a>
@@ -1214,6 +1214,14 @@
   document.getElementById('who').addEventListener('click', function(){ showAccount(); });
   document.getElementById('topNew').addEventListener('click', function(){ document.getElementById('newChat').click(); });
   document.getElementById('safeBtn').addEventListener('click', function(){ showSafe(); });
+  // The drawer's own items. They carry their own ids because the rail already owns the names, and a
+  // duplicated id would leave the phone's copy with no listener at all: it would close and do nothing.
+  document.getElementById('drawerAcct').addEventListener('click', function(){ showAccount(); });
+  document.getElementById('dNew').addEventListener('click', function(){ document.getElementById('newChat').click(); });
+  document.getElementById('dChats').addEventListener('click', function(){ showChats(); });
+  document.getElementById('dFiles').addEventListener('click', function(){ showFiles(); });
+  document.getElementById('dSafe').addEventListener('click', function(){ showSafe(); });
+  document.getElementById('dSettings').addEventListener('click', function(){ showSettings(); });
   paintAccount(); paintGreeting(); paintInvite();
   // Which door this session came through, asked once, so the control can say it rather than guess.
   if (token()) api('/whoami').then(function(r){ return r.ok ? r.json() : null; }).then(function(j){
@@ -1400,6 +1408,15 @@
     if (railLbl) railLbl.textContent = word;
     var rw = document.getElementById('who');
     if (rw) rw.title = e ? ('Signed in as ' + e) : (signed ? 'Signed in' : 'Sign in');
+    // The drawer's account row is a second face of the same session, and it has its own ids because
+    // the rail already owns 'who'. Painting only one of them left the drawer saying "Sign in" to a
+    // person who was signed in.
+    var dw = document.querySelector('#drawer .acct .who');
+    var dl = document.querySelector('#drawer .acct .label');
+    if (dw) dw.textContent = mark;
+    if (dl) dl.textContent = word;
+    var dacct = document.getElementById('drawerAcct');
+    if (dacct) dacct.title = e ? ('Signed in as ' + e) : (signed ? 'Signed in' : 'Sign in');
   }
 
   function showAccount(){
@@ -1569,7 +1586,6 @@
     });
     load();
   }
-  document.getElementById('mSafe').addEventListener('click', function(){ showSafe(); });
 
   function showSettings(){
     var b = openPanel('Settings');
