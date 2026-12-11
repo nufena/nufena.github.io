@@ -114,7 +114,7 @@
     font:inherit;font-size:13px;color:var(--ink-2);cursor:pointer;text-align:left;max-width:100%}
   .chip:hover{background:var(--pill-2)}
   .why{width:20px;height:20px;border-radius:50%;border:1px solid #dadce0;background:transparent;color:#5f6368;font-size:12px;line-height:1;cursor:pointer;padding:0}
-  .meta[hidden]{display:none}
+  .meta[hidden],.build[hidden]{display:none!important}
 
   /* ---- the composer ---- */
   .composer-wrap{padding:6px 20px 14px;max-width:50rem;margin:0 auto;width:100%}
@@ -1135,7 +1135,8 @@
     var h = document.getElementById('greet');
     if (!h) return;
     var mine = personName() || (email() ? email().split('@')[0] : '');
-    h.textContent = (token() && mine) ? ('Hello, ' + mine) : 'Hello';
+    // Arabic first: the greeting is the first thing a visitor reads.
+    h.textContent = (token() && mine) ? ('أهلاً ' + mine) : 'أهلاً';
   }
 
   function paintAccount(){
