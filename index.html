@@ -231,6 +231,22 @@
   .gate-row button:disabled{opacity:.5}
   .gate-err{margin-top:10px;font-size:12.5px;color:var(--fail)}
 
+  /* ---- the machine's screen, live, inside the conversation ---- */
+  .live{margin:10px 0;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--pill-2)}
+  .live-head{display:flex;align-items:center;gap:8px;padding:8px 12px;font-size:12.5px;color:var(--ink-2);border-bottom:1px solid var(--line)}
+  .live-head .dot{width:8px;height:8px;border-radius:50%;background:var(--ok);flex:0 0 8px}
+  .live-head.stale .dot{background:var(--ink-3)}
+  .live-head.stale{color:var(--ink-3)}
+  .live-shot{display:block;width:100%;background:#000}
+  .live-shot img{display:block;width:100%;height:auto;cursor:crosshair;touch-action:manipulation}
+  .live-state{padding:9px 12px;font-size:12.5px;color:var(--ink-3);border-top:1px solid var(--line)}
+  .live-state b{font-weight:560;color:var(--ink-2)}
+  .live-in{display:flex;gap:6px;padding:8px 10px;border-top:1px solid var(--line)}
+  .live-in input{flex:1;min-width:0;border:1px solid var(--line);border-radius:10px;padding:8px 10px;font:inherit;background:var(--bg);color:var(--ink)}
+  .live-in button{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;padding:8px 12px;font:inherit;cursor:pointer}
+  .live-take{display:flex;align-items:center;gap:10px;padding:8px 12px;font-size:12.5px;background:var(--accent-soft);color:var(--accent);border-top:1px solid var(--line)}
+  .live-take button{margin-inline-start:auto;border:1px solid var(--accent);background:transparent;color:var(--accent);border-radius:10px;padding:6px 10px;font:inherit;cursor:pointer}
+
   /* ---- the drawer: everything that is not the conversation, on a phone ---- */
   /* The bottom bar asked for four taps' worth of screen to show things that belong in one list, so
      the list is what is left: it opens from the account button, and the conversation keeps the
@@ -1000,6 +1016,131 @@
     t.root.appendChild(wrap); scrollDown();
   }
 
+  // ---- the machine's screen, live ----
+  // The delivered frame is not the viewport: it was 1533x750 for a 1592x779 viewport. So a tap is
+  // mapped through meta.deviceWidth/deviceHeight read off the frame in hand, never a hardcoded
+  // ratio, because a click that lands thirty pixels from where he aimed is worse than no click.
+  function liveTapPoint(tapX, tapY, shownW, shownH, meta){
+    var m = meta || {};
+    var dw = Number(m.deviceWidth) || 0, dh = Number(m.deviceHeight) || 0;
+    if (!dw || !dh || !shownW || !shownH) return null;
+    return { x: Math.round((tapX / shownW) * dw), y: Math.round((tapY / shownH) * dh) };
+  }
+  // Three states, and none of them may look like the others.
+  //   current  - a frame arrived and streaming is true: the picture is live.
+  //   asleep   - the machine answered and said streaming is false: the computer went to sleep. The
+  //              thing to do is wake it or wait, and that is a different message from a fault.
+  //   dropped  - no answer at all: the worker or the connection is broken, which is not the same
+  //              problem and does not get the same sentence.
+  // An unchanged seq with streaming true is still 'current': nothing changed, and the picture is
+  // current rather than stale. A frozen frame shown as live is the one thing that would make a
+  // person stop trusting the screen.
+  function liveState(frame, ok){
+    if (!ok || !frame) return 'dropped';
+    if (frame.streaming === false) return 'asleep';
+    return 'current';
+  }
+  function liveBox(t, data){
+    var src = data || {};
+    if (!src.url) return;
+    var wrap = el('div', 'live');
+    var head = el('div', 'live-head');
+    head.appendChild(el('span', 'dot'));
+    head.appendChild(el('span', null, "the computer's screen"));
+    var shot = el('div', 'live-shot');
+    var img = el('img');
+    img.setAttribute('alt', "the computer's screen");
+    shot.appendChild(img);
+    var state = el('div', 'live-state', 'Connecting to the computer...');
+    var take = el('div', 'live-take');
+    take.hidden = true;
+    take.appendChild(el('span', null, 'You are in control. The assistant has stopped and will not act until you hand it back.'));
+    var back = el('button', null, 'Hand it back');
+    take.appendChild(back);
+    var typing = el('div', 'live-in');
+    var field = el('input');
+    field.setAttribute('type', 'text');
+    field.setAttribute('placeholder', 'Type here, then Enter');
+    field.setAttribute('autocomplete', 'off');
+    var sendBtn = el('button', null, 'Send');
+    typing.appendChild(field); typing.appendChild(sendBtn);
+    wrap.appendChild(head); wrap.appendChild(shot); wrap.appendChild(state); wrap.appendChild(take); wrap.appendChild(typing);
+    t.root.appendChild(wrap);
+    var lastSeq = -1, timer = null, dead = false;
+    function say(kind, text){
+      head.classList.toggle('stale', kind === 'stale');
+      state.innerHTML = '';
+      state.appendChild(el('span', null, text));
+    }
+    function post(extra){
+      var body = JSON.stringify(extra);
+      return fetch(src.url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: body })
+        .then(function(r){ return r.ok ? r.json() : null; }).catch(function(){ return null; });
+    }
+    function paint(j, ok){
+      var st = liveState(j, ok);
+      if (st === 'asleep'){
+        say('stale', 'The computer is asleep, so this is not a live picture. Wake it, or send a new request, and the picture starts again. Nothing you tap here reaches it.');
+        take.hidden = true;
+        return;
+      }
+      if (st === 'dropped'){
+        say('stale', 'The live picture has dropped: nothing is arriving from the computer. This is a fault rather than a sleeping machine, and the last picture is not live.');
+        take.hidden = true;
+        return;
+      }
+      if (j && j.jpeg && j.seq !== lastSeq){
+        img.setAttribute('src', 'data:image/jpeg;base64,' + String(j.jpeg).replace(/^data:image\/[a-z]+;base64,/, ''));
+        lastSeq = j.seq;
+      }
+      var who = (j && j.control) || 'agent';
+      take.hidden = who !== 'person';
+      say('current', j && j.seq === lastSeq && j.fresh === false
+        ? 'Live, and nothing has changed on the page.'
+        : 'Live. Tap the screen to click where you point.');
+    }
+    function poll(){
+      if (dead) return;
+      fetch(src.url, { headers: { accept: 'application/json' } })
+        .then(function(r){ return r.ok ? r.json() : null; })
+        .then(function(j){ paint(j, !!j); })
+        .catch(function(){ paint(null, false); })
+        .then(function(){ timer = setTimeout(poll, 400); });
+    }
+    shot.addEventListener('click', function(e){
+      var r = img.getBoundingClientRect();
+      var pt = liveTapPoint(e.clientX - r.left, e.clientY - r.top, r.width, r.height, lastMeta);
+      if (!pt) return;
+      post({ type: 'click', x: pt.x, y: pt.y });
+    });
+    var lastMeta = null;
+    var origPaint = paint;
+    paint = function(j, ok){ lastMeta = (j && j.meta) || lastMeta; origPaint(j, ok); };
+    function sendText(){
+      var v = String(field.value || '');
+      if (!v) return;
+      post({ type: 'text', text: v }).then(function(){
+        return post({ type: 'key', key: 'Enter', code: 'Enter', vk: 13 });
+      }).then(function(){ field.value = ''; });
+    }
+    sendBtn.addEventListener('click', sendText);
+    field.addEventListener('keydown', function(e){ if (e.key === 'Enter'){ e.preventDefault(); sendText(); } });
+    back.addEventListener('click', function(){
+      post({ release: true });
+      take.hidden = true;
+    });
+    wrap.addEventListener('click', function(e){
+      if (e.target.closest('.live-shot') && lastMeta && !take.hidden) return;
+    });
+    // Taking control is his decision, and it is visible: the moment he taps the picture he is in
+    // control, the assistant says so, and it stops until he hands it back.
+    img.addEventListener('pointerdown', function(){
+      if (!take.hidden) return;
+      post({ takeover: true });
+    });
+    poll();
+  }
+
   function handle(t, ev, data){
     if (ev === 'status'){ tag.textContent = 'working'; }
     else if (ev === 'plan' || ev === 'code' || ev === 'step' || ev === 'retry' || ev === 'timing'){ return; }
@@ -1011,6 +1152,7 @@
       scrollDown();
     }
     else if (ev === 'vault'){ vaultBox(t, data); }
+    else if (ev === 'live'){ liveBox(t, data); }
     else if (ev === 'reset'){ resetBox(t, data); }
     else if (ev === 'failed'){ t.answer.textContent = data.reason || 'That did not finish. Try again.'; scrollDown(); }
     else if (ev === 'files'){
