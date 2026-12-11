@@ -594,12 +594,14 @@
   input.addEventListener('keydown', function(e){
     if (e.key === 'Enter' && !e.shiftKey){ e.preventDefault(); send(); }
   });
+  // Chip one is the script, chip two the date, chip three the file: the same promise each makes
+  // on the product.
+  var CHIP_FIXTURE = [0, 2, 3];
   [].forEach.call(document.querySelectorAll('.chip'), function(chip, i){
     chip.addEventListener('click', function(){
       if (busy) return;
-      at = i % FIXTURES.length;
-      var f = FIXTURES[at];
-      at += 1;
+      var f = FIXTURES[CHIP_FIXTURE[i] === undefined ? 0 : CHIP_FIXTURE[i]];
+      at = FIXTURES.indexOf(f) + 1;
       busy = true; sendBtn.disabled = true;
       typeInto(f.prompt).then(function(){
         busy = false; sendBtn.disabled = false;
