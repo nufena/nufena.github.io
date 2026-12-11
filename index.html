@@ -865,6 +865,55 @@
     });
   }
 
+  // The reset box. Two phases: a confirm that changes nothing until it is pressed, and a code box
+  // when the site has sent one. Both live under the message, and neither puts a secret in the chat.
+  function resetBox(t, d){
+    var wrap = el('div', 'vault');
+    wrap.appendChild(el('div', 'vault-title', (d.label || 'Password') + ' reset'));
+    wrap.appendChild(el('div', 'vault-why', d.why || ''));
+    var msg = el('div', 'vault-msg', '');
+    if (d.phase === 'confirm' && d.site){
+      var go = el('button', 'vault-save', 'Yes, change it');
+      wrap.appendChild(go); wrap.appendChild(msg);
+      t.root.appendChild(wrap); scrollDown();
+      go.addEventListener('click', function(){
+        go.disabled = true;
+        msg.textContent = 'Right. I will change it, then ask you for the code.';
+        api('/reset-start', { method: 'POST', headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ site: d.site }) })
+          .then(function(r){ return r.json(); })
+          .then(function(out){
+            msg.textContent = (out && out.note) || 'Started. The code box appears here when the site sends it.';
+          })
+          .catch(function(e){ go.disabled = false; msg.textContent = String((e && e.message) || e); });
+      });
+      return;
+    }
+    if (d.phase === 'code'){
+      var code = document.createElement('input');
+      code.type = 'text'; code.autocomplete = 'one-time-code'; code.placeholder = 'The code the site sent';
+      var row = el('div', 'vault-row'); row.appendChild(code);
+      wrap.appendChild(row);
+      var send = el('button', 'vault-save', 'Send the code');
+      wrap.appendChild(send); wrap.appendChild(msg);
+      t.root.appendChild(wrap); scrollDown();
+      if (code.focus) code.focus();
+      send.addEventListener('click', function(){
+        var v = String(code.value || '').trim();
+        if (!v){ msg.textContent = 'Type the code first.'; return; }
+        send.disabled = true;
+        api('/reset-code', { method: 'POST', headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ site: d.site, code: v }) })
+          .then(function(r){ return r.json(); })
+          .then(function(){ code.value = ''; if (row.parentNode) row.parentNode.removeChild(row); if (send.parentNode) send.parentNode.removeChild(send);
+            msg.textContent = 'Sent. I am finishing the change.'; })
+          .catch(function(e){ send.disabled = false; msg.textContent = String((e && e.message) || e); });
+      });
+      return;
+    }
+    t.root.appendChild(wrap); scrollDown();
+  }
+
   function handle(t, ev, data){
     if (ev === 'status'){ tag.textContent = 'working'; }
     else if (ev === 'plan' || ev === 'code' || ev === 'step' || ev === 'retry' || ev === 'timing'){ return; }
@@ -876,6 +925,7 @@
       scrollDown();
     }
     else if (ev === 'vault'){ vaultBox(t, data); }
+    else if (ev === 'reset'){ resetBox(t, data); }
     else if (ev === 'failed'){ t.answer.textContent = data.reason || 'That did not finish. Try again.'; scrollDown(); }
     else if (ev === 'files'){
       var box = el('div', 'files');
