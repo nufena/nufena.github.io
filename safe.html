@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>The safe</title>
+<style>
+  :root { --ink:#f2f4f7; --dim:#9aa3ad; --line:#242a31; --bg:#0d1013; --acc:#7cc4ff; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; padding:0; background:var(--bg); color:var(--ink); font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; }
+  main { max-width:520px; margin:0 auto; padding:36px 20px 60px; }
+  h1 { font-size:20px; font-weight:600; margin:0 0 6px; }
+  .sub { color:var(--dim); font-size:14px; margin:0 0 22px; }
+  .site { display:inline-block; padding:3px 9px; border:1px solid var(--line); border-radius:999px; font-size:13px; color:var(--acc); margin-bottom:18px; }
+  label { display:block; font-size:13px; color:var(--dim); margin:14px 0 6px; }
+  input { width:100%; padding:12px 13px; font-size:16px; color:var(--ink); background:#12161a; border:1px solid var(--line); border-radius:10px; outline:none; }
+  input:focus { border-color:#3a4753; }
+  button { margin-top:20px; width:100%; padding:13px 16px; font-size:16px; font-weight:600; color:#0b0e11; background:var(--acc); border:0; border-radius:10px; cursor:pointer; }
+  button[disabled] { opacity:.55; cursor:default; }
+  .msg { margin-top:14px; font-size:14px; color:var(--dim); min-height:20px; }
+  .msg.bad { color:#ff9d9d; }
+  .msg.good { color:#8ee6a8; }
+  .foot { margin-top:30px; font-size:12px; color:#6b747d; }
+</style>
+</head>
+<body>
+<main>
+  <h1>The safe</h1>
+  <p class="sub" id="sub">Checking this link&hellip;</p>
+  <div id="body"></div>
+  <p class="foot">This page is only for the one login the conversation asked about. It does not ask for anything else, and the link stops working in ten minutes.</p>
+</main>
+<script>
+(function(){
+  var API = 'https://nufena-agent.kodeai.workers.dev';
+  var sub = document.getElementById('sub');
+  var body = document.getElementById('body');
+  var ticket = new URLSearchParams(location.search).get('t') || '';
+
+  function token(){ try { return localStorage.getItem('nufena.token') || ''; } catch(e){ return ''; } }
+  function post(path, data){
+    var h = { 'content-type': 'application/json' };
+    var t = token();
+    if (t) h.authorization = 'Bearer ' + t;
+    return fetch(API + path, { method:'POST', headers:h, body: JSON.stringify(data) })
+      .then(function(r){ return r.json().then(function(j){ if (!r.ok) throw new Error((j && j.error) || ('HTTP ' + r.status)); return j; }); });
+  }
+  function say(text, cls){ var d = document.createElement('div'); d.className = 'msg' + (cls ? ' ' + cls : ''); d.textContent = text; body.appendChild(d); return d; }
+
+  if (!ticket){ sub.textContent = 'This page needs the link from the conversation.'; return; }
+
+  // Nothing is drawn until the server says what the link names. A password page that shows a form
+  // before it knows which site it is saving for is the thing this page exists to avoid.
+  post('/safe-ticket/read', { ticket: ticket })
+    .then(function(info){
+      sub.textContent = 'One login, saved in your safe. Nothing here is typed into the conversation.';
+      var tag = document.createElement('div'); tag.className = 'site'; tag.textContent = info.label || info.site;
+      body.appendChild(tag);
+      if (info.mode === 'code'){
+        var lc = document.createElement('label'); lc.textContent = info.lang === 'ar' ? '\u0627\u0644\u0643\u0648\u062f \u0627\u0644\u0644\u064a \u0627\u0644\u0645\u0648\u0642\u0639 \u0628\u0639\u062a\u0647' : 'The code the site sent';
+        var ci = document.createElement('input'); ci.type = 'text'; ci.autocomplete = 'one-time-code'; ci.inputMode = 'numeric'; ci.maxLength = 6;
+        var cb = document.createElement('button'); cb.textContent = info.lang === 'ar' ? '\u0627\u0628\u0639\u062a \u0627\u0644\u0643\u0648\u062f' : 'Send the code';
+        body.appendChild(lc); body.appendChild(ci); body.appendChild(cb);
+        sub.textContent = 'The code goes straight to Nufena from here, not through the conversation.';
+        ci.focus();
+        cb.addEventListener('click', function(){
+          var v = String(ci.value || '').replace(/\D/g, '');
+          if (!v){ say(info.lang === 'ar' ? '\u0627\u0643\u062a\u0628 \u0627\u0644\u0643\u0648\u062f \u0627\u0644\u0623\u0648\u0644.' : 'Type the code first.', 'bad'); ci.focus(); return; }
+          cb.disabled = true;
+          post('/reset-code', { ticket: ticket, code: v, lang: info.lang || '' })
+            .then(function(out){
+              var o = out || {};
+              ci.value = '';
+              say(o.note || 'That did not finish.', o.status === 'done' ? 'good' : '');
+              var over = (o.status === 'done' || o.status === 'expired' || o.status === 'offline' || o.status === 'failed');
+              if (over){ ci.parentNode.removeChild(ci); lc.parentNode.removeChild(lc); cb.parentNode.removeChild(cb); history.replaceState(null, '', location.pathname); }
+              else { cb.disabled = false; }
+            })
+            .catch(function(e){ cb.disabled = false; say(String((e && e.message) || e), 'bad'); });
+        });
+        return;
+      }
+      var lu = document.createElement('label'); lu.textContent = 'Email or username'; lu.setAttribute('for','u');
+      var u = document.createElement('input'); u.id = 'u'; u.type = 'text'; u.autocomplete = 'off'; u.spellcheck = false;
+      var lp = document.createElement('label'); lp.textContent = 'Password'; lp.setAttribute('for','p');
+      var p = document.createElement('input'); p.id = 'p'; p.type = 'password'; p.autocomplete = 'new-password';
+      var btn = document.createElement('button'); btn.textContent = 'Save to the safe';
+      body.appendChild(lu); body.appendChild(u); body.appendChild(lp); body.appendChild(p); body.appendChild(btn);
+      u.focus();
+      btn.addEventListener('click', function(){
+        var pw = String(p.value || '');
+        if (!pw){ say('Type the password first.', 'bad'); p.focus(); return; }
+        btn.disabled = true;
+        var value = JSON.stringify({ username: String(u.value || '').trim(), password: pw });
+        post('/safe', { ticket: ticket, value: value })
+          .then(function(saved){
+            var name = (saved && saved.secret && saved.secret.name) || info.site;
+            if (info.scope) return post('/safe-approve', { name: name, scope: info.scope });
+            return null;
+          })
+          .then(function(){
+            u.value = ''; p.value = '';
+            u.parentNode.removeChild(u); p.parentNode.removeChild(p);
+            lu.parentNode.removeChild(lu); lp.parentNode.removeChild(lp); btn.parentNode.removeChild(btn);
+            say('Saved. Nufena uses it only for what you allowed, and it is never shown back to you.', 'good');
+            history.replaceState(null, '', location.pathname);
+          })
+          .catch(function(e){ btn.disabled = false; say(String((e && e.message) || e), 'bad'); });
+      });
+    })
+    .catch(function(e){
+      sub.textContent = '';
+      say(String((e && e.message) || 'This link is not usable.'), 'bad');
+    });
+})();
+</script>
+</body>
+</html>

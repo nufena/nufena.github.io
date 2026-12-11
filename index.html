@@ -876,47 +876,31 @@
 
   // A secure box under the message. What is typed here goes from this browser straight to the safe:
   // it is never put in the conversation, never sent with a later message, and never shown again.
+  // A reply that needs a credential does not render a field. It renders one button that opens the
+  // safe page in its own tab, with a signed ticket naming the site the reply asked about. Nothing
+  // secret is ever typed in a message, and there is no sentence beside a field reassuring anyone
+  // about the field: the button says what it does and where the value goes, once.
   function vaultBox(t, d){
     var wrap = el('div', 'vault');
     wrap.appendChild(el('div', 'vault-title', (d.label || 'Login') + ' login'));
-    // What the box does, not what the message above it already said.
-    wrap.appendChild(el('div', 'vault-why', 'Goes straight to the safe. It never appears in the chat, and I never see it.'));
-    var user = document.createElement('input');
-    user.type = 'text'; user.autocomplete = 'off';
-    user.placeholder = (d.label || 'Account') + ' email or username';
-    var pass = document.createElement('input');
-    pass.type = 'password'; pass.autocomplete = 'new-password'; pass.placeholder = 'Password';
-    var row = el('div', 'vault-row');
-    row.appendChild(user); row.appendChild(pass);
-    wrap.appendChild(row);
-    var save = el('button', 'vault-save', 'Save to the safe');
+    var open = el('button', 'vault-save', 'Open the safe page');
     var msg = el('div', 'vault-msg', '');
-    wrap.appendChild(save); wrap.appendChild(msg);
+    wrap.appendChild(open);
+    wrap.appendChild(msg);
     t.root.appendChild(wrap);
     scrollDown();
-    if (user.focus) user.focus();
-    save.addEventListener('click', function(){
-      var u = String(user.value || '').trim();
-      var pw = String(pass.value || '');
-      if (!pw){ msg.textContent = 'Type the password first.'; if (pass.focus) pass.focus(); return; }
-      msg.textContent = ''; save.disabled = true;
-      api('/safe', { method: 'POST', headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ name: d.site, label: d.label || d.site, value: JSON.stringify({ username: u, password: pw }) }) })
+    open.addEventListener('click', function(){
+      open.disabled = true;
+      msg.textContent = 'Opening the safe page\u2026';
+      api('POST', '/safe-ticket', { site: d.site, label: d.label || d.site, scope: d.scope || '' })
         .then(function(r){ return r.json(); })
-        .then(function(saved){
-          var name = (saved && saved.secret && saved.secret.name) || d.site;
-          if (!d.scope) return null;
-          return api('/safe-approve', { method: 'POST', headers: { 'content-type': 'application/json' },
-            body: JSON.stringify({ name: name, scope: d.scope }) });
+        .then(function(r){
+          if (!r || !r.ticket) throw new Error((r && r.error) || 'No safe page ticket.');
+          window.open(location.origin + '/safe.html?t=' + encodeURIComponent(r.ticket), '_blank');
+          msg.textContent = 'The safe page takes this one login for ' + (d.label || d.site) + ', in its own tab. The link stops working in ' + (r.minutes || 10) + ' minutes.';
+          open.disabled = false;
         })
-        .then(function(){
-          user.value = ''; pass.value = '';
-          if (row.parentNode) row.parentNode.removeChild(row);
-          if (save.parentNode) save.parentNode.removeChild(save);
-          msg.textContent = 'Saved in the safe. I will use it and you will not see it again.';
-          scrollDown();
-        })
-        .catch(function(e){ save.disabled = false; msg.textContent = String((e && e.message) || e); });
+        .catch(function(e){ open.disabled = false; msg.textContent = String((e && e.message) || e); });
     });
   }
 
@@ -948,35 +932,27 @@
       if (asked) return;
       asked = true;
       if (prompt) why.textContent = prompt;
-      var code = document.createElement('input');
-      code.type = 'text'; code.autocomplete = 'one-time-code';
-      code.placeholder = L ? 'الكود اللي الموقع بعته' : 'The code the site sent';
-      var row = el('div', 'vault-row'); row.appendChild(code);
-      var send = el('button', 'vault-save', L ? 'ابعت الكود' : 'Send the code');
-      wrap.appendChild(row); wrap.appendChild(send);
+      // The code goes on the safe page, not in the conversation. A code that authorises a password
+      // change is the same lesson as a password, one step earlier.
+      var open = el('button', 'vault-save', L ? '\u0627\u0641\u062a\u062d \u0635\u0641\u062d\u0629 \u0627\u0644\u0635\u0646\u062f\u0648\u0642 \u0627\u0644\u0623\u0645\u0646' : 'Open the safe page for the code');
+      wrap.appendChild(open); wrap.appendChild(msg);
       t.root.appendChild(wrap); scrollDown();
-      if (code.focus) code.focus();
+      if (open.focus) open.focus();
       showShot(shot);
-      send.addEventListener('click', function(){
-        var v = String(code.value || '').trim();
-        if (!v){ msg.textContent = L ? 'اكتب الكود الأول.' : 'Type the code first.'; return; }
-        send.disabled = true; msg.textContent = L ? 'ببعت الكود.' : 'Sending the code.';
-        api('/reset-code', { method: 'POST', headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ site: d.site, label: d.label || d.site, lang: d.lang || '', code: v }) })
+      open.addEventListener('click', function(){
+        open.disabled = true;
+        msg.textContent = L ? '\u0628\u0641\u062a\u062d \u0627\u0644\u0635\u0641\u062d\u0629\u2026' : 'Opening the safe page\u2026';
+        api('POST', '/safe-ticket', { site: d.site, label: d.label || d.site, mode: 'code', lang: d.lang || '' })
           .then(function(r){ return r.json(); })
-          .then(function(out){
-            var o = out || {};
-            msg.textContent = o.note || (L ? 'ما كمّلش.' : 'That did not finish.');
-            code.value = '';
-            var over = (o.status === 'done' || o.status === 'expired' || o.status === 'offline' || o.status === 'failed');
-            if (over){
-              if (row.parentNode) row.parentNode.removeChild(row);
-              if (send.parentNode) send.parentNode.removeChild(send);
-            } else { send.disabled = false; }
-            showShot(o.shot);
-            scrollDown();
+          .then(function(r){
+            if (!r || !r.ticket) throw new Error((r && r.error) || 'No safe page ticket.');
+            window.open(location.origin + '/safe.html?t=' + encodeURIComponent(r.ticket), '_blank');
+            msg.textContent = L
+              ? '\u0627\u0644\u0635\u0641\u062d\u0629 \u0628\u062a\u0627\u062e\u062f \u0627\u0644\u0643\u0648\u062f \u0644\u0648\u062d\u062f\u0647\u060c \u0648\u0627\u0644\u0644\u064a\u0646\u0643 \u0628\u064a\u0642\u0641\u0644 \u0628\u0639\u062f ' + (r.minutes || 10) + ' \u062f\u0642\u064a\u0642\u0629.'
+              : 'The page takes the code on its own, and the link stops working in ' + (r.minutes || 10) + ' minutes.';
+            open.disabled = false;
           })
-          .catch(function(e){ send.disabled = false; msg.textContent = String((e && e.message) || e); });
+          .catch(function(e){ open.disabled = false; msg.textContent = String((e && e.message) || e); });
       });
     }
     if (d.phase === 'code' && d.site){
@@ -1636,7 +1612,7 @@
   }
   function showSafe(){
     var b = openPanel('The safe');
-    b.appendChild(el('p', 'muted', 'Keys you give Nufena are kept here. It uses one only for what you allowed, and every use is listed below. A saved key is never shown back to you, and never reaches the model or the code it runs.'));
+    b.appendChild(el('p', 'muted', 'A value you add here is stored on the server, is never shown back to you, and is used only for what you allowed; Remove deletes it.'));
     var add = el('div', 'row safe-add');
     var nmIn = document.createElement('input');
     nmIn.type = 'text'; nmIn.placeholder = 'Account, like Gmail'; nmIn.autocomplete = 'off'; nmIn.spellcheck = false;
@@ -1731,7 +1707,7 @@
 
   function showSettings(){
     var b = openPanel('Settings');
-    b.appendChild(el('p', 'muted', 'Your own key is used first, and the quota it spends is yours. Without one, answers come from the free service, which counts Nufena’s address rather than yours.'));
+    b.appendChild(el('p', 'muted', 'Your own key is used first, and the quota it spends is yours. It is stored on the server, is never shown back to you, and saving a new one replaces it. Without one, answers come from the free service, which counts Nufena’s address rather than yours.'));
     var row = el('div', 'row');
     var inp = document.createElement('input');
     inp.type = 'password';
