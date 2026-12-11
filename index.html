@@ -1660,6 +1660,15 @@
         googleMessage('That sign-in was not accepted. Try again, or use your email and a code.'); return; }
       return r.json().then(function(j){
         setPerson((j.account && j.account.name) || '', (j.account && j.account.email) || '');
+        // The number has to be here on the FIRST render after signing in. The page-load fetch reads
+        // it, but on a Google return the token arrives in the fragment, so that fetch ran without a
+        // token and skipped it: the account panel showed no founder line until the next reload, at
+        // exactly the moment a person opens it to see whether they got one.
+        if (j && typeof j.founder === 'number'){
+          founderN = j.founder;
+          founderShown = !!j.founder_shown;
+          if (j.founder_limit) founderLimit = Number(j.founder_limit) || founderLimit;
+        }
         paintAccount(); paintGreeting(); hideGate();
       });
     }).catch(function(){ googleMessage('That sign-in did not go through.'); });
