@@ -231,8 +231,34 @@
   .gate-row button:disabled{opacity:.5}
   .gate-err{margin-top:10px;font-size:12.5px;color:var(--fail)}
 
-  /* ---- the phone bar ---- */
-  .tabbar{display:none}
+  /* ---- the drawer: everything that is not the conversation, on a phone ---- */
+  /* The bottom bar asked for four taps' worth of screen to show things that belong in one list, so
+     the list is what is left: it opens from the account button, and the conversation keeps the
+     height the bar was taking. The desktop rail keeps its own shortcuts, so this is a phone surface
+     and it stays out of the way above 720px. */
+  .acct-btn{display:none}
+  .drawer-wrap{position:fixed;inset:0;z-index:80}
+  .drawer-wrap[hidden]{display:none}
+  .drawer-scrim{position:absolute;inset:0;background:rgba(20,14,0,.34)}
+  .drawer{position:relative;width:min(320px,84vw);height:100%;background:var(--bg);
+    border-inline-end:1px solid var(--line);box-shadow:0 0 40px rgba(0,0,0,.18);
+    display:flex;flex-direction:column;padding:12px 8px calc(12px + env(safe-area-inset-bottom));
+    animation:drawerin .16s ease}
+  @keyframes drawerin{from{transform:translateX(-14px);opacity:.65}to{transform:none;opacity:1}}
+  .drawer .acct{display:flex;align-items:center;gap:10px;padding:9px 10px;border:0;background:transparent;
+    font:inherit;color:var(--ink);border-radius:12px;cursor:pointer;text-align:start}
+  .drawer .acct:hover{background:var(--pill)}
+  .drawer .acct .who{width:32px;height:32px;border-radius:50%;background:var(--accent-soft);color:var(--accent);
+    display:grid;place-items:center;font-weight:600;font-size:13px;flex:0 0 32px}
+  .drawer .acct .label{font-size:14.5px;font-weight:500}
+  .drawer-sep{height:1px;background:var(--line);margin:8px 6px}
+  .drawer button,.drawer a{display:flex;align-items:center;gap:12px;border:0;background:transparent;
+    font:inherit;font-size:14.5px;color:var(--ink);text-decoration:none;padding:12px 12px;
+    border-radius:12px;cursor:pointer}
+  .drawer button:hover,.drawer a:hover{background:var(--pill)}
+  .drawer .icon{width:20px;height:20px;flex:0 0 20px}
+  .drawer-foot{margin-top:auto;padding:10px 12px 2px;border-top:1px solid var(--line);
+    font-size:11px;color:var(--ink-3)}
   /* header, measured at 390 px: 56 tall, title 18/24 weight 500 */
   .top{height:56px;flex:0 0 56px;display:flex;align-items:center;gap:8px;padding:0 8px}
   .top .brand{font-size:18px;line-height:24px;font-weight:500;letter-spacing:.1px}
@@ -253,14 +279,13 @@
     margin-top:4px;font-size:11px;color:var(--ink-3)}
   @media (max-width:720px){
     .rail{display:none}
-    .tabbar{display:flex;flex:0 0 auto;background:var(--rail);
-      border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
-    .tabbar button{flex:1;background:transparent;border:0;color:var(--ink-2);font:inherit;font-size:11px;
-      display:flex;flex-direction:column;align-items:center;gap:3px;padding:5px 2px;border-radius:10px;cursor:pointer}
-    .tabbar button:active{background:var(--pill-2)}
-    .tabbar .icon{width:22px;height:22px}
-    .tabbar .who{width:22px;height:22px;border-radius:50%;background:var(--accent-soft);color:var(--accent);
-      display:grid;place-items:center;font-weight:600;font-size:11px}
+    .acct-btn{display:flex;align-items:center;gap:8px;border:0;background:transparent;cursor:pointer;
+      padding:4px 6px;border-radius:999px;color:var(--ink)}
+    .acct-btn:active{background:var(--pill-2)}
+    .acct-btn .who{width:30px;height:30px;border-radius:50%;background:var(--accent-soft);color:var(--accent);
+      display:grid;place-items:center;font-weight:600;font-size:13px}
+    .acct-btn .name{font-size:13.5px;color:var(--ink-2);max-width:7.5rem;overflow:hidden;
+      text-overflow:ellipsis;white-space:nowrap}
     .hero{padding-top:18vh}
     .hero h1{font-size:28px;line-height:36px}
   }
@@ -281,6 +306,10 @@
     <svg class="icon" viewBox="0 0 24 24"><path d="M4 7h6l2 2h8v10H4z"/></svg>
     <span class="label">Files</span>
   </button>
+  <button id="safeBtn" title="The safe">
+    <svg class="icon" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8.5 10V7.5a3.5 3.5 0 0 1 7 0V10"/></svg>
+    <span class="label">The safe</span>
+  </button>
   <a id="downloadLink" href="download.html" title="Download the app">
     <svg class="icon" viewBox="0 0 24 24"><path d="M12 4v11M7.5 11l4.5 4.5 4.5-4.5M5 20h14"/></svg>
     <span class="label">Download</span>
@@ -297,9 +326,6 @@
 
 <div class="page">
   <div class="top">
-    <button class="icon-btn" id="menuBtn" type="button" title="Menu" aria-label="Menu">
-      <svg class="icon" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
-    </button>
     <span class="brand"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512"><rect width="512" height="512" rx="112" fill="#EE9B00"/><g fill="none" stroke="#1a1200" stroke-width="34">
 <ellipse cx="256" cy="256" rx="176" ry="72" transform="rotate(-38 256 256)"/>
 <ellipse cx="256" cy="256" rx="176" ry="72" transform="rotate(38 256 256)"/>
@@ -312,17 +338,12 @@
     <button class="icon-btn" id="topNew" type="button" title="New chat" aria-label="New chat">
       <svg class="icon" viewBox="0 0 24 24"><path d="M4 20h4l10-10a2.8 2.8 0 0 0-4-4L4 16v4z"/></svg>
     </button>
+    <button class="acct-btn" id="acctBtn" type="button" title="Chats, files and settings" aria-label="Chats, files and settings">
+      <span class="who" id="tbWho">?</span>
+      <span class="name" id="tbWhoLabel">Sign in</span>
+    </button>
   </div>
 
-  <div class="menu" id="menu" hidden>
-    <button type="button" id="mNew">New chat</button>
-    <button type="button" id="mChats">Conversations</button>
-    <button type="button" id="mFiles">Files</button>
-    <button type="button" id="mSafe">The safe</button>
-    <a href="download.html" id="mDownload">Download the app</a>
-    <button type="button" id="mAccount">Account</button>
-    <div class="menu-foot"><span class="tag" id="tag">ready</span></div>
-  </div>
 
   <div class="scroll" id="scroll">
     <div class="hero" id="hero" dir="ltr" lang="en">
@@ -356,24 +377,42 @@
       <a class="aboutlink" id="aboutLink" href="about.html" hidden>About Nufena</a>
     </div>
   </div>
-<nav class="tabbar" id="tabbar">
-  <button id="tbNew" type="button" title="New chat">
-    <svg class="icon" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
-    <span>New</span>
-  </button>
-  <button id="tbChats" type="button" title="Chats">
-    <svg class="icon" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>
-    <span>Chats</span>
-  </button>
-  <button id="tbFiles" type="button" title="Files">
-    <svg class="icon" viewBox="0 0 24 24"><path d="M4 7h6l2 2h8v10H4z"/></svg>
-    <span>Files</span>
-  </button>
-  <button id="tbAccount" type="button" title="Account">
-    <span class="who" id="tbWho">?</span>
-    <span id="tbWhoLabel">Account</span>
-  </button>
-</nav>
+</div>
+
+<div class="drawer-wrap" id="drawerWrap" hidden>
+  <div class="drawer-scrim" id="drawerScrim"></div>
+  <aside class="drawer" id="drawer" role="dialog" aria-label="Chats, files and settings">
+    <button type="button" class="acct" id="who">
+      <span class="who" id="drawerWho">?</span>
+      <span class="label" id="drawerName">Sign in</span>
+    </button>
+    <div class="drawer-sep"></div>
+    <button type="button" id="newChat">
+      <svg class="icon" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+      New chat
+    </button>
+    <button type="button" id="chatsBtn">
+      <svg class="icon" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>
+      Conversations
+    </button>
+    <button type="button" id="filesBtn">
+      <svg class="icon" viewBox="0 0 24 24"><path d="M4 7h6l2 2h8v10H4z"/></svg>
+      Files
+    </button>
+    <button type="button" id="mSafe">
+      <svg class="icon" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8.5 10V7.5a3.5 3.5 0 0 1 7 0V10"/></svg>
+      The safe
+    </button>
+    <button type="button" id="settingsBtn">
+      <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></svg>
+      Settings
+    </button>
+    <a href="download.html" id="downloadLink">
+      <svg class="icon" viewBox="0 0 24 24"><path d="M12 4v11M7.5 11l4.5 4.5 4.5-4.5M5 20h14"/></svg>
+      Download the app
+    </a>
+    <div class="drawer-foot"><span class="tag" id="tag">ready</span></div>
+  </aside>
 </div>
 
 <div class="panel" id="panel" hidden>
@@ -1159,27 +1198,22 @@
     return panelBody;
   }
 
+  // One list, one place. It opens from the account button on a phone and closes the moment a choice
+  // is made, so the panel or the conversation behind it is what the person sees next.
+  var drawerWrap = document.getElementById('drawerWrap');
+  function closeDrawer(){ if (drawerWrap) drawerWrap.hidden = true; }
+  document.getElementById('acctBtn').addEventListener('click', function(e){
+    e.stopPropagation(); if (drawerWrap) drawerWrap.hidden = false;
+  });
+  document.getElementById('drawerScrim').addEventListener('click', closeDrawer);
+  document.addEventListener('keydown', function(e){ if (e.key === 'Escape') closeDrawer(); });
+  document.getElementById('drawer').addEventListener('click', function(e){
+    if (e.target.closest('button,a')) setTimeout(closeDrawer, 0);
+  });
   document.getElementById('chatsBtn').addEventListener('click', function(){ showChats(); });
   document.getElementById('who').addEventListener('click', function(){ showAccount(); });
-  document.getElementById('tbNew').addEventListener('click', function(){ document.getElementById('newChat').click(); });
-  (function(){
-    var menu = document.getElementById('menu');
-    document.getElementById('menuBtn').addEventListener('click', function(e){
-      e.stopPropagation(); menu.hidden = !menu.hidden;
-    });
-    document.addEventListener('click', function(){ menu.hidden = true; });
-    document.getElementById('topNew').addEventListener('click', function(){ document.getElementById('newChat').click(); });
-    function pass(id, target){
-      document.getElementById(id).addEventListener('click', function(){
-        menu.hidden = true; document.getElementById(target).click();
-      });
-    }
-    pass('mNew', 'newChat'); pass('mChats', 'chatsBtn');
-    pass('mFiles', 'filesBtn'); pass('mAccount', 'who');
-  })();
-  document.getElementById('tbChats').addEventListener('click', function(){ showChats(); });
-  document.getElementById('tbFiles').addEventListener('click', function(){ showFiles(); });
-  document.getElementById('tbAccount').addEventListener('click', function(){ showAccount(); });
+  document.getElementById('topNew').addEventListener('click', function(){ document.getElementById('newChat').click(); });
+  document.getElementById('safeBtn').addEventListener('click', function(){ showSafe(); });
   paintAccount(); paintGreeting(); paintInvite();
   // Which door this session came through, asked once, so the control can say it rather than guess.
   if (token()) api('/whoami').then(function(r){ return r.ok ? r.json() : null; }).then(function(j){
