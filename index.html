@@ -1333,7 +1333,7 @@
 
   function showSettings(){
     var b = openPanel('Settings');
-    b.appendChild(el('p', 'muted', 'Your own key is used before any shared lane, and the quota it spends is yours. Without one, answers come from shared free lanes that count Nufena’s address, not yours.'));
+    b.appendChild(el('p', 'muted', 'Your own key is used first, and the quota it spends is yours. Without one, answers come from the free service, which counts Nufena’s address rather than yours.'));
     var row = el('div', 'row');
     var inp = document.createElement('input');
     inp.type = 'password';
@@ -1400,7 +1400,7 @@
 
     api('/key').then(function(r){ return r.json(); }).then(function(j){
       var has = j && j.providers && j.providers.keyed;
-      var st = el('div', 'note', has ? 'A key is set on this browser’s workspace. You can replace it above or remove it below.' : 'No key set: answers come from the shared lanes.');
+      var st = el('div', 'note', has ? 'A key is set on this browser’s workspace. You can replace it above or remove it below.' : 'No key set: answers come from the free service.');
       b.appendChild(st);
       if (has){
         var rm = el('button', null, 'Remove my key');
