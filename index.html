@@ -323,8 +323,8 @@
         <button class="chip" data-prompt="Write the first 20 Fibonacci numbers to a file, then read the file back and print only the even ones.">Build me a file</button>
       </div>
       <div class="gate-invite" id="gateInvite" hidden>
-        <button type="button" class="gsi-link" id="openGate">Sign in with Google</button>
-        <span class="note">Sign in so your chats and files stay with you.</span>
+        <button type="button" class="gsi-link" id="openGate">Sign in to keep this</button>
+        <span class="note">Your chats and files stay with you, and you get more than the one free message.</span>
       </div>
     </div>
     <div class="col" id="thread"></div>
@@ -507,7 +507,19 @@
     }
   }
   function hideGate(){ gate.hidden = true; }
-  function paintInvite(){ if (gateInvite) gateInvite.hidden = !!token(); }
+  // Sign-in is an offer, not a gate. It is shown after a person has used the page once, where it has
+  // something to be useful for - keeping the chat and the files, and going past the free message.
+  var usedOnce = false;
+  function paintInvite(){ if (gateInvite) gateInvite.hidden = !!token() || !usedOnce; }
+  function offerSignIn(){
+    if (token() || usedOnce) return;
+    usedOnce = true;
+    paintInvite();
+    if (!gateInvite) return;
+    // The invite moves from the hero to under the work that just happened, where it means something.
+    var after = document.getElementById('thread');
+    if (after && gateInvite.parentNode) after.appendChild(gateInvite);
+  }
 
   // The door is an email and a code now. The code signs you in and creates the account in one step.
   function sendCode(){
@@ -963,6 +975,8 @@
       busy = false; sendBtn.disabled = false;
       tag.textContent = 'ready';
       input.focus();
+      // A guest who just ran something is the person the offer is for, not someone who arrived.
+      offerSignIn();
     }
   }
 
