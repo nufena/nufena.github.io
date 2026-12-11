@@ -824,6 +824,14 @@
       t.root.appendChild(box);
       scrollDown();
     }
+    else if (ev === 'notice'){
+      // Said plainly, once, under the answer: this exchange was the free one, and an account is
+      // what keeps it.
+      var note = el('p', 'muted', data.text || '');
+      note.setAttribute('dir', 'rtl'); note.setAttribute('lang', 'ar');
+      t.root.appendChild(note);
+      scrollDown();
+    }
     else if (ev === 'metrics'){
       // Facts about the run only. No step count and no list of what the steps were: the shape of the
       // work stays off the screen.
