@@ -1414,7 +1414,7 @@
     var dw = document.querySelector('#drawer .acct .who');
     var dl = document.querySelector('#drawer .acct .label');
     if (dw) dw.textContent = mark;
-    if (dl) dl.textContent = word;
+    if (dl) dl.textContent = (lbl && lbl.textContent) || word;   // the same words, badge included
     var dacct = document.getElementById('drawerAcct');
     if (dacct) dacct.title = e ? ('Signed in as ' + e) : (signed ? 'Signed in' : 'Sign in');
   }
