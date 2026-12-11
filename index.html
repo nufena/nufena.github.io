@@ -6,11 +6,11 @@
 <title>Nufena · a free assistant that writes and runs code</title>
 <link rel="canonical" href="https://nufena.github.io/">
 <meta name="build" content="b12101706">
-<meta name="description" content="Nufena is a free assistant that works out numbers, dates, pictures and files: it writes the code, runs it on Linux and shows you the result. English or Arabic.">
+<meta name="description" content="Nufena is a free assistant that works out numbers, dates, pictures and files: it writes the code, runs it on Linux and shows you the result.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Nufena">
 <meta property="og:title" content="Nufena: a free assistant that writes and runs code">
-<meta property="og:description" content="Numbers, dates, pictures and files. It writes the code, runs it, and shows you the result. Free, no card. English or Arabic.">
+<meta property="og:description" content="Numbers, dates, pictures and files. It writes the code, runs it, and shows you the result. Free, no card.">
 <meta property="og:url" content="https://nufena.github.io/">
 <meta name="twitter:card" content="summary_large_image">
 <meta property="og:image" content="https://nufena.github.io/share.png">
@@ -316,7 +316,7 @@
   <div class="scroll" id="scroll">
     <div class="hero" id="hero" dir="ltr" lang="en">
       <h1 id="greet">Hello</h1>
-      <p class="lede">Ask in English or Arabic: work out the numbers, draw a picture, or put a file together. Free.</p>
+      <p class="lede">Ask anything: work out the numbers, draw a picture, or put a file together. Free.</p>
       <div class="chips">
         <button class="chip" data-prompt="Write a Python script that prints the first 10 primes after 1000, then check the list with a second script.">Run a script</button>
         <button class="chip" data-prompt="What weekday was 2031-03-14? Prove it with code, then tell me in one line.">Work out a date</button>
@@ -1167,7 +1167,7 @@
     var h = document.getElementById('greet');
     if (!h) return;
     var mine = personName() || (email() ? email().split('@')[0] : '');
-    // Arabic first: the greeting is the first thing a visitor reads.
+    // The greeting is the first thing a visitor reads.
     h.textContent = (token() && mine) ? ('Hello, ' + mine) : 'Hello';
   }
 
