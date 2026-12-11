@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Nufena</title>
+<title>نُفِنا · مساعد مجاني بالعربي</title>
 <link rel="canonical" href="https://nufena.github.io/">
 <meta name="build" content="b12101706">
-<meta name="description" content="Nufena: a free AI that plans, runs code in Linux and shows every step.">
+<meta name="description" content="نُفِنا: مساعد مجاني بالعربي بيخطط، بيكتب كود، بيشغّله على لينكس، وبيوريك النتيجة.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Nufena">
-<meta property="og:title" content="Nufena">
-<meta property="og:description" content="A free AI that plans, runs code in Linux and shows every step.">
+<meta property="og:title" content="نُفِنا: مساعد مجاني بالعربي">
+<meta property="og:description" content="اكتب طلبك بالعربي: يحسب لك، يرسم لك، أو يجهّز لك ملف. مجاني ومن غير كارت.">
 <meta property="og:url" content="https://nufena.github.io/">
 <meta name="twitter:card" content="summary_large_image">
 <meta property="og:image" content="https://nufena.github.io/share.png">
@@ -342,21 +342,21 @@
     </div>
   </div>
 <nav class="tabbar" id="tabbar">
-  <button id="tbNew" type="button" title="New chat">
+  <button id="tbNew" type="button" title="محادثة جديدة">
     <svg class="icon" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
-    <span>New</span>
+    <span>جديد</span>
   </button>
-  <button id="tbChats" type="button" title="Chats">
+  <button id="tbChats" type="button" title="المحادثات">
     <svg class="icon" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>
-    <span>Chats</span>
+    <span>المحادثات</span>
   </button>
-  <button id="tbFiles" type="button" title="Files">
+  <button id="tbFiles" type="button" title="الملفات">
     <svg class="icon" viewBox="0 0 24 24"><path d="M4 7h6l2 2h8v10H4z"/></svg>
-    <span>Files</span>
+    <span>الملفات</span>
   </button>
-  <button id="tbAccount" type="button" title="Account">
+  <button id="tbAccount" type="button" title="الحساب">
     <span class="who" id="tbWho">?</span>
-    <span id="tbWhoLabel">Account</span>
+    <span id="tbWhoLabel">الحساب</span>
   </button>
 </nav>
 </div>
@@ -1167,7 +1167,7 @@
     var e = email();
     var signed = !!token();
     var mark = e ? e.charAt(0).toUpperCase() : (signed ? '\u2713' : '?');
-    var word = signed ? (e ? e.split('@')[0].slice(0, 12) : 'Signed in') : 'Sign in';
+    var word = signed ? (e ? e.split('@')[0].slice(0, 12) : 'مسجل') : 'دخول';
     who.textContent = mark;
     lbl.textContent = word;
     // The desktop rail shows the same thing, so the session is never invisible on either layout.
@@ -1176,7 +1176,7 @@
     if (railWho) railWho.textContent = mark;
     if (railLbl) railLbl.textContent = word;
     var rw = document.getElementById('who');
-    if (rw) rw.title = e ? ('Signed in as ' + e) : (signed ? 'Signed in' : 'Sign in');
+    if (rw) rw.title = e ? ('داخل باسم ' + e) : (signed ? 'مسجل' : 'دخول');
   }
 
   function showAccount(){
