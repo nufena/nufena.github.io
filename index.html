@@ -440,6 +440,8 @@
   // function hands the call over; a full URL means the page is static somewhere else (GitHub
   // Pages) and calls the Worker directly. build-gh.mjs fills this in.
   var API_BASE = 'https://nufena-agent.kodeai.workers.dev';
+  // A founder number, if this account has one. Filled by /whoami, which the page already asks.
+  var founderN = 0, founderShown = false, founderLimit = 25;
   var RUN_URL = API_BASE ? API_BASE + '/run' : '/api/run';
   var SESSION_URL = API_BASE ? API_BASE + '/session' : '/api/session';
   var WHO_URL = API_BASE ? API_BASE + '/whoami' : '/api/whoami';
@@ -1188,6 +1190,11 @@
     if (j && j.account && (j.account.name || j.account.email)){
       if (!personName() && !email()) setPerson(j.account.name || '', j.account.email || '');
     }
+    if (j && typeof j.founder === 'number'){
+      founderN = j.founder;
+      founderShown = !!j.founder_shown;
+      if (j.founder_limit) founderLimit = Number(j.founder_limit) || founderLimit;
+    }
     paintAccount(); paintGreeting();
   }).catch(function(){});
   document.getElementById('filesBtn').addEventListener('click', function(){ showFiles(); });
@@ -1352,7 +1359,8 @@
     var mark = e ? e.charAt(0).toUpperCase() : (signed ? '\u2713' : '?');
     var word = signed ? (e ? e.split('@')[0].slice(0, 12) : 'Signed in') : 'Sign in';
     who.textContent = mark;
-    lbl.textContent = word;
+    // A founder number rides beside the name, small enough to ignore: it is a thank-you, not a rank.
+    lbl.textContent = founderN ? word + ' \u00b7 #' + founderN : word;
     // The desktop rail shows the same thing, so the session is never invisible on either layout.
     var railWho = document.querySelector('#who .who');
     var railLbl = document.querySelector('#who .label');
@@ -1378,6 +1386,34 @@
         showGate('Sign in again with your email.');
       });
       b.appendChild(out);
+      if (founderN){
+        b.appendChild(el('p', 'muted', 'Founder #' + founderN + ' of ' + founderLimit + ': you were among the first accounts here.'));
+        var fwrap = el('label', 'muted');
+        var fbox = document.createElement('input');
+        fbox.type = 'checkbox';
+        fbox.checked = founderShown;
+        fwrap.appendChild(fbox);
+        fwrap.appendChild(document.createTextNode(' Show my number on the founders page'));
+        b.appendChild(fwrap);
+        var fmsg = el('p', 'muted', founderShown ? 'Your number is listed.' : 'Your number is not listed.');
+        b.appendChild(fmsg);
+        fbox.addEventListener('change', function(){
+          fmsg.textContent = 'Saving\u2026';
+          api('/api/founders/optin', { method: 'POST', headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ show: fbox.checked }) })
+            .then(function(r){ return r.json(); })
+            .then(function(o){
+              founderShown = !!(o && o.founder_shown);
+              fbox.checked = founderShown;
+              fmsg.textContent = founderShown ? 'Your number is listed on the founders page.' : 'Your number is not listed.';
+            })
+            .catch(function(e){ fbox.checked = !fbox.checked; fmsg.textContent = String((e && e.message) || e); });
+        });
+        b.appendChild(el('p', 'muted', 'Your founder number is stored with your account. It stays private unless you turn it on here, and the page lists numbers only.'));
+        var fl = el('a', null, 'The founders page');
+        fl.href = 'founders.html';
+        b.appendChild(fl);
+      }
 
     }
   }

@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Founders · Nufena</title>
+<link rel="canonical" href="https://nufena.github.io/founders.html">
+<meta name="description" content="The first 25 accounts on Nufena, and the numbers they were given.">
+<meta name="theme-color" content="#EE9B00">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<style>
+  :root{
+    --bg:#ffffff; --ink:#1f1f1f; --ink-2:#444746; --ink-3:#6b7280; --line:#e3e3e3;
+    --accent:#A15C00; --accent-soft:#FDF1DC;
+    --sans:"Google Sans Text",system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Arabic","Noto Naskh Arabic",Tahoma,Arial,sans-serif;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:16px;line-height:1.7}
+  .wrap{max-width:680px;margin:0 auto;padding:28px 20px 64px}
+  header{display:flex;align-items:center;gap:10px;padding-bottom:14px;border-bottom:1px solid var(--line);margin-bottom:26px}
+  header .nm{font-weight:600;font-size:15px}
+  header .dot{width:18px;height:18px;border-radius:6px;background:#EE9B00}
+  header .sp{flex:1}
+  header a{color:var(--accent);text-decoration:none;font-size:14px}
+  h1{font-size:26px;line-height:1.3;margin:0 0 6px}
+  .sub{color:var(--ink-3);font-size:14px;margin:0 0 22px}
+  p{color:var(--ink-2)}
+  ul{list-style:none;display:flex;flex-wrap:wrap;gap:8px;padding:0;margin:20px 0 0}
+  li{border:1px solid var(--line);border-radius:999px;padding:5px 13px;font-variant-numeric:tabular-nums}
+  li .n{font-weight:600}
+  li .n::before{content:"#";color:var(--ink-3);font-weight:400;margin-right:1px}
+  li.empty{border-style:dashed;color:var(--ink-3)}
+  footer{margin-top:36px;padding-top:16px;border-top:1px solid var(--line);color:var(--ink-3);font-size:13px}
+  a{color:var(--accent)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <span class="dot"></span><span class="nm">Nufena</span><span class="sp"></span>
+    <a href="./">Back to the chat</a>
+  </header>
+
+  <h1>The first 25</h1>
+  <p class="sub" id="sub">Nufena gave its first 25 accounts a number, from 1 upwards, once and never again.</p>
+  <p>Being listed here is a choice each person makes in their own account. A number that is not on this page exists; its owner simply did not ask to be shown.</p>
+  <ul id="list"><li class="empty">Loading…</li></ul>
+
+  <footer>
+    Nufena · <a href="./">The chat</a> · <a href="about.html">About and limits</a>
+  </footer>
+</div>
+<script>
+(function(){
+  var API = 'https://nufena-agent.kodeai.workers.dev';
+  var list = document.getElementById('list');
+  var sub = document.getElementById('sub');
+  fetch(API + '/api/founders').then(function(r){ return r.json(); }).then(function(d){
+    var limit = Number((d && d.limit) || 25);
+    var taken = Number((d && d.taken) || 0);
+    var left = Math.max(0, limit - taken);
+    sub.textContent = 'Nufena gave its first ' + limit + ' accounts a number, from 1 upwards, once and never again. ' +
+      (left > 0 ? left + ' of them are still unclaimed.' : 'All ' + limit + ' have been given out.');
+    var shown = (d && d.shown) || [];
+    list.innerHTML = '';
+    if (!shown.length){
+      var li = document.createElement('li');
+      li.className = 'empty';
+      li.textContent = 'No founder has chosen to be listed yet.';
+      list.appendChild(li);
+      return;
+    }
+    shown.forEach(function(n){
+      var li = document.createElement('li');
+      var s = document.createElement('span');
+      s.className = 'n';
+      s.textContent = String(n);
+      li.appendChild(s);
+      list.appendChild(li);
+    });
+  }).catch(function(){
+    list.innerHTML = '';
+    var li = document.createElement('li');
+    li.className = 'empty';
+    li.textContent = 'The list could not be loaded just now.';
+    list.appendChild(li);
+  });
+})();
+</script>
+</body>
+</html>
