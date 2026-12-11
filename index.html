@@ -866,51 +866,98 @@
   }
 
   // The reset box. Two phases: a confirm that changes nothing until it is pressed, and a code box
-  // when the site has sent one. Both live under the message, and neither puts a secret in the chat.
+  // when the site has sent one. Both live under the message, neither puts a secret in the chat, and
+  // every answer says plainly whether anything changed.
   function resetBox(t, d){
+    var L = d.lang === 'ar';
     var wrap = el('div', 'vault');
     wrap.appendChild(el('div', 'vault-title', (d.label || 'Password') + ' reset'));
-    wrap.appendChild(el('div', 'vault-why', d.why || ''));
+    var why = el('div', 'vault-why', d.phase === 'confirm'
+      ? (L ? 'ده بيغيّر الباسورد ويحفظ الجديد في الصندوق الأمن، ومش هتشوفه. بعد ما توافق هطلب منك الكود اللي الموقع هيبعته.'
+           : 'This changes the password and saves the new one in the safe; you will not see it. Once you press, I ask you for the code the site sends.')
+      : (d.why || ''));
+    why.style.whiteSpace = 'pre-wrap';
+    wrap.appendChild(why);
     var msg = el('div', 'vault-msg', '');
+    var asked = false;
+    function showShot(b64){
+      var clean = String(b64 || '').replace(/^data:image\/[a-z]+;base64,/, '');
+      if (!clean) return;
+      var img = el('img', 'shot');
+      img.setAttribute('src', 'data:image/png;base64,' + clean);
+      img.setAttribute('alt', 'what the site is showing');
+      t.root.appendChild(img);
+      scrollDown();
+    }
+    function askCode(prompt, shot){
+      if (asked) return;
+      asked = true;
+      if (prompt) why.textContent = prompt;
+      var code = document.createElement('input');
+      code.type = 'text'; code.autocomplete = 'one-time-code';
+      code.placeholder = L ? 'الكود اللي الموقع بعته' : 'The code the site sent';
+      var row = el('div', 'vault-row'); row.appendChild(code);
+      var send = el('button', 'vault-save', L ? 'ابعت الكود' : 'Send the code');
+      wrap.appendChild(row); wrap.appendChild(send);
+      t.root.appendChild(wrap); scrollDown();
+      if (code.focus) code.focus();
+      showShot(shot);
+      send.addEventListener('click', function(){
+        var v = String(code.value || '').trim();
+        if (!v){ msg.textContent = L ? 'اكتب الكود الأول.' : 'Type the code first.'; return; }
+        send.disabled = true; msg.textContent = L ? 'ببعت الكود.' : 'Sending the code.';
+        api('/reset-code', { method: 'POST', headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ site: d.site, label: d.label || d.site, lang: d.lang || '', code: v }) })
+          .then(function(r){ return r.json(); })
+          .then(function(out){
+            var o = out || {};
+            msg.textContent = o.note || (L ? 'ما كمّلش.' : 'That did not finish.');
+            code.value = '';
+            var over = (o.status === 'done' || o.status === 'expired' || o.status === 'offline' || o.status === 'failed');
+            if (over){
+              if (row.parentNode) row.parentNode.removeChild(row);
+              if (send.parentNode) send.parentNode.removeChild(send);
+            } else { send.disabled = false; }
+            showShot(o.shot);
+            scrollDown();
+          })
+          .catch(function(e){ send.disabled = false; msg.textContent = String((e && e.message) || e); });
+      });
+    }
+    if (d.phase === 'code' && d.site){
+      wrap.appendChild(msg);
+      t.root.appendChild(wrap); scrollDown();
+      askCode('', d.shot);
+      return;
+    }
     if (d.phase === 'confirm' && d.site){
-      var go = el('button', 'vault-save', 'Yes, change it');
+      var go = el('button', 'vault-save', L ? 'أيوه، غيّره' : 'Yes, change it');
       wrap.appendChild(go); wrap.appendChild(msg);
       t.root.appendChild(wrap); scrollDown();
       go.addEventListener('click', function(){
         go.disabled = true;
-        msg.textContent = 'Right. I will change it, then ask you for the code.';
+        msg.textContent = L ? 'ماشي، بغيّره دلوقتي.' : 'Right. I am changing it now.';
         api('/reset-start', { method: 'POST', headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ site: d.site }) })
+          body: JSON.stringify({ site: d.site, label: d.label || d.site, lang: d.lang || '' }) })
           .then(function(r){ return r.json(); })
           .then(function(out){
-            msg.textContent = (out && out.note) || 'Started. The code box appears here when the site sends it.';
+            var o = out || {};
+            if (o.status === 'needs_code'){
+              if (go.parentNode) go.parentNode.removeChild(go);
+              msg.textContent = o.note || '';
+              askCode(o.prompt || '', o.shot);
+              return;
+            }
+            go.disabled = false;
+            msg.textContent = o.note || (L ? 'ما كمّلش، ومفيش أي حاجة اتغيرت.' : 'That did not finish, and nothing has changed.');
+            showShot(o.shot);
+            scrollDown();
           })
           .catch(function(e){ go.disabled = false; msg.textContent = String((e && e.message) || e); });
       });
       return;
     }
-    if (d.phase === 'code'){
-      var code = document.createElement('input');
-      code.type = 'text'; code.autocomplete = 'one-time-code'; code.placeholder = 'The code the site sent';
-      var row = el('div', 'vault-row'); row.appendChild(code);
-      wrap.appendChild(row);
-      var send = el('button', 'vault-save', 'Send the code');
-      wrap.appendChild(send); wrap.appendChild(msg);
-      t.root.appendChild(wrap); scrollDown();
-      if (code.focus) code.focus();
-      send.addEventListener('click', function(){
-        var v = String(code.value || '').trim();
-        if (!v){ msg.textContent = 'Type the code first.'; return; }
-        send.disabled = true;
-        api('/reset-code', { method: 'POST', headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ site: d.site, code: v }) })
-          .then(function(r){ return r.json(); })
-          .then(function(){ code.value = ''; if (row.parentNode) row.parentNode.removeChild(row); if (send.parentNode) send.parentNode.removeChild(send);
-            msg.textContent = 'Sent. I am finishing the change.'; })
-          .catch(function(e){ send.disabled = false; msg.textContent = String((e && e.message) || e); });
-      });
-      return;
-    }
+    wrap.appendChild(msg);
     t.root.appendChild(wrap); scrollDown();
   }
 
