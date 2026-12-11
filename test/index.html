@@ -601,7 +601,7 @@
     chip.addEventListener('click', function(){
       if (busy) return;
       var f = FIXTURES[CHIP_FIXTURE[i] === undefined ? 0 : CHIP_FIXTURE[i]];
-      at = FIXTURES.indexOf(f) + 1;
+      at = FIXTURES.indexOf(f);
       busy = true; sendBtn.disabled = true;
       typeInto(f.prompt).then(function(){
         busy = false; sendBtn.disabled = false;
