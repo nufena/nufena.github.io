@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" dir="ltr">
+<html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -107,11 +107,14 @@
   .hero h1{font-size:28px;line-height:36px;font-weight:400;margin:0 0 28px;letter-spacing:0;
     color:var(--ink)}
   .hero p{margin:0;color:var(--ink-3);font-size:15px}
+  .lede{margin:6px 0 14px;color:#5f6368;font-size:15px;line-height:1.5}
   .chips{display:flex;flex-wrap:wrap;gap:10px;margin-top:0;justify-content:center}
   .chip{background:transparent;border:1px solid #dadce0;border-radius:18px;padding:8px 14px;
     font-size:14px;line-height:20px;
     font:inherit;font-size:13px;color:var(--ink-2);cursor:pointer;text-align:left;max-width:100%}
   .chip:hover{background:var(--pill-2)}
+  .why{width:20px;height:20px;border-radius:50%;border:1px solid #dadce0;background:transparent;color:#5f6368;font-size:12px;line-height:1;cursor:pointer;padding:0}
+  .meta[hidden]{display:none}
 
   /* ---- the composer ---- */
   .composer-wrap{padding:6px 20px 14px;max-width:50rem;margin:0 auto;width:100%}
@@ -303,12 +306,13 @@
   </div>
 
   <div class="scroll" id="scroll">
-    <div class="hero" id="hero">
-      <h1 id="greet">Hello</h1>
+    <div class="hero" id="hero" dir="rtl" lang="ar">
+      <h1 id="greet">أهلاً</h1>
+      <p class="lede">اكتب طلبك بالعربي: أحسب لك، أرسم لك، أو أجهّز لك ملف. مجاني.</p>
       <div class="chips">
-        <button class="chip" data-prompt="Write and run a Python script that lists the 10 smallest primes above 1000, then check the list with a second script.">Run a script</button>
-        <button class="chip" data-prompt="What day of the week was 2031-03-14? Prove it with code, then tell me in one line.">Check a date</button>
-        <button class="chip" data-prompt="Generate the first 20 Fibonacci numbers into a file, then read the file back and print only the even ones.">Build a file</button>
+        <button class="chip" data-prompt="اكتب سكريبت بايثون يطبع أول 10 أعداد أولية بعد 1000، وبعدين راجع القايمة بسكريبت تاني.">شغّل سكريبت</button>
+        <button class="chip" data-prompt="يوم 2031-03-14 كان يوم إيه؟ أثبتها بكود، وبعدين قولّي في سطر واحد.">اعرف يوم تاريخ</button>
+        <button class="chip" data-prompt="طلّع أول 20 رقم في متسلسلة فيبوناتشي في ملف، وبعدين اقرا الملف واطبع الأرقام الزوجية بس.">جهّز لي ملف</button>
       </div>
     </div>
     <div class="col" id="thread"></div>
@@ -316,14 +320,15 @@
 
   <div class="composer-wrap">
     <div class="composer">
-      <textarea id="input" rows="1" placeholder="Ask Nufena" autofocus dir="auto"></textarea>
+      <textarea id="input" rows="1" placeholder="اكتب هنا" autofocus dir="auto"></textarea>
       <button class="round" id="send" title="Send">
         <svg class="icon" viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6"/></svg>
       </button>
     </div>
     <div class="under">
       <span>Code runs on a shared public sandbox and is kept there afterwards. Your message is sent to external services to be answered. Nufena keeps no history of it.</span>
-      <span class="build" id="build">b12101706</span>
+      <button type="button" id="why" class="why" aria-label="what this costs">?</button>
+      <span class="build" id="build" hidden>b12101706</span>
     </div>
   </div>
 <nav class="tabbar" id="tabbar">
@@ -557,6 +562,7 @@
     var answer = el('div', 'answer');
     answer.setAttribute('dir', 'auto');
     var meta = el('div', 'meta');
+    meta.hidden = true;   // counters show only when the ? control asks for them
     var blocks = el('div', 'run-blocks');
     blocks.hidden = true;
     turn.question = String(text || '');
@@ -804,8 +810,22 @@
       // work stays off the screen.
       t.meta.textContent = plural(data.llmCalls, 'model call', 'model calls') + ' \u00b7 ' +
         plural(data.sandboxRuns, 'sandbox run', 'sandbox runs') + ' \u00b7 ' + data.seconds + 's';
+      t.meta.hidden = !document.body.classList.contains('show-cost');
     }
   }
+
+  // The ? control: the only place the per-answer counters and the build id are shown.
+  (function(){
+    var why = document.getElementById('why');
+    var build = document.getElementById('build');
+    if (!why) return;
+    why.addEventListener('click', function(){
+      var on = document.body.classList.toggle('show-cost');
+      if (build) build.hidden = !on;
+      [].forEach.call(document.querySelectorAll('.meta'), function(m){ m.hidden = !on; });
+      why.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+  })();
 
   function go(){
     if (busy) return;
