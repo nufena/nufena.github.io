@@ -821,7 +821,8 @@
   function vaultBox(t, d){
     var wrap = el('div', 'vault');
     wrap.appendChild(el('div', 'vault-title', (d.label || 'Login') + ' login'));
-    wrap.appendChild(el('div', 'vault-why', d.why || 'This goes straight to the safe, not into the chat.'));
+    // What the box does, not what the message above it already said.
+    wrap.appendChild(el('div', 'vault-why', 'Goes straight to the safe. It never appears in the chat, and I never see it.'));
     var user = document.createElement('input');
     user.type = 'text'; user.autocomplete = 'off';
     user.placeholder = (d.label || 'Account') + ' email or username';
