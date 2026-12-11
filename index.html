@@ -129,6 +129,11 @@
   .round:disabled{opacity:.4;cursor:default}
   .under{text-align:center;margin-top:8px;padding:0 6px;font-size:11px;line-height:16px;color:#747775}
   .under .build{display:block;font-family:var(--mono);font-size:10px;opacity:.75;margin-top:2px}
+  .aboutlink[hidden]{display:none!important}
+  .aboutlink{font-size:11px;color:#5f6368;text-decoration:none;border-bottom:1px solid #dadce0;margin:0 6px}
+  .gate-invite{display:flex;gap:10px;align-items:center;justify-content:center;margin-top:16px;flex-direction:row}
+  .gate-invite[hidden]{display:none!important}
+  .gate-invite .note{font-size:12px;color:#5f6368}
   .under .model{border:1px solid var(--line);border-radius:999px;padding:2px 9px;color:var(--ink-2)}
   .under .spacer{flex:1}
 
@@ -314,6 +319,10 @@
         <button class="chip" data-prompt="يوم 2031-03-14 كان يوم إيه؟ أثبتها بكود، وبعدين قولّي في سطر واحد.">اعرف يوم تاريخ</button>
         <button class="chip" data-prompt="طلّع أول 20 رقم في متسلسلة فيبوناتشي في ملف، وبعدين اقرا الملف واطبع الأرقام الزوجية بس.">جهّز لي ملف</button>
       </div>
+      <div class="gate-invite" id="gateInvite" hidden>
+        <button type="button" class="gsi-link" id="openGate">الدخول بحساب جوجل</button>
+        <span class="note">تدخل عشان محادثاتك وملفاتك تفضل معاك.</span>
+      </div>
     </div>
     <div class="col" id="thread"></div>
   </div>
@@ -326,9 +335,10 @@
       </button>
     </div>
     <div class="under">
-      <span>Code runs on a shared public sandbox and is kept there afterwards. Your message is sent to external services to be answered. Nufena keeps no history of it.</span>
+      <span dir="rtl" lang="ar">الكود بيشتغل على ساندبوكس عام مشترك وبيتساب هناك بعد كده. رسالتك بتتبعت لخدمات خارجية عشان تتجاوب. نُفِنا مابتحفظش سجل بيها.</span>
       <button type="button" id="why" class="why" aria-label="what this costs">?</button>
       <span class="build" id="build" hidden>b12101706</span>
+      <a class="aboutlink" id="aboutLink" href="about.html" hidden dir="rtl" lang="ar">عن نُفِنا</a>
     </div>
   </div>
 <nav class="tabbar" id="tabbar">
@@ -360,8 +370,8 @@
 
 <div class="gate" id="gate" hidden>
   <div class="gate-in">
-    <h3>Sign in</h3>
-    <p id="signinUnavailable">New sign-ins are temporarily unavailable.</p>
+    <h3 dir="rtl" lang="ar">الدخول</h3>
+    <p id="signinUnavailable" dir="rtl" lang="ar">الدخول الجديد مش متاح دلوقتي.</p>
     <div id="emailSignIn" hidden>
     <p>Type your email and we send you a six-digit code. The code signs you in and creates your account; your chats and files stay with it.</p>
     <div class="gate-row">
@@ -376,7 +386,7 @@
     </div>
     <div id="googleBlock" hidden>
     <div class="gate-or">or</div>
-    <a id="gsi" class="gsi-link" href="#">Continue with Google</a>
+    <a id="gsi" class="gsi-link" href="#" dir="rtl" lang="ar">الدخول بحساب جوجل</a>
     <div class="gate-err" id="googleErr" hidden></div>
     </div>
   </div>
@@ -405,6 +415,9 @@
   var EMAIL_READY = false;
   document.getElementById('emailSignIn').hidden = !EMAIL_READY; var gateOr=document.querySelector('.gate-or'); if(gateOr) gateOr.hidden = !EMAIL_READY;
   document.getElementById('signinUnavailable').hidden = EMAIL_READY || GOOGLE_READY;
+  var gateInvite = document.getElementById('gateInvite');
+  var openGateBtn = document.getElementById('openGate');
+  if (openGateBtn) openGateBtn.addEventListener('click', function(){ showGate(''); });
 
   // Where the agent lives. Empty means the page and the agent share this host and the /api/*
   // function hands the call over; a full URL means the page is static somewhere else (GitHub
@@ -486,6 +499,7 @@
     }
   }
   function hideGate(){ gate.hidden = true; }
+  function paintInvite(){ if (gateInvite) gateInvite.hidden = !!token(); }
 
   // The door is an email and a code now. The code signs you in and creates the account in one step.
   function sendCode(){
@@ -526,7 +540,7 @@
       if (!r.ok || !r.d.token){ showGate(r.d.error || 'that code did not work'); return; }
       setToken(r.d.token);
       setPerson(r.d.name || '', r.d.email || '');
-      paintAccount(); paintGreeting();
+      paintAccount(); paintGreeting(); paintInvite();
       hideGate();
       input.focus();
     }).catch(function(e){
@@ -819,9 +833,11 @@
     var why = document.getElementById('why');
     var build = document.getElementById('build');
     if (!why) return;
+    var aboutLink = document.getElementById('aboutLink');
     why.addEventListener('click', function(){
       var on = document.body.classList.toggle('show-cost');
       if (build) build.hidden = !on;
+      if (aboutLink) aboutLink.hidden = !on;
       [].forEach.call(document.querySelectorAll('.meta'), function(m){ m.hidden = !on; });
       why.setAttribute('aria-pressed', on ? 'true' : 'false');
     });
@@ -976,7 +992,7 @@
   document.getElementById('tbChats').addEventListener('click', function(){ showChats(); });
   document.getElementById('tbFiles').addEventListener('click', function(){ showFiles(); });
   document.getElementById('tbAccount').addEventListener('click', function(){ showAccount(); });
-  paintAccount(); paintGreeting();
+  paintAccount(); paintGreeting(); paintInvite();
   // Which door this session came through, asked once, so the control can say it rather than guess.
   if (token()) api('/whoami').then(function(r){ return r.ok ? r.json() : null; }).then(function(j){
     if (j && j.header_used){ sessionVia = j.header_used === 'google' ? 'google' : ''; }
