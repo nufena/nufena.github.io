@@ -313,15 +313,15 @@
   <div class="scroll" id="scroll">
     <div class="hero" id="hero" dir="ltr" lang="en">
       <h1 id="greet">Hello</h1>
-      <p class="lede" id="lede">Ask in English or Arabic: work out the numbers, draw a picture, or put a file together. Free.</p>
+      <p class="lede">Ask in English or Arabic: work out the numbers, draw a picture, or put a file together. Free.</p>
       <div class="chips">
-        <button class="chip" id="chip1" data-prompt="Write a Python script that prints the first 10 primes after 1000, then check the list with a second script.">Run a script</button>
-        <button class="chip" id="chip2" data-prompt="What weekday was 2031-03-14? Prove it with code, then tell me in one line.">Work out a date</button>
-        <button class="chip" id="chip3" data-prompt="Write the first 20 Fibonacci numbers to a file, then read the file back and print only the even ones.">Build me a file</button>
+        <button class="chip" data-prompt="Write a Python script that prints the first 10 primes after 1000, then check the list with a second script.">Run a script</button>
+        <button class="chip" data-prompt="What weekday was 2031-03-14? Prove it with code, then tell me in one line.">Work out a date</button>
+        <button class="chip" data-prompt="Write the first 20 Fibonacci numbers to a file, then read the file back and print only the even ones.">Build me a file</button>
       </div>
       <div class="gate-invite" id="gateInvite" hidden>
         <button type="button" class="gsi-link" id="openGate">Sign in with Google</button>
-        <span class="note" id="inviteNote">Sign in so your chats and files stay with you.</span>
+        <span class="note">Sign in so your chats and files stay with you.</span>
       </div>
     </div>
     <div class="col" id="thread"></div>
@@ -344,15 +344,15 @@
 <nav class="tabbar" id="tabbar">
   <button id="tbNew" type="button" title="New chat">
     <svg class="icon" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
-    <span id="navNew">New</span>
+    <span>New</span>
   </button>
   <button id="tbChats" type="button" title="Chats">
     <svg class="icon" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>
-    <span id="navChats">Chats</span>
+    <span>Chats</span>
   </button>
   <button id="tbFiles" type="button" title="Files">
     <svg class="icon" viewBox="0 0 24 24"><path d="M4 7h6l2 2h8v10H4z"/></svg>
-    <span id="navFiles">Files</span>
+    <span>Files</span>
   </button>
   <button id="tbAccount" type="button" title="Account">
     <span class="who" id="tbWho">?</span>
@@ -370,7 +370,7 @@
 
 <div class="gate" id="gate" hidden>
   <div class="gate-in">
-    <h3 id="gateTitle">Sign in</h3>
+    <h3>Sign in</h3>
     <p id="signinUnavailable">New sign-ins are temporarily unavailable.</p>
     <div id="emailSignIn" hidden>
     <p>Type your email and we send you a six-digit code. The code signs you in and creates your account; your chats and files stay with it.</p>
@@ -409,6 +409,453 @@
   var gateErr = document.getElementById('gateErr');
   var rail = document.getElementById('rail');
   var busy = false;
+  // Google sign-in is built (full-page redirect) but cannot complete until its redirect address is
+  // registered on the OAuth client. Until then no button leads to it. Flip to true on that day.
+  var GOOGLE_READY = true;
+  var EMAIL_READY = false;
+  document.getElementById('emailSignIn').hidden = !EMAIL_READY; var gateOr=document.querySelector('.gate-or'); if(gateOr) gateOr.hidden = !EMAIL_READY;
+  document.getElementById('signinUnavailable').hidden = EMAIL_READY || GOOGLE_READY;
+  var gateInvite = document.getElementById('gateInvite');
+  var openGateBtn = document.getElementById('openGate');
+  if (openGateBtn) openGateBtn.addEventListener('click', function(){ showGate(''); });
+
+  // Where the agent lives. Empty means the page and the agent share this host and the /api/*
+  // function hands the call over; a full URL means the page is static somewhere else (GitHub
+  // Pages) and calls the Worker directly. build-gh.mjs fills this in.
+  var API_BASE = 'https://nufena-agent.kodeai.workers.dev';
+  var RUN_URL = API_BASE ? API_BASE + '/run' : '/api/run';
+  var SESSION_URL = API_BASE ? API_BASE + '/session' : '/api/session';
+  var WHO_URL = API_BASE ? API_BASE + '/whoami' : '/api/whoami';
+  var RELAY_URL = API_BASE ? API_BASE + '/relay' : '/api/relay';
+  // The owner's way in that does not depend on a third party's button: a private link carrying a
+  // key. The key is checked by the worker and never appears in this page.
+  (function ownerLink(){
+    var m = location.search.match(/[?&]k=([^&]+)/);
+    if (!m) return;
+    fetch(API_BASE + '/owner', { method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ key: decodeURIComponent(m[1]) }) })
+      .then(function(r){ return r.json(); })
+      .then(function(j){
+        if (!j || !j.token) return;
+        try { localStorage.setItem('nufena.token', j.token); } catch (e) {}
+        var clean = location.href.replace(/([?&])k=[^&]+&?/, '$1').replace(/[?&]$/, '');
+        location.replace(clean);
+      })
+      .catch(function(){});
+  })();
+
+  var TOKEN_KEY = 'nufena.token';
+  function token(){ try { return localStorage.getItem(TOKEN_KEY) || ''; } catch (e) { return ''; } }
+  function setToken(v){ try { localStorage.setItem(TOKEN_KEY, v); } catch (e) {} }
+  function dropToken(){ try { localStorage.removeItem(TOKEN_KEY); } catch (e) {} }
+  // The address a person signed in with, so the account control can say who they are. It is a
+  // label, not a credential: the token is the credential.
+  function email(){ try { return localStorage.getItem('nufena.email') || ''; } catch (e) { return ''; } }
+  function personName(){ try { return localStorage.getItem('nufena.name') || ''; } catch (e) { return ''; } }
+  function setPerson(name, mail){
+    try {
+      if (name) localStorage.setItem('nufena.name', name); else localStorage.removeItem('nufena.name');
+      if (mail) localStorage.setItem('nufena.email', mail); else localStorage.removeItem('nufena.email');
+    } catch (e) {}
+  }
+  function setEmail(v){ try { if (v) localStorage.setItem('nufena.email', v); else localStorage.removeItem('nufena.email'); } catch (e) {} }
+
+  function el(tagName, cls, text){
+    var n = document.createElement(tagName);
+    if (cls) n.className = cls;
+    if (text !== undefined && text !== null) n.textContent = text;
+    return n;
+  }
+  function autosize(){ input.style.height = 'auto'; input.style.height = Math.min(input.scrollHeight, 200) + 'px'; }
+  function scrollDown(){ scrollBox.scrollTop = scrollBox.scrollHeight; }
+
+  // The page only ever talks to the server after a person has actually touched it. A script that
+  // drives the page without a gesture has nothing to send; a person's first tap sets this.
+  var touched = false;
+  ['pointerdown', 'touchstart', 'keydown', 'mousedown'].forEach(function(t){
+    window.addEventListener(t, function(e){ if (e && e.isTrusted) touched = true; }, { passive: true });
+  });
+
+  input.addEventListener('input', autosize);
+  input.addEventListener('keydown', function(e){
+    if (e.key === 'Enter' && !e.shiftKey){ e.preventDefault(); go(); }
+  });
+  sendBtn.addEventListener('click', go);
+  document.getElementById('newChat').addEventListener('click', function(){
+    setConv('');
+    thread.textContent = ''; hero.classList.remove('gone'); input.value = ''; autosize(); input.focus();
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('.chip'), function(b){
+    b.addEventListener('click', function(){ input.value = (b.dataset.prompt || b.textContent).trim(); autosize(); go(); });
+  });
+
+  var armed = false;
+  ['pointerdown','keydown','click'].forEach(function(t){
+    document.addEventListener(t, function(){ armed = true; }, { capture: true, once: true });
+  });
+  function showGate(message){
+    if (!message && !armed) return;
+    gate.hidden = false;
+    gateErr.hidden = !EMAIL_READY || !message;
+    gateErr.textContent = message || '';
+    if (EMAIL_READY){
+      codeIn.value = '';
+      (codeRow.hidden ? emailIn : codeIn).focus();
+    }
+  }
+  function hideGate(){ gate.hidden = true; }
+  function paintInvite(){ if (gateInvite) gateInvite.hidden = !!token(); }
+
+  // The door is an email and a code now. The code signs you in and creates the account in one step.
+  function sendCode(){
+    var address = String(emailIn.value || '').trim();
+    if (!address || address.indexOf('@') < 0){ showGate('Type your email address.'); return; }
+    sendCodeBtn.disabled = true;
+    fetch(API_BASE + '/email/start', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ email: address })
+    }).then(function(res){
+      return res.json().then(function(d){ return { ok: res.ok, d: d || {} }; });
+    }).then(function(r){
+      sendCodeBtn.disabled = false;
+      if (!r.ok){ showGate(r.d.error || 'the code could not be sent'); return; }
+      codeRow.hidden = false;
+      showGate('A code is on its way to ' + address + '. It works once, for ten minutes.');
+      codeIn.focus();
+    }).catch(function(e){
+      sendCodeBtn.disabled = false;
+      showGate(String((e && e.message) || e));
+    });
+  }
+
+  function signIn(){
+    var address = String(emailIn.value || '').trim();
+    var code = String(codeIn.value || '').replace(/\D/g, '');
+    if (code.length < 6){ showGate('Type the six digits from the email.'); return; }
+    signInBtn.disabled = true;
+    fetch(API_BASE + '/email/verify', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ email: address, code: code })
+    }).then(function(res){
+      return res.json().then(function(d){ return { ok: res.ok, d: d || {} }; });
+    }).then(function(r){
+      signInBtn.disabled = false;
+      if (!r.ok || !r.d.token){ showGate(r.d.error || 'that code did not work'); return; }
+      setToken(r.d.token);
+      setPerson(r.d.name || '', r.d.email || '');
+      paintAccount(); paintGreeting(); paintInvite();
+      hideGate();
+      input.focus();
+    }).catch(function(e){
+      signInBtn.disabled = false;
+      showGate(String((e && e.message) || e));
+    });
+  }
+  sendCodeBtn.addEventListener('click', sendCode);
+  signInBtn.addEventListener('click', signIn);
+  emailIn.addEventListener('keydown', function(e){ if (e.key === 'Enter'){ e.preventDefault(); sendCode(); } });
+  codeIn.addEventListener('keydown', function(e){ if (e.key === 'Enter'){ e.preventDefault(); signIn(); } });
+
+  // Which saved conversation this page has open. The run is told, so the messages and the files it
+  // leaves behind belong to that conversation and come back when it is opened again.
+  var CONV_KEY = 'nufena.conversation';
+  var currentConv = '';
+  try { currentConv = localStorage.getItem(CONV_KEY) || ''; } catch (e) {}
+  function setConv(id){
+    currentConv = id || '';
+    try { if (currentConv) localStorage.setItem(CONV_KEY, currentConv); else localStorage.removeItem(CONV_KEY); } catch (e) {}
+  }
+
+  function newTurn(text){
+    hero.classList.add('gone');
+    var turn = el('div', 'turn');
+    var ask = el('div', 'ask');
+    var bubble = el('div', 'bubble', text);
+    bubble.setAttribute('dir', 'auto');
+    ask.appendChild(bubble);
+    var goal = el('div', 'goal');
+    goal.hidden = true;
+    var steps = el('ol', 'steps');
+    var answer = el('div', 'answer');
+    answer.setAttribute('dir', 'auto');
+    var meta = el('div', 'meta');
+    meta.hidden = true;   // counters show only when the ? control asks for them
+    var blocks = el('div', 'run-blocks');
+    blocks.hidden = true;
+    turn.question = String(text || '');
+    turn.appendChild(ask); turn.appendChild(goal); turn.appendChild(steps);
+    turn.appendChild(answer); turn.appendChild(blocks); turn.appendChild(meta);
+    turn.blocks = blocks;
+    thread.appendChild(turn);
+    scrollDown();
+    return { root: turn, goal: goal, steps: steps, answer: answer, blocks: blocks, meta: meta, items: [] };
+  }
+
+  function setPlan(t, d){
+    if (d.goal){
+      t.goal.hidden = false;
+      t.goal.appendChild(el('b', null, 'Plan'));
+      t.goal.appendChild(el('span', null, ' \u00b7 ' + d.goal));
+    }
+    t.steps.textContent = '';
+    t.items = [];
+    (d.steps || []).forEach(function(s){
+      var li = el('li', 'queued');
+      li.setAttribute('data-kind', s.kind);
+      var row = el('div', 'row');
+      row.appendChild(el('span', 'dot'));
+      row.appendChild(el('span', 'title', s.title));
+      row.appendChild(el('span', 'kind', s.kind));
+      row.appendChild(el('span', 'state', 'queued'));
+      li.appendChild(row);
+      li.appendChild(el('div', 'detail', s.detail));
+      li.appendChild(el('div', 'out'));
+      t.steps.appendChild(li);
+      t.items.push(li);
+    });
+    scrollDown();
+  }
+
+  function addCode(li, lang, code){
+    var box = li.querySelector('.out');
+    if (!box || box.querySelector('details')) return;
+    var det = el('details');
+    det.appendChild(el('summary', null, 'code (' + (lang || 'code') + ')'));
+    det.appendChild(el('pre', null, code));
+    box.appendChild(det);
+  }
+
+  function setStep(t, i, status, extra){
+    var li = t.items[i];
+    if (!li) return;
+    li.className = status;
+    var st = li.querySelector('.state');
+    if (st) st.textContent = status === 'thin' ? 'not done' : status;
+    if (extra && extra.reduced){
+      li.appendChild(el('div', 'thin-note',
+        'rewritten to fit the 12-second sandbox limit, so it may have done less than the step asked for'));
+    }
+    if (extra && extra.check && extra.check.ok === false){
+      li.appendChild(el('div', 'thin-note', 'did not produce what it promised: ' + (extra.check.note || 'no result')));
+    }
+    if (extra && extra.code) addCode(li, extra.lang, extra.code);
+    if (extra && extra.error) li.appendChild(el('div', 'err', extra.error));
+    scrollDown();
+  }
+
+  function setOutput(t, i, d){
+    var li = t.items[i];
+    if (!li) return;
+    if (li.getAttribute('data-kind') === 'answer'){ scrollDown(); return; }
+    if (d.code) addCode(li, d.lang, d.code);
+    var box = li.querySelector('.out');
+    if (!box) return;
+    var out = el('details');
+    out.open = true;
+    out.appendChild(el('summary', null, 'output' + (d.exit !== null && d.exit !== undefined ? ' \u00b7 exit ' + d.exit : '')));
+    out.appendChild(el('pre', null, d.output || '(nothing)'));
+    box.appendChild(out);
+    if (d.files && d.files.length) box.appendChild(el('div', 'detail', 'files: ' + d.files.join(', ')));
+    scrollDown();
+  }
+
+  // The conversation reads like a chat: the question, a plain working line, then the answer. The
+  // plan, the code and the per-step states are the machine's own bookkeeping and stay off the
+  // screen, which is what he asked for.
+  // One prose answer, and the tool output still shows. A sandbox run, its exit status and its
+  // printed output are not a second answer, so they render as their own blocks under the answer.
+  function renderAnswer(node, text){
+    var src = String(text || '');
+    var esc = src.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    var parts = esc.split(/```/);
+    var html = '';
+    for (var i = 0; i < parts.length; i++){
+      if (i % 2 === 1){
+        html += '<pre class="fence">' + parts[i].replace(/^[a-zA-Z0-9]+\n/, '') + '</pre>';
+        continue;
+      }
+      var lines = parts[i].split('\n');
+      for (var j = 0; j < lines.length; j++){
+        var line = lines[j].replace(/^\s*[*\u2022-]\s+/, '\u2022 ');
+        line = line.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+        line = line.replace(/`([^`]+)`/g, '<code>$1</code>');
+        html += line + (j === lines.length - 1 ? '' : '\n');
+      }
+    }
+    node.innerHTML = html;
+    revealText(node, Math.min(6000, Math.max(1200, src.length * 14)));
+  }
+
+  // The reply arrives whole from the server, so it is drawn progressively here: the person
+  // watches it arrive instead of it appearing in one frame. The characters in the DOM are the
+  // real answer at every step, and when the reveal finishes the page says exactly what it
+  // would have said without it. Reduced-motion users get the answer at once.
+  function revealText(node, ms){
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    var walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT, null);
+    var parts = [], n;
+    while ((n = walker.nextNode())) if (n.nodeValue) parts.push({ node: n, full: n.nodeValue });
+    var total = 0;
+    parts.forEach(function(p){ total += p.full.length; });
+    if (!total) return;
+    parts.forEach(function(p){ p.node.nodeValue = ''; });
+    var perTick = Math.max(1, Math.ceil(total / Math.max(1, ms / 16)));
+    var pi = 0, ci = 0;
+    var id = setInterval(function(){
+      var budget = perTick;
+      while (budget > 0 && pi < parts.length){
+        var p = parts[pi];
+        if (ci >= p.full.length){ pi++; ci = 0; continue; }
+        var take = Math.min(budget, p.full.length - ci);
+        ci += take; budget -= take;
+        p.node.nodeValue = p.full.slice(0, ci);
+      }
+      if (pi < parts.length) scrollBox.scrollTop = node.getBoundingClientRect().top - scrollBox.getBoundingClientRect().top + scrollBox.scrollTop; else scrollDown();
+      if (pi >= parts.length) clearInterval(id);
+    }, 16);
+  }
+
+  function plural(n, one, many){ return n + ' ' + (n === 1 ? one : many); }
+
+  // A data URI in an answer is a wall of base64 to the person reading it. Whatever the model does,
+  // it never reaches the screen as text: it is cut out and shown as a picture, or cut out with one
+  // line saying it arrived incomplete.
+  function extractDataImages(text){
+    var out = { clean: String(text || ''), images: [] };
+    var re = /data:image\/(png|jpeg|jpg|gif|webp|svg\+xml);base64,([A-Za-z0-9+/=]{40,})/gi;
+    out.clean = out.clean.replace(re, function(all, kind, body){
+      var b64 = body.replace(/\s+/g, '');
+      var complete = b64.length >= 48 && b64.length % 4 === 0 && /^[A-Za-z0-9+/]+={0,2}$/.test(b64);
+      out.images.push({ uri: 'data:image/' + kind + ';base64,' + b64, ok: complete });
+      return '';
+    });
+    out.clean = out.clean.replace(/data:image\/[a-zA-Z0-9.+-]+(;[a-zA-Z0-9=.-]+)*,?[^\s]*/g, '');
+    return out;
+  }
+
+  function collapseBlobs(text){
+    return String(text || '').replace(/(data:image\/[a-zA-Z0-9.+-]+;base64,)[A-Za-z0-9+/=]{200,}/g, function(all, head){
+      return head + '(image data, ' + (all.length - head.length) + ' characters)';
+    });
+  }
+
+  function showInlineImages(t, images){
+    if (!images || !images.length || !t.blocks) return;
+    images.forEach(function(im){
+      if (im.ok){
+        var img = el('img', 'shot');
+        img.setAttribute('src', im.uri);
+        img.setAttribute('alt', 'image from this reply');
+        t.blocks.insertBefore(img, t.blocks.firstChild);
+      } else {
+        var note = el('div', 'notice', 'The picture came through incomplete, so it is not shown. Ask for it again and it will be sent as a file.');
+        t.blocks.insertBefore(note, t.blocks.firstChild);
+      }
+    });
+    t.blocks.hidden = false;
+    scrollDown();
+  }
+
+  // A request asks for code when it names code. Everything else wants the result.
+  var CODE_ASK = /(\bwrite\b|\bcode\b|\bscript\b|\bprogram\b|\bfunction\b|\bimplement\b|\bsnippet\b|اكتب|كود|سكريبت|برنامج|دالة|داله)/i;
+  function askedForCode(q){ return CODE_ASK.test(String(q || '')); }
+
+  function showRunBlocks(t, run){
+    if (!t.blocks || !run) return;
+    t.blocks.textContent = '';
+    if (run.code){
+      // He asked for the result, not the program. The code is folded away unless the request was
+      // for code in the first place, and the fold is one click if he wants to see it.
+      if (askedForCode(t.question)){
+        t.blocks.appendChild(el('div', 'block-label', 'the script'));
+        t.blocks.appendChild(el('pre', 'block-code', collapseBlobs(run.code)));
+      } else {
+        var fold = document.createElement('details');
+        fold.className = 'code-fold';
+        var sum = document.createElement('summary');
+        sum.textContent = 'see the code it ran';
+        fold.appendChild(sum);
+        fold.appendChild(el('pre', 'block-code', collapseBlobs(run.code)));
+        t.blocks.appendChild(fold);
+      }
+    }
+    if (run.output !== undefined && run.output !== null && String(run.output).trim()){
+      var exit = (run.exit === null || run.exit === undefined) ? '' : ' \u00b7 exit ' + run.exit;
+      t.blocks.appendChild(el('div', 'block-label', 'what it printed' + exit));
+      t.blocks.appendChild(el('pre', 'block-out', collapseBlobs(String(run.output))));
+    }
+    t.blocks.hidden = false;
+    scrollDown();
+  }
+
+  function handle(t, ev, data){
+    if (ev === 'status'){ tag.textContent = 'working'; }
+    else if (ev === 'plan' || ev === 'code' || ev === 'step' || ev === 'retry' || ev === 'timing'){ return; }
+    else if (ev === 'answer'){
+      var ex = extractDataImages(data.text);
+      renderAnswer(t.answer, ex.clean);
+      showInlineImages(t, ex.images);
+      showRunBlocks(t, t.ran);
+      scrollDown();
+    }
+    else if (ev === 'failed'){ t.answer.textContent = data.reason || 'That did not finish. Try again.'; scrollDown(); }
+    else if (ev === 'files'){
+      var box = el('div', 'files');
+      (data.files || []).forEach(function(f){
+        if (f.image){
+          // A picture the run made is shown, not described, and it stands in place of its own chip:
+          // the store hands back the same bytes an image decoder would fetch, so this img and a
+          // decoder see one file. A row reading "triangle.png 423 bytes" under the picture is noise.
+          var img = el('img', 'shot');
+          img.setAttribute('src', f.url);
+          img.setAttribute('alt', f.name);
+          img.setAttribute('loading', 'lazy');
+          box.appendChild(img);
+          return;
+        }
+        var a = el('a', null, f.name);
+        a.setAttribute('href', f.url);
+        a.setAttribute('download', f.name);
+        box.appendChild(a);
+        box.appendChild(el('span', 'size', f.bytes + ' bytes, kept for a day'));
+      });
+      t.root.appendChild(box);
+      scrollDown();
+    }
+    else if (ev === 'notice'){
+      // Said plainly, once, under the answer: this exchange was the free one, and an account is
+      // what keeps it.
+      var note = el('p', 'muted', data.text || '');
+      note.setAttribute('dir', 'rtl'); note.setAttribute('lang', 'ar');
+      t.root.appendChild(note);
+      scrollDown();
+    }
+    else if (ev === 'metrics'){
+      // Facts about the run only. No step count and no list of what the steps were: the shape of the
+      // work stays off the screen.
+      t.meta.textContent = plural(data.llmCalls, 'model call', 'model calls') + ' \u00b7 ' +
+        plural(data.sandboxRuns, 'sandbox run', 'sandbox runs') + ' \u00b7 ' + data.seconds + 's';
+      t.meta.hidden = !document.body.classList.contains('show-cost');
+    }
+  }
+
+  // The ? control: the only place the per-answer counters and the build id are shown.
+  (function(){
+    var why = document.getElementById('why');
+    var build = document.getElementById('build');
+    if (!why) return;
+    var aboutLink = document.getElementById('aboutLink');
+    why.addEventListener('click', function(){
+      var on = document.body.classList.toggle('show-cost');
+      if (build) build.hidden = !on;
+      if (aboutLink) aboutLink.hidden = !on;
+      [].forEach.call(document.querySelectorAll('.meta'), function(m){ m.hidden = !on; });
+      why.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+  })();
+
   function go(){
     if (busy) return;
     var text = input.value.trim();
@@ -981,7 +1428,7 @@
   var gsiLink = document.getElementById('gsi');
   if (gsiLink){
     gsiLink.setAttribute('href', API_BASE + '/auth/google/start');
-    gsiLink.innerHTML = '<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.5l6.7-6.7C35.6 2.4 30.2 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.8 6.1C12.3 13.4 17.6 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-2.8-.4-4.1H24v8.1h12.5c-.3 2.1-1.6 5.2-4.6 7.3l7.6 5.9c4.4-4.1 6.6-10.1 6.6-17.2z"/><path fill="#FBBC05" d="M10.4 28.7A14.6 14.6 0 0 1 9.6 24c0-1.6.3-3.2.8-4.7l-7.8-6.1A24 24 0 0 0 0 24c0 3.9.9 7.5 2.6 10.8l7.8-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 12-2.1 16-5.8l-7.6-5.9c-2 1.4-4.7 2.4-8.4 2.4-6.4 0-11.7-3.9-13.6-9.4l-7.8 6.1C6.5 42.6 14.6 48 24 48z"/></svg><span>Sign in with Google</span>';
+    gsiLink.innerHTML = '<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.5l6.7-6.7C35.6 2.4 30.2 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.8 6.1C12.3 13.4 17.6 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-2.8-.4-4.1H24v8.1h12.5c-.3 2.1-1.6 5.2-4.6 7.3l7.6 5.9c4.4-4.1 6.6-10.1 6.6-17.2z"/><path fill="#FBBC05" d="M10.4 28.7A14.6 14.6 0 0 1 9.6 24c0-1.6.3-3.2.8-4.7l-7.8-6.1A24 24 0 0 0 0 24c0 3.9.9 7.5 2.6 10.8l7.8-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 12-2.1 16-5.8l-7.6-5.9c-2 1.4-4.7 2.4-8.4 2.4-6.4 0-11.7-3.9-13.6-9.4l-7.8 6.1C6.5 42.6 14.6 48 24 48z"/></svg><span>Continue with Google</span>';
   }
 
   // Coming back from Google: the token arrives in the fragment, so it never reaches a server or a
@@ -1014,7 +1461,6 @@
     if (res.status === 401) showGate('');
     else hideGate();
   }).catch(function(){ hideGate(); });
-
 })();
 </script>
 </body>
