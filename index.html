@@ -326,10 +326,6 @@
     <svg class="icon" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8.5 10V7.5a3.5 3.5 0 0 1 7 0V10"/></svg>
     <span class="label">The safe</span>
   </button>
-  <button id="localBtn" title="The model on the machine">
-    <svg class="icon" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="11" rx="2"/><path d="M8 20h8M12 16v4"/></svg>
-    <span class="label">On the machine</span>
-  </button>
   <a id="downloadLink" href="download.html" title="Download the app">
     <svg class="icon" viewBox="0 0 24 24"><path d="M12 4v11M7.5 11l4.5 4.5 4.5-4.5M5 20h14"/></svg>
     <span class="label">Download</span>
@@ -1336,18 +1332,6 @@
   document.getElementById('who').addEventListener('click', function(){ showAccount(); });
   document.getElementById('topNew').addEventListener('click', function(){ document.getElementById('newChat').click(); });
   document.getElementById('safeBtn').addEventListener('click', function(){ showSafe(); });
-  // The model that runs on the machine itself. The link is minted for this person, so the page opens
-  // inside the app rather than as a second product on a bare URL.
-  document.getElementById('localBtn').addEventListener('click', function(){
-    api('/api/machine/chat-link', { method: 'POST' })
-      .then(function(r){ return r.json(); })
-      .then(function(j){
-        if (!j || !j.path) throw new Error((j && j.error) || 'No link yet.');
-        window.open(j.path, '_blank');
-      })
-      .catch(function(e){
-        openPanel('On the machine').appendChild(el('p', 'muted', String((e && e.message) || e)));
-      });
   });
   // The drawer's own items. They carry their own ids because the rail already owns the names, and a
   // duplicated id would leave the phone's copy with no listener at all: it would close and do nothing.
