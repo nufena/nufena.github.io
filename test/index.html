@@ -609,14 +609,7 @@
       });
     });
   });
-  // Typing the first prompt is what a take usually starts with: press T.
-  document.addEventListener('keydown', function(e){
-    if (busy) return;
-    if ((e.key === 't' || e.key === 'T') && document.activeElement !== input){
-      var f = FIXTURES[at % FIXTURES.length];
-      typeInto(f.prompt).then(function(){ play(); });
-    }
-  });
+
 
   // The ? control still shows the counters and the build id, as on the product.
   (function(){
@@ -634,9 +627,17 @@
   })();
 
   // A link like /test/?q=2 starts on that fixture, for shooting one scene at a time.
+  // /test/?q=2 plays scene two by itself, typing included, so a recorder can start it and roll.
   var q = (location.search.match(/[?&]q=(\d+)/) || [])[1];
-  if (q) at = Math.max(0, parseInt(q, 10) - 1);
-  input.focus();
+  if (q){
+    at = Math.max(0, parseInt(q, 10) - 1);
+    setTimeout(function(){
+      var f = FIXTURES[at % FIXTURES.length];
+      typeInto(f.prompt).then(function(){ play(); });
+    }, 700);
+  } else {
+    input.focus();
+  }
 })();
 </script>
 
