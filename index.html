@@ -48,6 +48,17 @@
     font-size:14.5px;color:#1f1f1f;text-decoration:none;background:#fff}
   #gsi:hover{background:#f8f9fa}
   /* the sign-in button on the empty screen is the same control as the one in the sheet */
+  .vault{margin:10px 0 0;border:1px solid #dadce0;border-radius:14px;background:#fff;padding:14px 16px;max-width:34rem}
+  .vault-title{font-size:13px;font-weight:600;color:#1f1f1f;margin-bottom:3px}
+  .vault-why{font-size:13px;color:#5b6266;line-height:1.5;margin-bottom:10px}
+  .vault-row{display:flex;gap:8px;flex-wrap:wrap}
+  .vault-row input{flex:1 1 12rem;border:1px solid #dadce0;border-radius:10px;background:#fff;color:#1f1f1f;
+    padding:10px 12px;font:inherit;font-size:13.5px}
+  .vault-row input:focus{outline:none;border-color:#8a5a1a}
+  .vault-save{margin-top:10px;font:inherit;font-size:13px;border:1px solid #8a5a1a;color:#8a5a1a;
+    background:transparent;border-radius:10px;padding:8px 14px;cursor:pointer}
+  .vault-save[disabled]{opacity:.5;cursor:default}
+  .vault-msg{font-size:12.5px;color:#5b6266;margin-top:8px;min-height:1em}
   #openGate{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:9px 18px;border:1px solid #dadce0;border-radius:999px;background:#fff;color:#1f1f1f;font:inherit;font-size:13.5px;font-weight:560;cursor:pointer;text-decoration:none}
   #openGate:hover{background:#f8f9fa}
   #gsi svg{width:18px;height:18px;flex:0 0 18px}
@@ -805,6 +816,51 @@
     scrollDown();
   }
 
+  // A secure box under the message. What is typed here goes from this browser straight to the safe:
+  // it is never put in the conversation, never sent with a later message, and never shown again.
+  function vaultBox(t, d){
+    var wrap = el('div', 'vault');
+    wrap.appendChild(el('div', 'vault-title', (d.label || 'Login') + ' login'));
+    wrap.appendChild(el('div', 'vault-why', d.why || 'This goes straight to the safe, not into the chat.'));
+    var user = document.createElement('input');
+    user.type = 'text'; user.autocomplete = 'off';
+    user.placeholder = (d.label || 'Account') + ' email or username';
+    var pass = document.createElement('input');
+    pass.type = 'password'; pass.autocomplete = 'new-password'; pass.placeholder = 'Password';
+    var row = el('div', 'vault-row');
+    row.appendChild(user); row.appendChild(pass);
+    wrap.appendChild(row);
+    var save = el('button', 'vault-save', 'Save to the safe');
+    var msg = el('div', 'vault-msg', '');
+    wrap.appendChild(save); wrap.appendChild(msg);
+    t.root.appendChild(wrap);
+    scrollDown();
+    if (user.focus) user.focus();
+    save.addEventListener('click', function(){
+      var u = String(user.value || '').trim();
+      var pw = String(pass.value || '');
+      if (!pw){ msg.textContent = 'Type the password first.'; if (pass.focus) pass.focus(); return; }
+      msg.textContent = ''; save.disabled = true;
+      api('/safe', { method: 'POST', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ name: d.site, label: d.label || d.site, value: JSON.stringify({ username: u, password: pw }) }) })
+        .then(function(r){ return r.json(); })
+        .then(function(saved){
+          var name = (saved && saved.secret && saved.secret.name) || d.site;
+          if (!d.scope) return null;
+          return api('/safe-approve', { method: 'POST', headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ name: name, scope: d.scope }) });
+        })
+        .then(function(){
+          user.value = ''; pass.value = '';
+          if (row.parentNode) row.parentNode.removeChild(row);
+          if (save.parentNode) save.parentNode.removeChild(save);
+          msg.textContent = 'Saved in the safe. I will use it and you will not see it again.';
+          scrollDown();
+        })
+        .catch(function(e){ save.disabled = false; msg.textContent = String((e && e.message) || e); });
+    });
+  }
+
   function handle(t, ev, data){
     if (ev === 'status'){ tag.textContent = 'working'; }
     else if (ev === 'plan' || ev === 'code' || ev === 'step' || ev === 'retry' || ev === 'timing'){ return; }
@@ -815,6 +871,7 @@
       showRunBlocks(t, t.ran);
       scrollDown();
     }
+    else if (ev === 'vault'){ vaultBox(t, data); }
     else if (ev === 'failed'){ t.answer.textContent = data.reason || 'That did not finish. Try again.'; scrollDown(); }
     else if (ev === 'files'){
       var box = el('div', 'files');
