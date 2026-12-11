@@ -66,6 +66,13 @@
     font-size:12.5px;border-radius:999px;padding:6px 12px;cursor:pointer}
   .panel-in button:hover{background:var(--pill-2)}
   .panel-in .note{font-size:12px;color:var(--ink-3);margin-top:10px}
+  .panel-in select{padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:var(--bg);
+    color:var(--ink);font:inherit;font-size:13px;outline:none;max-width:11rem}
+  .panel-in .row .sz.ok{color:var(--ok)}
+  .panel-in .row .sz.bad{color:var(--fail)}
+  .panel-in .row .nm.acct{font-family:var(--sans);font-weight:560;font-size:13.5px}
+  .panel-in .safe-add{flex-wrap:wrap}
+  .panel-in .safe-add input[type=password],.panel-in .safe-add input[type=text]{min-width:8rem}
 
   /* ---- the rail ---- */
   .rail{width:72px;flex:0 0 72px;background:var(--rail);display:flex;flex-direction:column;
@@ -284,6 +291,7 @@
     <button type="button" id="mNew">New chat</button>
     <button type="button" id="mChats">Conversations</button>
     <button type="button" id="mFiles">Files</button>
+    <button type="button" id="mSafe">The safe</button>
     <a href="download.html" id="mDownload">Download the app</a>
     <button type="button" id="mAccount">Account</button>
     <div class="menu-foot"><span class="tag" id="tag">ready</span></div>
@@ -1126,6 +1134,127 @@
 
     }
   }
+
+  // ---- The safe: keys kept here, used only for what was allowed, never shown back ----
+  var SAFE_WORDS = {
+    'gmail:send': 'send mail from Gmail',
+    'gmail:read': 'read mail in Gmail',
+    'github:read': 'read your repositories',
+    'github:write': 'write to your repositories',
+    'api:call': 'call a service you chose'
+  };
+  function safeWords(scope){
+    var s = String(scope || '');
+    if (SAFE_WORDS[s]) return SAFE_WORDS[s];
+    var bits = s.split(':');
+    if (bits.length > 1) return bits[1].replace(/[_-]/g, ' ') + ' on ' + bits[0];
+    return s;
+  }
+  // The name a key is stored under is never shown: it comes from the account name when that is
+  // plain text, and from a short stable number when it is not, so the same account saves over itself.
+  function safeSlug(label){
+    var s = String(label || '');
+    var a = s.toLowerCase().replace(/[^a-z0-9._-]/g, '');
+    if (a) return a.slice(0, 40);
+    var h = 0;
+    for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 100000;
+    return 'key-' + h;
+  }
+  function showSafe(){
+    var b = openPanel('The safe');
+    b.appendChild(el('p', 'muted', 'Keys you give Nufena are kept here. It uses one only for what you allowed, and every use is listed below. A saved key is never shown back to you, and never reaches the model or the code it runs.'));
+    var add = el('div', 'row safe-add');
+    var nmIn = document.createElement('input');
+    nmIn.type = 'text'; nmIn.placeholder = 'Account, like Gmail'; nmIn.autocomplete = 'off'; nmIn.spellcheck = false;
+    var valIn = document.createElement('input');
+    valIn.type = 'password'; valIn.placeholder = 'The key or password'; valIn.autocomplete = 'new-password';
+    var sel = document.createElement('select');
+    [['', 'nothing yet'], ['gmail:send', 'send mail from Gmail'], ['gmail:read', 'read mail in Gmail'],
+     ['github:read', 'read your repositories'], ['github:write', 'write to your repositories'],
+     ['api:call', 'call a service you chose']].forEach(function(o){
+      var op = document.createElement('option');
+      op.value = o[0]; op.textContent = o[1];
+      sel.appendChild(op);
+    });
+    var saveBtn = el('button', null, 'Save it');
+    add.appendChild(nmIn); add.appendChild(valIn); add.appendChild(sel); add.appendChild(saveBtn);
+    b.appendChild(add);
+    var state = el('div', 'note', '');
+    b.appendChild(state);
+    var list = el('div', null, '');
+    b.appendChild(list);
+    var logBox = el('div', null, '');
+    b.appendChild(logBox);
+
+    function paint(j){
+      list.innerHTML = '';
+      var secrets = (j && j.secrets) || [];
+      if (!secrets.length) list.appendChild(el('div', 'note', 'Nothing saved yet.'));
+      secrets.forEach(function(s){
+        var row = el('div', 'row');
+        row.appendChild(el('span', 'nm acct', s.label || 'a saved key'));
+        var scopes = (s.scopes || []);
+        var can = scopes.length ? scopes.map(safeWords).join(', ') : 'allowed nothing yet';
+        if (s.lastUsed) can = can + ' \u00b7 ' + (s.uses || 0) + ' use' + ((s.uses || 0) === 1 ? '' : 's');
+        row.appendChild(el('span', 'sz', can));
+        var del = el('button', null, 'Remove');
+        del.addEventListener('click', function(){
+          if (!window.confirm('Remove ' + (s.label || 'this key') + ' from the safe?')) return;
+          del.disabled = true;
+          api('/safe?name=' + encodeURIComponent(s.name), { method: 'DELETE' })
+            .then(function(){ load(); })
+            .catch(function(){ del.disabled = false; state.textContent = 'That did not remove.'; });
+        });
+        row.appendChild(del);
+        list.appendChild(row);
+      });
+      logBox.innerHTML = '';
+      logBox.appendChild(el('div', 'note', 'Every use'));
+      var rows = (j && j.log) || [];
+      if (!rows.length) logBox.appendChild(el('div', 'note', 'Nothing has used a saved key yet.'));
+      rows.forEach(function(r){
+        var line = el('div', 'row');
+        line.appendChild(el('span', 'nm', safeWords(String(r.what || '').split(' ')[0])));
+        var t = '';
+        try { t = new Date(r.at).toLocaleString(); } catch (e) {}
+        line.appendChild(el('span', 'sz', t));
+        line.appendChild(el('span', 'sz ' + (r.ok ? 'ok' : 'bad'), r.ok ? 'went through' : 'failed'));
+        logBox.appendChild(line);
+      });
+    }
+    function load(){
+      api('/safe').then(function(r){ return r.json(); }).then(paint).catch(function(){ state.textContent = 'That did not load.'; });
+    }
+    saveBtn.addEventListener('click', function(){
+      var label = String(nmIn.value || '').trim();
+      var value = String(valIn.value || '');
+      var scope = String(sel.value || '');
+      if (!label){ state.textContent = 'Give the account a name, like Gmail.'; nmIn.focus(); return; }
+      if (!value){ state.textContent = 'Paste the key or password first.'; valIn.focus(); return; }
+      state.textContent = '';
+      saveBtn.disabled = true;
+      api('/safe', { method: 'POST', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ name: safeSlug(label), label: label, value: value }) })
+        .then(function(r){ return r.json(); })
+        .then(function(j){
+          var saved = (j && j.secret) || {};
+          if (scope && saved.name){
+            return api('/safe-approve', { method: 'POST', headers: { 'content-type': 'application/json' },
+              body: JSON.stringify({ name: saved.name, scope: scope }) });
+          }
+          return null;
+        })
+        .then(function(){
+          saveBtn.disabled = false;
+          valIn.value = ''; nmIn.value = ''; sel.value = '';
+          state.textContent = 'Saved.';
+          load();
+        })
+        .catch(function(){ saveBtn.disabled = false; state.textContent = 'That did not save.'; });
+    });
+    load();
+  }
+  document.getElementById('mSafe').addEventListener('click', function(){ showSafe(); });
 
   function showSettings(){
     var b = openPanel('Settings');
