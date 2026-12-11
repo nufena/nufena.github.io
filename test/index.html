@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nufena · a free assistant that writes and runs code</title>
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="build" content="b12101706">
+<meta name="description" content="Nufena is a free assistant that works out numbers, dates, pictures and files: it writes the code, runs it on Linux and shows you the result.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Nufena">
+<meta property="og:title" content="Nufena: a free assistant that writes and runs code">
+<meta property="og:description" content="Numbers, dates, pictures and files. It writes the code, runs it, and shows you the result. Free, no card.">
+<meta property="og:url" content="https://nufena.github.io/test/">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:image" content="https://nufena.github.io/share.png">
+<meta name="twitter:image" content="https://nufena.github.io/share.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20512%20512%22%20width%3D%22512%22%20height%3D%22512%22%3E%3Crect%20width%3D%22512%22%20height%3D%22512%22%20rx%3D%22112%22%20fill%3D%22%23EE9B00%22%2F%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%231a1200%22%20stroke-width%3D%2240%22%3E%0A%3Cellipse%20cx%3D%22256%22%20cy%3D%22256%22%20rx%3D%22176%22%20ry%3D%2276%22%20transform%3D%22rotate(-38%20256%20256)%22%2F%3E%0A%3Cellipse%20cx%3D%22256%22%20cy%3D%22256%22%20rx%3D%22176%22%20ry%3D%2276%22%20transform%3D%22rotate(38%20256%20256)%22%2F%3E%3C%2Fg%3E%3Ccircle%20cx%3D%22256%22%20cy%3D%22256%22%20r%3D%2248%22%20fill%3D%22%231a1200%22%2F%3E%3C%2Fsvg%3E">
+<link rel="icon" type="image/png" sizes="32x32" href="../favicon-32.png">
+<link rel="apple-touch-icon" sizes="180x180" href="../apple-touch-icon.png">
+<meta name="theme-color" content="#EE9B00">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="author" content="Nufena">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebApplication","name":"Nufena","alternateName":"Nufena AI","url":"https://nufena.github.io/","applicationCategory":"DeveloperApplication","operatingSystem":"Any","browserRequirements":"Requires a modern browser","description":"Nufena is a free AI that plans a task, writes the code, runs it in Linux and shows every step.","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"image":"https://nufena.github.io/share.png","sameAs":[]}
+</script>
+<style>
+  :root{
+    --bg:#ffffff; --rail:#f0f4f9; --ink:#1f1f1f; --ink-2:#444746; --ink-3:#6b7280;
+    --line:#e3e3e3; --pill:#f0f4f9; --pill-2:#e9eef6; --accent:#A15C00; --accent-soft:#FDF1DC;
+    --ok:#1f8a55; --warn:#a97400; --fail:#b3261e; --fail-soft:#fce8e6;
+    --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    --sans:"Google Sans Text",system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Arabic","Noto Naskh Arabic",Tahoma,Arial,sans-serif;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#131314; --rail:#1e1f20; --ink:#e3e3e3; --ink-2:#c4c7c5; --ink-3:#9aa0a6;
+      --line:#2d2f31; --pill:#1e1f20; --pill-2:#282a2c; --accent:#F5B84B; --accent-soft:#2A2318;
+      --ok:#6dd58c; --warn:#fdd663; --fail:#f28b82; --fail-soft:#3a1f1d; }
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:15px;
+    -webkit-font-smoothing:antialiased;display:flex;overflow:hidden}
+
+  .gate-or{color:var(--ink-3);font-size:12px;text-align:center;margin:12px 0 8px}
+  #gsi{display:flex;justify-content:center;align-items:center;gap:10px;margin:6px auto 0;
+    border:1px solid #dadce0;border-radius:999px;padding:10px 18px;max-width:280px;
+    font-size:14.5px;color:#1f1f1f;text-decoration:none;background:#fff}
+  #gsi:hover{background:#f8f9fa}
+  /* the sign-in button on the empty screen is the same control as the one in the sheet */
+  #openGate{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:9px 18px;border:1px solid #dadce0;border-radius:999px;background:#fff;color:#1f1f1f;font:inherit;font-size:13.5px;font-weight:560;cursor:pointer;text-decoration:none}
+  #openGate:hover{background:#f8f9fa}
+  #gsi svg{width:18px;height:18px;flex:0 0 18px}
+
+  /* ---- panels ---- */
+  .panel{position:fixed;inset:0;background:rgba(0,0,0,.38);display:grid;place-items:center;z-index:40}
+  .panel[hidden]{display:none}
+  .panel-in{background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:16px;
+    padding:16px 18px;width:min(540px,92vw);max-height:80vh;overflow:auto;box-shadow:0 18px 60px rgba(0,0,0,.28)}
+  .panel-head{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+  .panel-head h3{margin:0;font-size:15px;font-weight:600}
+  .panel-in p.muted{color:var(--ink-3);font-size:12.5px;margin:6px 0 12px;line-height:1.5}
+  .panel-in .row{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+  .panel-in .row .nm{flex:1;font-family:var(--mono);font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .panel-in .row .sz{color:var(--ink-3);font-size:11.5px}
+  .panel-in input[type=password],.panel-in input[type=text]{flex:1;padding:9px 11px;border:1px solid var(--line);
+    border-radius:9px;background:var(--bg);color:var(--ink);font:inherit;font-size:13px}
+  .panel-in button{background:var(--pill);border:1px solid var(--line);color:var(--ink);font:inherit;
+    font-size:12.5px;border-radius:999px;padding:6px 12px;cursor:pointer}
+  .panel-in button:hover{background:var(--pill-2)}
+  .panel-in .note{font-size:12px;color:var(--ink-3);margin-top:10px}
+  .panel-in select{padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:var(--bg);
+    color:var(--ink);font:inherit;font-size:13px;outline:none;max-width:11rem}
+  .panel-in .row .sz.ok{color:var(--ok)}
+  .panel-in .row .sz.bad{color:var(--fail)}
+  .panel-in .row .nm.acct{font-family:var(--sans);font-weight:560;font-size:13.5px}
+  .panel-in .safe-add{flex-wrap:wrap}
+  .panel-in .safe-add input[type=password],.panel-in .safe-add input[type=text]{min-width:8rem}
+
+  /* ---- the rail ---- */
+  .rail{width:72px;flex:0 0 72px;background:var(--rail);display:flex;flex-direction:column;
+    align-items:center;gap:6px;padding:12px 0;transition:width .18s ease}
+  .rail.open{width:260px;align-items:stretch;padding:12px 10px}
+  .rail a{text-decoration:none}
+  .rail button,.rail a{background:transparent;border:0;color:var(--ink-2);font:inherit;cursor:pointer;
+    display:flex;align-items:center;gap:12px;border-radius:999px;padding:9px 10px;font-size:13.5px}
+  .rail.open button,.rail.open a{padding:9px 14px}
+  .rail button:hover{background:var(--pill-2)}
+  .rail .label{display:none}
+  .rail.open .label{display:inline}
+  .rail .grow{flex:1}
+  .brand svg{width:30px;height:30px;vertical-align:-9px;margin-right:8px}
+  .rail .who{width:30px;height:30px;border-radius:50%;background:var(--accent-soft);color:var(--accent);
+    display:grid;place-items:center;font-weight:600;font-size:13px}
+  .icon{width:20px;height:20px;flex:0 0 20px;stroke:currentColor;fill:none;stroke-width:1.7;
+    stroke-linecap:round;stroke-linejoin:round}
+
+  /* ---- the page ---- */
+  .page{flex:1;display:flex;flex-direction:column;min-width:0;position:relative}
+  .top{display:flex;align-items:center;gap:8px;padding:12px 16px}
+  .top .brand{font-size:14px;color:var(--ink-2);letter-spacing:.01em}
+  .top .spacer{flex:1}
+  .tag{font-size:11.5px;color:var(--ink-3);border:1px solid var(--line);border-radius:999px;padding:3px 10px}
+  .scroll{flex:1;min-height:0;overflow-y:auto;scroll-behavior:smooth}
+  .col{max-width:50rem;margin:0 auto;padding:0 20px 8px}
+
+  /* ---- hero ---- */
+  .hero{padding:22vh 28px 0;max-width:50rem;margin:0 auto;text-align:center;transition:opacity .2s}
+  .hero.gone{display:none}
+  .hero h1{font-size:28px;line-height:36px;font-weight:400;margin:0 0 28px;letter-spacing:0;
+    color:var(--ink)}
+  .hero p{margin:0;color:var(--ink-3);font-size:15px}
+  .lede{margin:6px 0 14px;color:#5f6368;font-size:15px;line-height:1.5}
+  .chips{display:flex;flex-wrap:wrap;gap:10px;margin-top:0;justify-content:center}
+  .chip{background:transparent;border:1px solid #dadce0;border-radius:18px;padding:8px 14px;
+    font-size:14px;line-height:20px;
+    font:inherit;font-size:13px;color:var(--ink-2);cursor:pointer;text-align:left;max-width:100%}
+  .chip:hover{background:var(--pill-2)}
+  .why{width:20px;height:20px;border-radius:50%;border:1px solid #dadce0;background:transparent;color:#5f6368;font-size:12px;line-height:1;cursor:pointer;padding:0}
+  .meta[hidden],.build[hidden]{display:none!important}
+
+  /* ---- the composer ---- */
+  .composer-wrap{padding:6px 20px 14px;max-width:50rem;margin:0 auto;width:100%}
+  .composer{display:flex;align-items:flex-end;gap:8px;background:var(--bg);border:1px solid #dadce0;border-radius:22px;min-height:44px;
+    border-radius:26px;padding:7px 8px 7px 14px}
+  .composer:focus-within{background:var(--bg);border-color:var(--line);box-shadow:0 1px 6px rgba(0,0,0,.08)}
+  textarea{flex:1;border:0;background:transparent;color:var(--ink);font:inherit;font-size:15px;resize:none;
+    outline:none;max-height:200px;padding:8px 0;line-height:1.5}
+  .round{width:36px;height:36px;border-radius:50%;border:0;background:var(--accent);color:#fff;
+    display:grid;place-items:center;cursor:pointer;flex:0 0 36px}
+  .round.ghost{background:transparent;color:var(--ink-2)}
+  .round:disabled{opacity:.4;cursor:default}
+  .under{text-align:center;margin-top:8px;padding:0 6px;font-size:11px;line-height:16px;color:#747775}
+  .under .build{display:block;font-family:var(--mono);font-size:10px;opacity:.75;margin-top:2px}
+  .aboutlink[hidden]{display:none!important}
+  .aboutlink{font-size:11px;color:#5f6368;text-decoration:none;border-bottom:1px solid #dadce0;margin:0 6px}
+  .gate-invite{display:flex;gap:10px;align-items:center;justify-content:center;margin-top:16px;flex-direction:row}
+  .gate-invite[hidden]{display:none!important}
+  .gate-invite .note{font-size:12px;color:#5f6368}
+  .under .model{border:1px solid var(--line);border-radius:999px;padding:2px 9px;color:var(--ink-2)}
+  .under .spacer{flex:1}
+
+  /* ---- a turn ---- */
+  /* ---- a turn: his message in a grey bubble, the answer as plain text ---- */
+  /* Metrics from a familiar chat screen at 390 px: bubble bg #f0f4f9 radius 20 padding 14/18 text
+     15/23, 24 px between turns, answer 16/26. Nothing enumerates steps. */
+  .turn{margin:0 0 24px}
+  .ask{display:flex;justify-content:flex-end;margin-bottom:0}
+  .ask .bubble{background:var(--pill);border-radius:20px;padding:14px 18px;max-width:88%;
+    font-size:15px;line-height:23px;white-space:pre-wrap;word-break:break-word}
+  .goal{font-size:12.5px;color:var(--ink-3);margin:0 0 10px}
+  .goal b{color:var(--ink-2);font-weight:600}
+  ol.steps{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:16px;overflow:hidden}
+  ol.steps li{border-top:1px solid var(--line);padding:11px 14px}
+  ol.steps li:first-child{border-top:0}
+  .row{display:flex;align-items:baseline;gap:9px}
+  .dot{width:7px;height:7px;border-radius:50%;background:var(--line);flex:0 0 auto;transform:translateY(-2px)}
+  li.running .dot{background:var(--accent);animation:pulse 1.1s infinite}
+  li.done .dot{background:var(--ok)}
+  li.failed .dot{background:var(--fail)}
+  li.thin .dot{background:var(--warn)}
+  li.thin .state{color:var(--warn)}
+  @keyframes pulse{0%,100%{opacity:.35}50%{opacity:1}}
+  .title{font-weight:500;font-size:14px}
+  .kind{font-size:10.5px;color:var(--ink-3);border:1px solid var(--line);border-radius:6px;padding:1px 6px;
+    font-family:var(--mono)}
+  .state{margin-left:auto;font-size:11px;color:var(--ink-3);font-family:var(--mono)}
+  li.failed .state{color:var(--fail)}
+  .detail{color:var(--ink-3);font-size:12.5px;margin:3px 0 0 16px}
+  .out{margin:9px 0 0 16px}
+  .out pre{margin:0;background:var(--pill);border-radius:10px;padding:9px 11px;font-family:var(--mono);
+    font-size:12px;overflow-x:auto;white-space:pre-wrap;word-break:break-word;max-height:300px;overflow-y:auto}
+  .out summary{cursor:pointer;font-size:11.5px;color:var(--ink-3);margin-bottom:5px;user-select:none}
+  .thin-note{margin:9px 0 0 16px;border-left:3px solid var(--warn);background:var(--pill);
+    border-radius:0 10px 10px 0;padding:8px 11px;font-size:12.5px}
+  .err{margin:9px 0 0 16px;background:var(--fail-soft);border-radius:10px;color:var(--fail);
+    padding:9px 11px;font-size:13px;white-space:pre-wrap}
+  .answer{margin-top:24px;font-size:16px;line-height:26px;color:var(--ink);
+    white-space:pre-wrap;word-break:break-word}
+  .answer h2{font-size:20px;line-height:28px;font-weight:500;margin:20px 0 10px}
+  .run-blocks{margin-top:16px}
+  .run-blocks[hidden]{display:none}
+  .code-fold{margin-top:6px}
+  .code-fold summary{cursor:pointer;font-size:12px;color:var(--ink-3);list-style:none;user-select:none}
+  .code-fold summary::-webkit-details-marker{display:none}
+  .code-fold summary:hover{color:var(--accent)}
+  .code-fold[open] summary{margin-bottom:4px}
+  .block-label{font-size:12px;color:#6b7280;margin:0 0 6px}
+  .block-code,.block-out,.answer .fence{background:#f8f9fa;border:1px solid #e3e3e3;border-radius:12px;
+    padding:12px 14px;font:12.5px/19px var(--mono);white-space:pre-wrap;word-break:break-word;
+    margin:0 0 12px;direction:ltr;text-align:left;color:#1f1f1f;max-height:360px;overflow:auto}
+  @media (prefers-color-scheme: dark){
+    .block-code,.block-out,.answer .fence{background:#1e1f20;border-color:#2d2f31;color:#e3e3e3}
+  }
+  .answer code{background:var(--pill);border-radius:6px;padding:1px 5px;font-family:var(--mono);font-size:13.5px}
+  .meta{margin-top:12px;font-size:11px;color:var(--ink-3);font-family:var(--mono)}
+  .shot{display:block;max-width:min(100%,520px);border-radius:12px;border:1px solid var(--line);margin:0 0 8px}
+  .files{margin-top:12px;font-size:13.5px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  .files a{color:var(--accent);text-decoration:none;border:1px solid var(--line);border-radius:999px;
+    padding:5px 12px}
+  .files a:hover{border-color:var(--accent)}
+  .files .size{color:var(--ink-3);font-size:11.5px}
+  .notice{margin-top:14px;border:1px solid var(--line);border-radius:12px;padding:10px 13px;font-size:13px;
+    color:var(--ink-2)}
+
+  /* ---- the code gate ---- */
+  .gate{position:fixed;inset:0;background:rgba(0,0,0,.35);display:grid;place-items:center;padding:20px;z-index:30}
+  .gate[hidden]{display:none}
+  .gate-in{background:var(--bg);border:1px solid var(--line);border-radius:24px;padding:22px;max-width:400px;
+    width:100%;box-shadow:0 12px 40px rgba(0,0,0,.25)}
+  .gate-in h3{margin:0 0 6px;font-size:17px;font-weight:500}
+  .gate-in p{margin:0 0 14px;font-size:13px;color:var(--ink-3);line-height:1.5}
+  .gate-row{display:flex;gap:8px}
+  .gate-row[hidden]{display:none}
+  .gate-row input{flex:1;border:1px solid var(--line);border-radius:12px;background:var(--pill);color:var(--ink);
+    font:inherit;font-size:14px;padding:10px 13px;outline:none}
+  .gate-row input:focus{border-color:var(--accent)}
+  .gate-row button{border:0;border-radius:12px;background:var(--accent);color:#fff;font:inherit;font-size:13.5px;
+    padding:10px 16px;cursor:pointer}
+  .gate-row button:disabled{opacity:.5}
+  .gate-err{margin-top:10px;font-size:12.5px;color:var(--fail)}
+
+  /* ---- the phone bar ---- */
+  .tabbar{display:none}
+  /* header, measured at 390 px: 56 tall, title 18/24 weight 500 */
+  .top{height:56px;flex:0 0 56px;display:flex;align-items:center;gap:8px;padding:0 8px}
+  .top .brand{font-size:18px;line-height:24px;font-weight:500;letter-spacing:.1px}
+  .top .brand .model{font-size:13px;color:#444746;font-weight:400;margin-inline-start:5px}
+  .icon-btn{width:40px;height:40px;display:grid;place-items:center;border:0;background:transparent;
+    border-radius:50%;color:#444746;cursor:pointer}
+  .icon-btn:hover{background:var(--pill)}
+  .menu{position:absolute;inset-inline-start:8px;top:52px;z-index:60;background:var(--bg);
+    border:1px solid var(--line);border-radius:16px;padding:6px;min-width:200px;
+    box-shadow:0 6px 24px rgba(0,0,0,.12);display:flex;flex-direction:column}
+  .menu[hidden]{display:none}
+  .menu a{text-decoration:none}
+  .menu button,.menu a{border:0;background:transparent;font:inherit;font-size:14.5px;text-align:start;
+    padding:11px 14px;border-radius:10px;cursor:pointer;color:var(--ink)}
+  .menu button:hover,.menu a:hover{background:var(--pill)}
+  .menu-foot .tag{border:0;padding:0;background:transparent;font-size:11px;color:var(--ink-3)}
+  .menu-foot{display:flex;gap:10px;align-items:center;padding:8px 14px 4px;border-top:1px solid var(--line);
+    margin-top:4px;font-size:11px;color:var(--ink-3)}
+  @media (max-width:720px){
+    .rail{display:none}
+    .tabbar{display:flex;flex:0 0 auto;background:var(--rail);
+      border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+    .tabbar button{flex:1;background:transparent;border:0;color:var(--ink-2);font:inherit;font-size:11px;
+      display:flex;flex-direction:column;align-items:center;gap:3px;padding:5px 2px;border-radius:10px;cursor:pointer}
+    .tabbar button:active{background:var(--pill-2)}
+    .tabbar .icon{width:22px;height:22px}
+    .tabbar .who{width:22px;height:22px;border-radius:50%;background:var(--accent-soft);color:var(--accent);
+      display:grid;place-items:center;font-weight:600;font-size:11px}
+    .hero{padding-top:18vh}
+    .hero h1{font-size:28px;line-height:36px}
+  }
+</style>
+</head>
+<body>
+
+<aside class="rail" id="rail">
+  <button id="newChat" title="New chat">
+    <svg class="icon" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+    <span class="label">New chat</span>
+  </button>
+  <button id="chatsBtn" title="Conversations">
+    <svg class="icon" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>
+    <span class="label">Chats</span>
+  </button>
+  <button id="filesBtn" title="Files">
+    <svg class="icon" viewBox="0 0 24 24"><path d="M4 7h6l2 2h8v10H4z"/></svg>
+    <span class="label">Files</span>
+  </button>
+  <a id="downloadLink" href="#" title="Download the app">
+    <svg class="icon" viewBox="0 0 24 24"><path d="M12 4v11M7.5 11l4.5 4.5 4.5-4.5M5 20h14"/></svg>
+    <span class="label">Download</span>
+  </a>
+  <button id="settingsBtn" title="Settings">
+    <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></svg>
+    <span class="label">Settings</span>
+  </button>
+  <div class="grow"></div>
+  <button id="who" title="Account"><span class="who">?</span><span class="label">Account</span></button>
+</aside>
+
+
+
+<div class="page">
+  <div class="top">
+    <button class="icon-btn" id="menuBtn" type="button" title="Menu" aria-label="Menu">
+      <svg class="icon" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+    </button>
+    <span class="brand"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512"><rect width="512" height="512" rx="112" fill="#EE9B00"/><g fill="none" stroke="#1a1200" stroke-width="34">
+<ellipse cx="256" cy="256" rx="176" ry="72" transform="rotate(-38 256 256)"/>
+<ellipse cx="256" cy="256" rx="176" ry="72" transform="rotate(38 256 256)"/>
+</g>
+<circle cx="256" cy="256" r="52" fill="#1a1200"/>
+<circle cx="256" cy="256" r="22" fill="#EE9B00"/>
+
+</svg>Nufena</span>
+    <div class="spacer"></div>
+    <button class="icon-btn" id="topNew" type="button" title="New chat" aria-label="New chat">
+      <svg class="icon" viewBox="0 0 24 24"><path d="M4 20h4l10-10a2.8 2.8 0 0 0-4-4L4 16v4z"/></svg>
+    </button>
+  </div>
+
+  <div class="menu" id="menu" hidden>
+    <button type="button" id="mNew">New chat</button>
+    <button type="button" id="mChats">Conversations</button>
+    <button type="button" id="mFiles">Files</button>
+    <button type="button" id="mSafe">The safe</button>
+    <a href="#" id="mDownload">Download the app</a>
+    <button type="button" id="mAccount">Account</button>
+    <div class="menu-foot"><span class="tag" id="tag">ready</span></div>
+  </div>
+
+  <div class="scroll" id="scroll">
+    <div class="hero" id="hero" dir="ltr" lang="en">
+      <h1 id="greet">Hello</h1>
+      <p class="lede">Ask anything: work out the numbers, draw a picture, or put a file together. Free.</p>
+      <div class="chips">
+        <button class="chip" data-prompt="Write a Python script that prints the first 10 primes after 1000, then check the list with a second script.">Run a script</button>
+        <button class="chip" data-prompt="What weekday was 2031-03-14? Prove it with code, then tell me in one line.">Work out a date</button>
+        <button class="chip" data-prompt="Write the first 20 Fibonacci numbers to a file, then read the file back and print only the even ones.">Build me a file</button>
+      </div>
+      <div class="gate-invite" id="gateInvite" hidden>
+        <button type="button" class="gsi-link" id="openGate">Sign in with Google</button>
+        <span class="note">Sign in so your chats and files stay with you.</span>
+      </div>
+    </div>
+    <div class="col" id="thread"></div>
+  </div>
+
+  <div class="composer-wrap">
+    <div class="composer">
+      <textarea id="input" rows="1" placeholder="Type here" autofocus dir="auto"></textarea>
+      <button class="round" id="send" title="Send">
+        <svg class="icon" viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6"/></svg>
+      </button>
+    </div>
+    <div class="under">
+      <span id="footNote" dir="auto">Code runs on a shared public sandbox and is kept there afterwards. Your message is sent to external services to be answered. Nufena keeps no history of it.</span>
+      <button type="button" id="why" class="why" aria-label="what this costs">?</button>
+      <span class="build" id="build" hidden>b12101706</span>
+      <a class="aboutlink" id="aboutLink" href="#" hidden>About Nufena</a>
+    </div>
+  </div>
+<nav class="tabbar" id="tabbar">
+  <button id="tbNew" type="button" title="New chat">
+    <svg class="icon" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+    <span>New</span>
+  </button>
+  <button id="tbChats" type="button" title="Chats">
+    <svg class="icon" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>
+    <span>Chats</span>
+  </button>
+  <button id="tbFiles" type="button" title="Files">
+    <svg class="icon" viewBox="0 0 24 24"><path d="M4 7h6l2 2h8v10H4z"/></svg>
+    <span>Files</span>
+  </button>
+  <button id="tbAccount" type="button" title="Account">
+    <span class="who" id="tbWho">?</span>
+    <span id="tbWhoLabel">Account</span>
+  </button>
+</nav>
+</div>
+
+<div class="panel" id="panel" hidden>
+  <div class="panel-in">
+    <div class="panel-head"><h3 id="panelTitle">Files</h3><span class="spacer"></span><button id="panelClose">Close</button></div>
+    <div id="panelBody"></div>
+  </div>
+</div>
+
+<div class="gate" id="gate" hidden>
+  <div class="gate-in">
+    <h3>Sign in</h3>
+    <p id="signinUnavailable">New sign-ins are temporarily unavailable.</p>
+    <div id="emailSignIn" hidden>
+    <p>Type your email and we send you a six-digit code. The code signs you in and creates your account; your chats and files stay with it.</p>
+    <div class="gate-row">
+      <input id="emailIn" dir="auto" type="email" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" placeholder="you@gmail.com">
+      <button id="sendCode">Send code</button>
+    </div>
+    <div class="gate-row" id="codeRow" hidden style="margin-top:8px">
+      <input id="codeIn" dir="auto" type="text" autocomplete="one-time-code" inputmode="numeric" maxlength="6" placeholder="6-digit code">
+      <button id="signIn">Sign in</button>
+    </div>
+    <div class="gate-err" id="gateErr" hidden></div>
+    </div>
+    <div id="googleBlock" hidden>
+    <div class="gate-or">or</div>
+    <a id="gsi" class="gsi-link" href="#">Continue with Google</a>
+    <div class="gate-err" id="googleErr" hidden></div>
+    </div>
+  </div>
+</div>
+
+<!-- the filming set plays local fixtures; the product script is not here -->
+<script>
+/* The filming set.
+   Same shell, same composer, same timing as the product; the answers are local fixtures written
+   in advance so a take always shows the best result. Nothing here calls the backend, spends a
+   quota, or writes anything anywhere. */
+(function(){
+  var input = document.getElementById('input');
+  var sendBtn = document.getElementById('send');
+  var thread = document.getElementById('thread');
+  var hero = document.getElementById('hero');
+  var scrollBox = document.getElementById('scroll');
+  var tag = document.getElementById('tag');
+  var busy = false;
+  var at = 0;
+
+  var CODE_PRIMES = [
+    'def is_prime(n):',
+    '    if n < 2:',
+    '        return False',
+    '    for i in range(2, int(n ** 0.5) + 1):',
+    '        if n % i == 0:',
+    '            return False',
+    '    return True',
+    '',
+    'primes, n = [], 1000',
+    'while len(primes) < 10:',
+    '    n += 1',
+    '    if is_prime(n):',
+    '        primes.append(n)',
+    '',
+    'print("First 10 prime numbers:", primes)'
+  ].join('\n');
+
+  var FIXTURES = [
+    {
+      prompt: 'Write a python script that prints the first 10 prime numbers',
+      steps: [{ title: 'Write and run the script', kind: 'python', code: CODE_PRIMES,
+                output: 'First 10 prime numbers: [2, 3, 5, 7, 11, 13, 17, 19, 23, 29]' }],
+      answer: 'Here it is. The script walks the numbers upward from 1, keeps the ones that are only divisible by 1 and themselves, and stops once it has ten. What it printed is above: 2, 3, 5, 7, 11, 13, 17, 19, 23, 29.',
+      metrics: { calls: 2, runs: 1, seconds: 6 }
+    },
+    {
+      prompt: 'Draw a crocodile in front of the pyramids at night',
+      steps: [{ title: 'Draw the picture', kind: 'image', code: null,
+                output: 'picture.jpg written, 1024x1024' }],
+      answer: 'Here it is: a crocodile on the sand with the three pyramids lit behind it and a sky full of stars.',
+      image: 'img/croc.jpg',
+      metrics: { calls: 3, runs: 0, seconds: 7 }
+    },
+    {
+      prompt: 'What weekday was 2031-03-14? Prove it with code',
+      steps: [{ title: 'Check the date with code', kind: 'python',
+                code: 'import datetime\nprint(datetime.date(2031, 3, 14).strftime("%A"))',
+                output: 'Friday' }],
+      answer: '2031-03-14 is a Friday. The code above asks Python for the weekday of that exact date rather than counting in my head.',
+      metrics: { calls: 2, runs: 1, seconds: 4 }
+    },
+    {
+      prompt: 'Read sales.csv and tell me which month was the best',
+      steps: [{ title: 'Read the file and compare the months', kind: 'python',
+                code: 'import csv\nrows = list(csv.DictReader(open("sales.csv")))\nbest = max(rows, key=lambda r: float(r["revenue"]))\nprint(best["month"], best["revenue"])',
+                output: 'March 48210.50' }],
+      answer: 'March was the best month: 48,210.50. The script read the file and took the highest revenue row rather than eyeballing the table.',
+      file: { name: 'sales.csv', bytes: 412 },
+      metrics: { calls: 2, runs: 1, seconds: 5 }
+    }
+  ];
+
+  function el(t, c, x){ var n = document.createElement(t); if (c) n.className = c; if (x !== undefined) n.textContent = x; return n; }
+  function scrollDown(){ scrollBox.scrollTop = scrollBox.scrollHeight; }
+  function wait(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
+
+  function typeInto(text){
+    return new Promise(function(done){
+      var i = 0;
+      (function step(){
+        if (i > text.length){ done(); return; }
+        input.value = text.slice(0, i);
+        input.style.height = 'auto';
+        input.style.height = Math.min(input.scrollHeight, 200) + 'px';
+        i += 1;
+        setTimeout(step, 26 + Math.random() * 22);
+      })();
+    });
+  }
+
+  function newTurn(text){
+    if (hero) hero.classList.add('gone');
+    var turn = el('div', 'turn');
+    var ask = el('div', 'ask');
+    var bubble = el('div', 'bubble', text);
+    bubble.setAttribute('dir', 'auto');
+    ask.appendChild(bubble);
+    var answer = el('div', 'answer');
+    answer.setAttribute('dir', 'auto');
+    var steps = el('ol', 'steps');
+    var blocks = el('div', 'run-blocks');
+    var meta = el('div', 'meta');
+    meta.hidden = true;
+    turn.appendChild(ask); turn.appendChild(steps); turn.appendChild(answer);
+    turn.appendChild(blocks); turn.appendChild(meta);
+    thread.appendChild(turn);
+    scrollDown();
+    return { root: turn, steps: steps, answer: answer, blocks: blocks, meta: meta, items: [] };
+  }
+
+  function addStep(t, s){
+    var li = el('li', 'running');
+    var row = el('div', 'row');
+    row.appendChild(el('span', 'dot'));
+    row.appendChild(el('span', 'title', s.title));
+    row.appendChild(el('span', 'kind', s.kind));
+    row.appendChild(el('span', 'state', 'running'));
+    li.appendChild(row);
+    var out = el('div', 'out');
+    li.appendChild(out);
+    t.steps.appendChild(li);
+    t.items.push(li);
+    scrollDown();
+    return { li: li, out: out };
+  }
+
+  function finishStep(step, s){
+    step.li.className = 'done';
+    var st = step.li.querySelector('.state');
+    if (st) st.textContent = 'done';
+    if (s.code){
+      var det = el('details');
+      det.appendChild(el('summary', null, 'code (' + (s.kind || 'code') + ')'));
+      det.appendChild(el('pre', null, s.code));
+      step.out.appendChild(det);
+    }
+    if (s.output) step.out.appendChild(el('pre', 'printed', s.output));
+    scrollDown();
+  }
+
+  function streamAnswer(node, text){
+    return new Promise(function(done){
+      var words = text.split(' ');
+      var i = 0;
+      (function step(){
+        if (i >= words.length){ done(); return; }
+        node.textContent = (node.textContent ? node.textContent + ' ' : '') + words[i];
+        i += 1;
+        scrollDown();
+        setTimeout(step, 34 + Math.random() * 40);
+      })();
+    });
+  }
+
+  async function play(){
+    if (busy) return;
+    var f = FIXTURES[at % FIXTURES.length];
+    at += 1;
+    busy = true; sendBtn.disabled = true;
+    if (tag) tag.textContent = 'working';
+    input.value = ''; input.style.height = 'auto';
+    var t = newTurn(f.prompt);
+    await wait(320);
+    for (var k = 0; k < f.steps.length; k++){
+      var step = addStep(t, f.steps[k]);
+      await wait(700 + Math.random() * 500);
+      finishStep(step, f.steps[k]);
+      await wait(260);
+    }
+    await wait(220);
+    await streamAnswer(t.answer, f.answer);
+    if (f.image){
+      var box = el('div', 'files');
+      var img = el('img', 'shot');
+      img.setAttribute('src', f.image);
+      img.setAttribute('alt', 'picture.jpg');
+      box.appendChild(img);
+      t.blocks.appendChild(box);
+      t.blocks.hidden = false;
+    }
+    if (f.file){
+      var box2 = el('div', 'files');
+      var a = el('a', null, f.file.name);
+      a.setAttribute('href', '#');
+      box2.appendChild(a);
+      box2.appendChild(el('span', 'size', f.file.bytes + ' bytes, kept for a day'));
+      t.blocks.appendChild(box2);
+      t.blocks.hidden = false;
+    }
+    t.meta.textContent = f.metrics.calls + ' model calls \u00b7 ' + f.metrics.runs + ' sandbox runs \u00b7 ' + f.metrics.seconds + 's';
+    t.meta.hidden = !document.body.classList.contains('show-cost');
+    if (tag) tag.textContent = 'ready';
+    scrollDown();
+    busy = false; sendBtn.disabled = false;
+  }
+
+  // The composer behaves like the product's: type, then send.
+  function send(){ if (input.value.trim()) play(); }
+  sendBtn.addEventListener('click', send);
+  input.addEventListener('keydown', function(e){
+    if (e.key === 'Enter' && !e.shiftKey){ e.preventDefault(); send(); }
+  });
+  [].forEach.call(document.querySelectorAll('.chip'), function(chip, i){
+    chip.addEventListener('click', function(){
+      if (busy) return;
+      at = i % FIXTURES.length;
+      var f = FIXTURES[at];
+      at += 1;
+      busy = true; sendBtn.disabled = true;
+      typeInto(f.prompt).then(function(){
+        busy = false; sendBtn.disabled = false;
+        play();
+      });
+    });
+  });
+  // Typing the first prompt is what a take usually starts with: press T.
+  document.addEventListener('keydown', function(e){
+    if (busy) return;
+    if ((e.key === 't' || e.key === 'T') && document.activeElement !== input){
+      var f = FIXTURES[at % FIXTURES.length];
+      typeInto(f.prompt).then(function(){ play(); });
+    }
+  });
+
+  // The ? control still shows the counters and the build id, as on the product.
+  (function(){
+    var why = document.getElementById('why');
+    var build = document.getElementById('build');
+    var aboutLink = document.getElementById('aboutLink');
+    if (!why) return;
+    why.addEventListener('click', function(){
+      var on = document.body.classList.toggle('show-cost');
+      if (build) build.hidden = !on;
+      if (aboutLink) aboutLink.hidden = !on;
+      [].forEach.call(document.querySelectorAll('.meta'), function(m){ m.hidden = !on; });
+      why.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+  })();
+
+  // A link like /test/?q=2 starts on that fixture, for shooting one scene at a time.
+  var q = (location.search.match(/[?&]q=(\d+)/) || [])[1];
+  if (q) at = Math.max(0, parseInt(q, 10) - 1);
+  input.focus();
+})();
+</script>
+
+</body>
+</html>
