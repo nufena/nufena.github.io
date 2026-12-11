@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl">
+<html lang="en" dir="ltr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>عن نُفِنا</title>
+<title>About Nufena</title>
 <link rel="canonical" href="https://nufena.github.io/about.html">
-<meta name="description" content="نُفِنا: مساعد مجاني بيكتب كود ويشغّله ويوريك النتيجة. إيه اللي بيعمله، وإيه اللي مش بيعمله، والحدود اليومية.">
+<meta name="description" content="What Nufena does, what it cannot do, the daily limits, and who runs it.">
 <meta name="theme-color" content="#EE9B00">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <style>
@@ -16,23 +16,23 @@
     --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
   }
   *{box-sizing:border-box}
-  body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:16px;line-height:1.75}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:16px;line-height:1.7}
   .wrap{max-width:680px;margin:0 auto;padding:28px 20px 64px}
   header{display:flex;align-items:center;gap:10px;padding-bottom:14px;border-bottom:1px solid var(--line);margin-bottom:26px}
   header .nm{font-weight:600;font-size:15px}
   header .dot{width:18px;height:18px;border-radius:6px;background:#EE9B00}
   header .sp{flex:1}
   header a{color:var(--accent);text-decoration:none;font-size:14px}
-  h1{font-size:26px;line-height:1.35;margin:0 0 6px}
+  h1{font-size:26px;line-height:1.3;margin:0 0 6px}
   .sub{color:var(--ink-3);font-size:14px;margin:0 0 28px}
   h2{font-size:17px;margin:30px 0 8px}
   p,li{color:var(--ink-2)}
-  ul{margin:8px 0;padding-inline-start:22px}
+  ul{margin:8px 0;padding-left:22px}
   li{margin:5px 0}
   .box{background:var(--accent-soft);border:1px solid #F0DDB8;border-radius:12px;padding:14px 16px;margin:10px 0}
   table{width:100%;border-collapse:collapse;margin:10px 0;font-size:15px}
   td{padding:8px 0;border-bottom:1px solid var(--line);color:var(--ink-2)}
-  td:last-child{text-align:left;font-family:var(--mono);font-size:13.5px;color:var(--ink)}
+  td:last-child{text-align:right;font-family:var(--mono);font-size:13.5px;color:var(--ink)}
   footer{margin-top:36px;padding-top:16px;border-top:1px solid var(--line);color:var(--ink-3);font-size:13px}
   a{color:var(--accent)}
 </style>
@@ -40,45 +40,45 @@
 <body>
 <div class="wrap">
   <header>
-    <span class="dot"></span><span class="nm">نُفِنا</span><span class="sp"></span>
-    <a href="./">ارجع للمحادثة</a>
+    <span class="dot"></span><span class="nm">Nufena</span><span class="sp"></span>
+    <a href="./">Back to the chat</a>
   </header>
 
-  <h1>عن نُفِنا</h1>
-  <p class="sub">مساعد مجاني بالعربي: بتكتب طلبك، وهو بيخطط، بيكتب كود، بيشغّله على لينكس، وبيوريك النتيجة.</p>
+  <h1>About Nufena</h1>
+  <p class="sub">A free assistant: you describe the job, it plans, writes the code, runs it on Linux and shows you the result.</p>
 
-  <h2>بيعمل إيه</h2>
+  <h2>What it does</h2>
   <ul>
-    <li>يحسب: حسابات، تواريخ، أرقام، إحصاء، وتحقّق من النتيجة بكود.</li>
-    <li>يشغّل كود: بايثون وباش على لينكس، وبيوريك المخرجات والأخطاء زي ما هي.</li>
-    <li>يرسم صور من وصف بالعربي.</li>
-    <li>يجهّز ملفات (نصوص، سي إس في، صور) وتفضل معاك بعد كده.</li>
-    <li>يجيب معلومات من النت: أسعار، طقس، أخبار، توثيق مكتبات.</li>
+    <li>Numbers: arithmetic, dates, statistics, and a check of the result with code.</li>
+    <li>Code: Python and bash on Linux, with the output and the errors shown as they are.</li>
+    <li>Pictures: draws from a description.</li>
+    <li>Files: text, CSV and images it puts together, kept for you afterwards.</li>
+    <li>Facts from the web: prices, weather, news, library documentation.</li>
   </ul>
 
-  <h2>مش بيعمله</h2>
+  <h2>What it cannot do</h2>
   <ul>
-    <li>مابيفضلش شغال بين الرسايل: كل تشغيل بيبدأ بجهاز جديد، والملفات اللي كتبها بتفضل، لكن مفيش حاجة بتكمل شغلها لوحدها.</li>
-    <li>مابيضمنش إن الكود صح من أول مرة. لما يفشل بيقولك إنه فشل، ومابيدّعيش نجاح.</li>
-    <li>مابيوصلش لملفات على جهازك، ومابيدخلش على حساباتك، ومابيقراش بريدك.</li>
-    <li>مابيحفظش سجل بمحادثاتك عندنا؛ اللي بتكتبه بيتبعت للخدمات اللي بتجاوب عشان ترد عليك.</li>
-    <li>مش بديل عن محامي أو دكتور أو مستشار مالي: مابيديش قرارات قانونية أو طبية أو مالية ملزمة.</li>
+    <li>Nothing keeps running between messages: every run starts a fresh machine. Files it wrote stay, but no process carries on by itself.</li>
+    <li>It cannot promise the code is right first time. When a run fails it says it failed; it does not claim success.</li>
+    <li>It cannot reach files on your computer, sign in to your accounts, or read your email.</li>
+    <li>It keeps no history of your chats. What you type is sent to the services that answer it.</li>
+    <li>It is not a lawyer, a doctor or a financial adviser: it does not give binding legal, medical or financial decisions.</li>
   </ul>
 
-  <h2>الحدود اليومية</h2>
+  <h2>Daily limits</h2>
   <table>
-    <tr><td>صور في اليوم لكل شخص</td><td>3</td></tr>
-    <tr><td>صور في اليوم للموقع كله</td><td>150</td></tr>
-    <tr><td>تشغيل في الساعة</td><td>60</td></tr>
-    <tr><td>تشغيل في اليوم</td><td>400</td></tr>
+    <tr><td>Pictures a day, per person</td><td>3</td></tr>
+    <tr><td>Pictures a day, whole site</td><td>150</td></tr>
+    <tr><td>Runs an hour</td><td>60</td></tr>
+    <tr><td>Runs a day</td><td>400</td></tr>
   </table>
-  <div class="box">الحساب مجاني ومحتاجش كارت. الحدود دي عشان الخدمة تفضل شغالة للكل.</div>
+  <div class="box">The account is free and needs no card. These numbers exist so the service keeps working for everyone.</div>
 
-  <h2>مين عمله</h2>
-  <p>مشروع فردي مستقل، مفتوح على جيتهاب: <a href="https://github.com/nufena" target="_blank" rel="noopener">github.com/nufena</a>. مفيش شركة وراه ولا إعلانات ولا بيع بيانات.</p>
+  <h2>Who runs it</h2>
+  <p>An independent one-person project, open on GitHub: <a href="https://github.com/nufena" target="_blank" rel="noopener">github.com/nufena</a>. No company behind it, no ads, no selling data.</p>
 
   <footer>
-    نُفِنا · <a href="./">المحادثة</a> · <a href="download.html">تطبيق الموبايل</a>
+    Nufena · <a href="./">The chat</a> · <a href="download.html">The phone app</a>
   </footer>
 </div>
 </body>
