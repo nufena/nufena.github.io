@@ -157,7 +157,8 @@
   /* ---- a turn ---- */
   /* ---- a turn: his message in a grey bubble, the answer as plain text ---- */
   /* Metrics from a familiar chat screen at 390 px: bubble bg #f0f4f9 radius 20 padding 14/18 text
-     15/23, 24 px between turns, answer 16/26. Nothing enumerates steps. */
+     15/23, 24 px between turns, answer 16/26. Steps show only while the run is live and fold at the
+     first answer, so a finished turn has no step list in it. */
   .turn{margin:0 0 24px}
   .ask{display:flex;justify-content:flex-end;margin-bottom:0}
   .ask .bubble{unicode-bidi:plaintext;background:var(--pill);border-radius:20px;padding:14px 18px;max-width:88%;
@@ -198,6 +199,14 @@
   .answer h2{font-size:20px;line-height:28px;font-weight:500;margin:20px 0 10px}
   .run-blocks{margin-top:16px}
   .run-blocks[hidden]{display:none}
+  /* One line, the same weight as the goal line above the steps. A box here outshone the answer. */
+  .run-line{margin:10px 0 0;font-size:12.5px;line-height:19px;color:var(--ink-3)}
+  .run-line summary{cursor:pointer;list-style:none;user-select:none;font-size:12.5px;color:var(--ink-3)}
+  .run-line summary::-webkit-details-marker{display:none}
+  .run-line summary:hover{color:var(--accent)}
+  .run-line[open] summary{margin-bottom:6px}
+  .run-line .block-label{font-size:11.5px}
+  .run-line .block-code,.run-line .block-out{margin:0 0 8px}
   .code-fold{margin-top:6px}
   .code-fold summary{cursor:pointer;font-size:12px;color:var(--ink-3);list-style:none;user-select:none}
   .code-fold summary::-webkit-details-marker{display:none}
@@ -769,9 +778,11 @@
     scrollDown();
   }
 
-  // The conversation reads like a chat: the question, a plain working line, then the answer. The
-  // plan, the code and the per-step states are the machine's own bookkeeping and stay off the
-  // screen, which is what he asked for.
+  // The conversation reads like a chat: the question, a plain working line, then the answer. Steps are
+  // shown while the run is live, because a long run that says nothing but "شغّال" is the stretch where
+  // a person wonders whether it is working at all. They are not bookkeeping to keep forever: the first
+  // answer folds them away, so the finished thread reads as a question and an answer, which is the
+  // shape he asked for. Do not delete that fold and do not bring back a permanent step log.
   // One prose answer, and the tool output still shows. A sandbox run, its exit status and its
   // printed output are not a second answer, so they render as their own blocks under the answer.
   function renderAnswer(node, text){
@@ -889,27 +900,30 @@
   function showRunBlocks(t, run){
     if (!t.blocks || !run) return;
     t.blocks.textContent = '';
-    if (run.code){
-      // He asked for the result, not the program. The code is folded away unless the request was
-      // for code in the first place, and the fold is one click if he wants to see it.
-      if (askedForCode(t.question)){
-        t.blocks.appendChild(el('div', 'block-label', 'السكريبت'));
-        t.blocks.appendChild(el('pre', 'block-code', collapseBlobs(run.code)));
-      } else {
-        var fold = document.createElement('details');
-        fold.className = 'code-fold';
-        var sum = document.createElement('summary');
-        sum.textContent = 'شوف الكود اللي شغّله';
-        fold.appendChild(sum);
-        fold.appendChild(el('pre', 'block-code', collapseBlobs(run.code)));
-        t.blocks.appendChild(fold);
-      }
+    var hasOut = run.output !== undefined && run.output !== null && String(run.output).trim();
+    var asked = askedForCode(t.question);
+    // The proof that the run really happened stays, at the weight of a footnote: one quiet line under
+    // the answer. The box it used to draw was heavier than the answer it sat under, so the eye went to
+    // an empty box instead of to the price. Code and printed output live behind the tap.
+    if (asked && run.code){
+      t.blocks.appendChild(el('div', 'block-label', 'السكريبت'));
+      t.blocks.appendChild(el('pre', 'block-code', collapseBlobs(run.code)));
     }
-    if (run.output !== undefined && run.output !== null && String(run.output).trim()){
-      var exit = (run.exit === null || run.exit === undefined) ? '' : ' \u00b7 خروج ' + run.exit;
-      t.blocks.appendChild(el('div', 'block-label', 'اللي طبعه' + exit));
-      t.blocks.appendChild(el('pre', 'block-out', collapseBlobs(String(run.output))));
+    var exit = (run.exit === null || run.exit === undefined) ? '' : ' \u00b7 خروج ' + run.exit;
+    var line = document.createElement('details');
+    line.className = 'run-line';
+    var sum = document.createElement('summary');
+    sum.textContent = 'شغّل الكود' + exit;
+    line.appendChild(sum);
+    if (run.code && !asked){
+      line.appendChild(el('div', 'block-label', 'الكود'));
+      line.appendChild(el('pre', 'block-code', collapseBlobs(run.code)));
     }
+    if (hasOut){
+      line.appendChild(el('div', 'block-label', 'اللي طبعه'));
+      line.appendChild(el('pre', 'block-out', collapseBlobs(String(run.output))));
+    }
+    t.blocks.appendChild(line);
     t.blocks.hidden = false;
     scrollDown();
   }
