@@ -1395,6 +1395,8 @@
       var reader = res.body.getReader();
       var dec = new TextDecoder();
       var buf = '', first = true;
+      // The events that actually render. Anything else leaves the working line where it is.
+      var RENDERS = { answer: 1, vault: 1, live: 1, reset: 1, failed: 1, files: 1, notice: 1 };
 
       // The answer has started, so the working line is gone. From here the only honest thing to say
       // about silence is that nothing has moved, and only after it has actually stopped moving.
@@ -1467,7 +1469,10 @@
             } else if (ev === 'model' && data){
               relayModel(data);
             } else if (data){
-              if (first){ first = false; clearWork(); }
+              // Only an event that puts something on the page may take the working line away. A status
+              // or timing event renders nothing, so clearing on it left a blank screen with the line
+              // gone and nothing in its place, at the exact moment the person was waiting for a sign.
+              if (first && RENDERS[ev]){ first = false; clearWork(); }
               handle(t, ev, data);
             }
           }
