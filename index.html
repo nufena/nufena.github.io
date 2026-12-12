@@ -805,6 +805,7 @@
     // empty answer slot and says جاهز while the answer is right there.
     var turn = node && node.parentNode;
     if (turn){
+      turn.setAttribute('data-answer', '1');
       var list = turn.querySelector('ol.steps'); if (list) list.hidden = true;
       var goal = turn.querySelector('.goal'); if (goal) goal.hidden = true;
       paintTag();
@@ -1253,24 +1254,30 @@
   // page is visibly working, so an event that renders nothing cannot move it.
   function paintTag(){
     if (!busy){ tag.textContent = 'جاهز'; return; }
+    // The newest turn is the one that is running. Reading the first answer in the thread meant that
+    // once any turn had an answer, every later run claimed work it did not have.
+    var turns = thread.querySelectorAll('.turn');
+    var last = turns.length ? turns[turns.length - 1] : null;
     // A folded step list is not on the page, so it cannot be what the tag is describing: the tag
     // follows what is visible, never a step the person cannot see.
-    var list = thread.querySelector('ol.steps:not([hidden])');
+    var list = last ? last.querySelector('ol.steps:not([hidden])') : null;
     var running = list ? list.querySelector('li.running') : null;
     if (running){
       var rows = running.parentNode.children;
       tag.textContent = 'خطوة ' + (Array.prototype.indexOf.call(rows, running) + 1);
       return;
     }
-    if (thread.querySelector('.working:not(.stopped)')){ tag.textContent = 'شغّال'; return; }
+    if (last && last.querySelector('.working:not(.stopped)')){ tag.textContent = 'شغّال'; return; }
     // A list of steps on the page is work the person can see, even before one of them is running.
     if (list && list.querySelector('li')){ tag.textContent = 'شغّال'; return; }
-    // An answer already on the page is visible work even when no step is running.
-    var ans = thread.querySelector('.answer');
-    if (ans && ans.textContent.trim()){ tag.textContent = 'شغّال'; return; }
+    // An answer on the page is visible work even when no step is running. The text arrives a character
+    // at a time, so the mark the answer leaves on the turn is the proof it is there, not its text.
+    var ans = last ? last.querySelector('.answer') : null;
+    if (ans && (ans.textContent.trim() || last.hasAttribute('data-answer'))){ tag.textContent = 'شغّال'; return; }
     // Nothing on the page is working, so the tag says what the page shows rather than inventing work.
     tag.textContent = 'جاهز';
   }
+
 
   function go(){
     if (busy) return;
