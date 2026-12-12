@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" dir="ltr">
+<html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -157,7 +157,7 @@
      15/23, 24 px between turns, answer 16/26. Nothing enumerates steps. */
   .turn{margin:0 0 24px}
   .ask{display:flex;justify-content:flex-end;margin-bottom:0}
-  .ask .bubble{background:var(--pill);border-radius:20px;padding:14px 18px;max-width:88%;
+  .ask .bubble{unicode-bidi:plaintext;background:var(--pill);border-radius:20px;padding:14px 18px;max-width:88%;
     font-size:15px;line-height:23px;white-space:pre-wrap;word-break:break-word}
   .goal{font-size:12.5px;color:var(--ink-3);margin:0 0 10px}
   .goal b{color:var(--ink-2);font-weight:600}
@@ -186,7 +186,7 @@
     border-radius:0 10px 10px 0;padding:8px 11px;font-size:12.5px}
   .err{margin:9px 0 0 16px;background:var(--fail-soft);border-radius:10px;color:var(--fail);
     padding:9px 11px;font-size:13px;white-space:pre-wrap}
-  .answer{margin-top:24px;font-size:16px;line-height:26px;color:var(--ink);
+  .answer{unicode-bidi:plaintext;margin-top:24px;font-size:16px;line-height:26px;color:var(--ink);
     white-space:pre-wrap;word-break:break-word}
   .answer h2{font-size:20px;line-height:28px;font-weight:500;margin:20px 0 10px}
   .run-blocks{margin-top:16px}
@@ -310,9 +310,9 @@
 <body>
 
 <aside class="rail" id="rail">
-  <button id="newChat" title="New chat">
+  <button id="newChat" title="محادثة جديدة">
     <svg class="icon" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
-    <span class="label">New chat</span>
+    <span class="label">محادثة جديدة</span>
   </button>
   <button id="chatsBtn" title="Conversations">
     <svg class="icon" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>
@@ -320,11 +320,11 @@
   </button>
   <button id="filesBtn" title="Files">
     <svg class="icon" viewBox="0 0 24 24"><path d="M4 7h6l2 2h8v10H4z"/></svg>
-    <span class="label">Files</span>
+    <span class="label">الملفات</span>
   </button>
-  <button id="safeBtn" title="The safe">
+  <button id="safeBtn" title="الخزنة">
     <svg class="icon" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8.5 10V7.5a3.5 3.5 0 0 1 7 0V10"/></svg>
-    <span class="label">The safe</span>
+    <span class="label">الخزنة</span>
   </button>
   <a id="downloadLink" href="download.html" title="Download the app">
     <svg class="icon" viewBox="0 0 24 24"><path d="M12 4v11M7.5 11l4.5 4.5 4.5-4.5M5 20h14"/></svg>
@@ -332,7 +332,7 @@
   </a>
   <button id="settingsBtn" title="Settings">
     <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></svg>
-    <span class="label">Settings</span>
+    <span class="label">الإعدادات</span>
   </button>
   <div class="grow"></div>
   <button id="who" title="Account"><span class="who">?</span><span class="label">Account</span></button>
@@ -351,29 +351,29 @@
 
 </svg>Nufena</span>
     <div class="spacer"></div>
-    <button class="icon-btn" id="topNew" type="button" title="New chat" aria-label="New chat">
+    <button class="icon-btn" id="topNew" type="button" title="محادثة جديدة" aria-label="محادثة جديدة">
       <svg class="icon" viewBox="0 0 24 24"><path d="M4 20h4l10-10a2.8 2.8 0 0 0-4-4L4 16v4z"/></svg>
     </button>
-    <button class="acct-btn" id="acctBtn" type="button" title="Chats, files and settings" aria-label="Chats, files and settings">
+    <button class="acct-btn" id="acctBtn" type="button" title="Chats, files and settings" aria-label="المحادثات والملفات والإعدادات">
       <span class="who" id="tbWho">?</span>
-      <span class="name" id="tbWhoLabel">Sign in</span>
+      <span class="name" id="tbWhoLabel">تسجيل الدخول</span>
     </button>
   </div>
 
 
   <div class="scroll" id="scroll">
-    <div class="hero" id="hero" dir="ltr" lang="en">
-      <h1 id="greet">Hello</h1>
-      <p class="lede">Ask anything: work out the numbers, draw a picture, or put a file together. Free.</p>
+    <div class="hero" id="hero" dir="rtl" lang="ar">
+      <h1 id="greet">أهلاً بك</h1>
+      <p class="lede">اسأل عن أي شيء: احسب الأرقام، ارسم صورة، أو جهّز ملفاً. مجاناً.</p>
       <div class="chips">
-        <button class="chip" data-prompt="Write a Python script that prints the first 10 primes after 1000, then check the list with a second script.">Run a script</button>
-        <button class="chip" data-prompt="What weekday was 2031-03-14? Prove it with code, then tell me in one line.">Work out a date</button>
-        <button class="chip" data-prompt="Write the first 20 Fibonacci numbers to a file, then read the file back and print only the even ones.">Build me a file</button>
-        <button class="chip" data-prompt="Draw a picture of a sunrise over the Nile with a small sailboat on the water.">Draw me a picture</button>
+        <button class="chip" data-prompt="Write a Python script that prints the first 10 primes after 1000, then check the list with a second script.">شغّل برنامجاً</button>
+        <button class="chip" data-prompt="What weekday was 2031-03-14? Prove it with code, then tell me in one line.">احسب تاريخاً</button>
+        <button class="chip" data-prompt="Write the first 20 Fibonacci numbers to a file, then read the file back and print only the even ones.">جهّز لي ملفاً</button>
+        <button class="chip" data-prompt="Draw a picture of a sunrise over the Nile with a small sailboat on the water.">ارسم لي صورة</button>
       </div>
       <div class="gate-invite" id="gateInvite" hidden>
-        <button type="button" class="gsi-link" id="openGate">Sign in to keep this</button>
-        <span class="note">Sign in and your chats and files stay with you. Without an account you get one message, and it is not kept.</span>
+        <button type="button" class="gsi-link" id="openGate">سجّل الدخول لحفظ المحادثة</button>
+        <span class="note">سجّل الدخول لتبقى محادثاتك وملفاتك معك. من غير حساب لك رسالة واحدة، ولا تُحفظ.</span>
       </div>
     </div>
     <div class="col" id="thread"></div>
@@ -381,13 +381,13 @@
 
   <div class="composer-wrap">
     <div class="composer">
-      <textarea id="input" rows="1" placeholder="Type here" autofocus dir="auto"></textarea>
+      <textarea id="input" rows="1" placeholder="اكتب هنا" autofocus dir="auto"></textarea>
       <button class="round" id="send" title="Send">
         <svg class="icon" viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6"/></svg>
       </button>
     </div>
     <div class="under">
-      <span id="footNote" dir="auto">Code runs in a public sandbox - don't share passwords or private files. Messages are processed externally. Nothing is saved until you sign in; then your chats and files are kept, and you can delete them in Chats and Files.</span>
+      <span id="footNote" dir="auto">البرنامج يعمل في بيئة تجريبية عامة، فلا تشارك كلمات المرور أو الملفات الخاصة.</span>
       <button type="button" id="why" class="why" aria-label="what this costs">?</button>
       <span class="build" id="build" hidden>b12101706</span>
       <a class="aboutlink" id="aboutLink" href="about.html" hidden>About Nufena</a>
@@ -397,50 +397,50 @@
 
 <div class="drawer-wrap" id="drawerWrap" hidden>
   <div class="drawer-scrim" id="drawerScrim"></div>
-  <aside class="drawer" id="drawer" role="dialog" aria-label="Chats, files and settings">
+  <aside class="drawer" id="drawer" role="dialog" aria-label="المحادثات والملفات والإعدادات">
     <button type="button" class="acct" id="drawerAcct">
       <span class="who" id="drawerWho">?</span>
-      <span class="label" id="drawerName">Sign in</span>
+      <span class="label" id="drawerName">تسجيل الدخول</span>
     </button>
     <div class="drawer-sep"></div>
     <button type="button" id="dNew">
       <svg class="icon" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
-      New chat
+      محادثة جديدة
     </button>
     <button type="button" id="dChats">
       <svg class="icon" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>
-      Conversations
+      المحادثات
     </button>
     <button type="button" id="dFiles">
       <svg class="icon" viewBox="0 0 24 24"><path d="M4 7h6l2 2h8v10H4z"/></svg>
-      Files
+      الملفات
     </button>
     <button type="button" id="dSafe">
       <svg class="icon" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8.5 10V7.5a3.5 3.5 0 0 1 7 0V10"/></svg>
-      The safe
+      الخزنة
     </button>
     <button type="button" id="dSettings">
       <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></svg>
-      Settings
+      الإعدادات
     </button>
     <a href="download.html" id="dDownload">
       <svg class="icon" viewBox="0 0 24 24"><path d="M12 4v11M7.5 11l4.5 4.5 4.5-4.5M5 20h14"/></svg>
-      Download the app
+      نزّل التطبيق
     </a>
-    <div class="drawer-foot"><span class="tag" id="tag">ready</span></div>
+    <div class="drawer-foot"><span class="tag" id="tag">جاهز</span></div>
   </aside>
 </div>
 
 <div class="panel" id="panel" hidden>
   <div class="panel-in">
-    <div class="panel-head"><h3 id="panelTitle">Files</h3><span class="spacer"></span><button id="panelClose">Close</button></div>
+    <div class="panel-head"><h3 id="panelTitle">الملفات</h3><span class="spacer"></span><button id="panelClose">Close</button></div>
     <div id="panelBody"></div>
   </div>
 </div>
 
 <div class="gate" id="gate" hidden>
   <div class="gate-in">
-    <h3>Sign in</h3>
+    <h3>تسجيل الدخول</h3>
     <p id="signinUnavailable">New sign-ins are temporarily unavailable.</p>
     <div id="emailSignIn" hidden>
     <p>Type your email and we send you a six-digit code. The code signs you in and creates your account; your chats and files stay with it.</p>
@@ -450,7 +450,7 @@
     </div>
     <div class="gate-row" id="codeRow" hidden style="margin-top:8px">
       <input id="codeIn" dir="auto" type="text" autocomplete="one-time-code" inputmode="numeric" maxlength="6" placeholder="6-digit code">
-      <button id="signIn">Sign in</button>
+      <button id="signIn">تسجيل الدخول</button>
     </div>
     <div class="gate-err" id="gateErr" hidden></div>
     </div>
@@ -763,6 +763,8 @@
       var lines = parts[i].split('\n');
       for (var j = 0; j < lines.length; j++){
         var line = lines[j].replace(/^\s*[*\u2022-]\s+/, '\u2022 ');
+        // numbers, versions, paths and Latin fragments keep their own direction inside Arabic
+        line = line.replace(/([A-Za-z][A-Za-z0-9._\/:@#%+\-]*|[0-9][0-9._\/:]*)/g, '<bdi dir="ltr">$1</bdi>');
         line = line.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
         line = line.replace(/`([^`]+)`/g, '<code>$1</code>');
         html += line + (j === lines.length - 1 ? '' : '\n');
@@ -1043,7 +1045,7 @@
     var typing = el('div', 'live-in');
     var field = el('input');
     field.setAttribute('type', 'text');
-    field.setAttribute('placeholder', 'Type here, then Enter');
+    field.setAttribute('placeholder', 'اكتب هنا ثم اضغط Enter');
     field.setAttribute('autocomplete', 'off');
     var sendBtn = el('button', null, 'Send');
     typing.appendChild(field); typing.appendChild(sendBtn);
@@ -1125,7 +1127,7 @@
   }
 
   function handle(t, ev, data){
-    if (ev === 'status'){ tag.textContent = 'working'; }
+    if (ev === 'status'){ tag.textContent = 'شغّال'; }
     else if (ev === 'plan' || ev === 'code' || ev === 'step' || ev === 'retry' || ev === 'timing'){ return; }
     else if (ev === 'answer'){
       var ex = extractDataImages(data.text);
@@ -1198,7 +1200,7 @@
     var text = input.value.trim();
     if (!text) return;
     busy = true; sendBtn.disabled = true; input.value = ''; autosize();
-    tag.textContent = 'working';
+    tag.textContent = 'شغّال';
     var t = newTurn(text);
 
     var headers = { 'content-type': 'application/json' };
@@ -1259,8 +1261,8 @@
               setStep(t, data.index, data.status, data);
             } else if (ev === 'step' && data){
               setStep(t, data.index, data.status, data);
-              if (data.status === 'running') tag.textContent = 'step ' + (data.index + 1);
-              if (data.status === 'done') tag.textContent = 'working';
+              if (data.status === 'running') tag.textContent = 'خطوة ' + (data.index + 1);
+              if (data.status === 'done') tag.textContent = 'شغّال';
             } else if (ev === 'model' && data){
               relayModel(data);
             } else if (data){
@@ -1295,7 +1297,7 @@
 
     function finish(){
       busy = false; sendBtn.disabled = false;
-      tag.textContent = 'ready';
+      tag.textContent = 'جاهز';
       input.focus();
       // A guest who just ran something is the person the offer is for, not someone who arrived.
       offerSignIn();
@@ -1530,7 +1532,7 @@
     if (!h) return;
     var mine = personName() || (email() ? email().split('@')[0] : '');
     // The greeting is the first thing a visitor reads.
-    h.textContent = (token() && mine) ? ('Hello, ' + mine) : 'Hello';
+    h.textContent = (token() && mine) ? ('أهلاً ' + mine) : 'أهلاً بك';
   }
 
   function paintAccount(){
@@ -1540,10 +1542,17 @@
     var e = email();
     var signed = !!token();
     var mark = e ? e.charAt(0).toUpperCase() : (signed ? '\u2713' : '?');
-    var word = signed ? (e ? e.split('@')[0].slice(0, 12) : 'Signed in') : 'Sign in';
+    var word = signed ? (e ? e.split('@')[0].slice(0, 12) : 'مسجّل الدخول') : 'تسجيل الدخول';
     who.textContent = mark;
     // A founder number rides beside the name, small enough to ignore: it is a thank-you, not a rank.
-    lbl.textContent = founderN ? word + ' \u00b7 #' + founderN : word;
+    lbl.textContent = word;
+    if (founderN){
+      // the founder number is Latin digits: isolate it so RTL does not reorder the hash
+      var fnum = document.createElement('span');
+      fnum.setAttribute('dir', 'ltr');
+      fnum.textContent = ' \u00b7 #' + founderN;
+      lbl.appendChild(fnum);
+    }
     // The desktop rail shows the same thing, so the session is never invisible on either layout.
     var railWho = document.querySelector('#who .who');
     var railLbl = document.querySelector('#who .label');
@@ -1557,7 +1566,7 @@
     var dw = document.querySelector('#drawer .acct .who');
     var dl = document.querySelector('#drawer .acct .label');
     if (dw) dw.textContent = mark;
-    if (dl) dl.textContent = (lbl && lbl.textContent) || word;   // the same words, badge included
+    if (dl) dl.innerHTML = (lbl && lbl.innerHTML) || word;   // the same words, badge included
     var dacct = document.getElementById('drawerAcct');
     if (dacct) dacct.title = e ? ('Signed in as ' + e) : (signed ? 'Signed in' : 'Sign in');
   }
