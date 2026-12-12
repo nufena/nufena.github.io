@@ -71,7 +71,9 @@
   .panel-head{display:flex;align-items:center;gap:10px;margin-bottom:6px}
   .panel-head h3{margin:0;font-size:15px;font-weight:600}
   .panel-in p.muted{color:var(--ink-3);font-size:12.5px;margin:6px 0 12px;line-height:1.5}
-  .panel-in .row{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+  /* A row of a text field and two buttons is wider than a 320px phone, so the row wraps rather than
+     pushing the last button off the panel edge. */
+  .panel-in .row{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
   .panel-in .row .nm{flex:1;font-family:var(--mono);font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .panel-in .row .sz{color:var(--ink-3);font-size:11.5px}
   .panel-in input[type=password],.panel-in input[type=text]{flex:1;padding:9px 11px;border:1px solid var(--line);
@@ -85,6 +87,7 @@
   .panel-in .row .sz.ok{color:var(--ok)}
   .panel-in .row .sz.bad{color:var(--fail)}
   .panel-in .row .nm.acct{font-family:var(--sans);font-weight:560;font-size:13.5px}
+  .panel-in .row-btns{display:flex;gap:8px}
   .panel-in .safe-add{flex-wrap:wrap}
   .panel-in .safe-add input[type=password],.panel-in .safe-add input[type=text]{min-width:8rem}
 
@@ -433,7 +436,7 @@
 
 <div class="panel" id="panel" hidden>
   <div class="panel-in">
-    <div class="panel-head"><h3 id="panelTitle">الملفات</h3><span class="spacer"></span><button id="panelClose">Close</button></div>
+    <div class="panel-head"><h3 id="panelTitle">الملفات</h3><span class="spacer"></span><button id="panelClose">إغلاق</button></div>
     <div id="panelBody"></div>
   </div>
 </div>
@@ -441,22 +444,22 @@
 <div class="gate" id="gate" hidden>
   <div class="gate-in">
     <h3>تسجيل الدخول</h3>
-    <p id="signinUnavailable">New sign-ins are temporarily unavailable.</p>
+    <p id="signinUnavailable">تسجيل الدخول الجديد متوقف مؤقتاً.</p>
     <div id="emailSignIn" hidden>
-    <p>Type your email and we send you a six-digit code. The code signs you in and creates your account; your chats and files stay with it.</p>
+    <p>اكتب بريدك ونبعتلك كود من ستة أرقام. الكود بيسجّل دخولك ويعمل حسابك، ومحادثاتك وملفاتك تفضل معاه.</p>
     <div class="gate-row">
       <input id="emailIn" dir="auto" type="email" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" placeholder="you@gmail.com">
-      <button id="sendCode">Send code</button>
+      <button id="sendCode">ابعت الكود</button>
     </div>
     <div class="gate-row" id="codeRow" hidden style="margin-top:8px">
-      <input id="codeIn" dir="auto" type="text" autocomplete="one-time-code" inputmode="numeric" maxlength="6" placeholder="6-digit code">
+      <input id="codeIn" dir="auto" type="text" autocomplete="one-time-code" inputmode="numeric" maxlength="6" placeholder="كود من ٦ أرقام">
       <button id="signIn">تسجيل الدخول</button>
     </div>
     <div class="gate-err" id="gateErr" hidden></div>
     </div>
     <div id="googleBlock" hidden>
-    <div class="gate-or">or</div>
-    <a id="gsi" class="gsi-link" href="#">Continue with Google</a>
+    <div class="gate-or">أو</div>
+    <a id="gsi" class="gsi-link" href="#">تابع بجوجل</a>
     <div class="gate-err" id="googleErr" hidden></div>
     </div>
   </div>
@@ -593,7 +596,7 @@
   // The door is an email and a code now. The code signs you in and creates the account in one step.
   function sendCode(){
     var address = String(emailIn.value || '').trim();
-    if (!address || address.indexOf('@') < 0){ showGate('Type your email address.'); return; }
+    if (!address || address.indexOf('@') < 0){ showGate('اكتب بريدك الإلكتروني.'); return; }
     sendCodeBtn.disabled = true;
     fetch(API_BASE + '/email/start', {
       method: 'POST',
@@ -603,9 +606,9 @@
       return res.json().then(function(d){ return { ok: res.ok, d: d || {} }; });
     }).then(function(r){
       sendCodeBtn.disabled = false;
-      if (!r.ok){ showGate(r.d.error || 'the code could not be sent'); return; }
+      if (!r.ok){ showGate(r.d.error || 'الكود مااتبعتش'); return; }
       codeRow.hidden = false;
-      showGate('A code is on its way to ' + address + '. It works once, for ten minutes.');
+      showGate('الكود في السكة على ' + address + '. بيشتغل مرة واحدة، ولمدة عشر دقايق.');
       codeIn.focus();
     }).catch(function(e){
       sendCodeBtn.disabled = false;
@@ -616,7 +619,7 @@
   function signIn(){
     var address = String(emailIn.value || '').trim();
     var code = String(codeIn.value || '').replace(/\D/g, '');
-    if (code.length < 6){ showGate('Type the six digits from the email.'); return; }
+    if (code.length < 6){ showGate('اكتب الستة أرقام اللي في الإيميل.'); return; }
     signInBtn.disabled = true;
     fetch(API_BASE + '/email/verify', {
       method: 'POST',
@@ -626,7 +629,7 @@
       return res.json().then(function(d){ return { ok: res.ok, d: d || {} }; });
     }).then(function(r){
       signInBtn.disabled = false;
-      if (!r.ok || !r.d.token){ showGate(r.d.error || 'that code did not work'); return; }
+      if (!r.ok || !r.d.token){ showGate(r.d.error || 'الكود ده ماشتغلش'); return; }
       setToken(r.d.token);
       setPerson(r.d.name || '', r.d.email || '');
       paintAccount(); paintGreeting(); paintInvite();
@@ -1214,7 +1217,7 @@
     }).then(function(res){
       if (res.status === 401){
         dropToken();
-        showGate('Sign in again with your email.');
+        showGate('سجّل الدخول تاني ببريدك.');
         input.value = text; autosize();
         t.root.appendChild(el('div', 'notice', 'Sign in is required to run this request.'));
         finish();
@@ -1228,7 +1231,7 @@
           // answer slot stays empty.
           var note = el('div', 'notice', 'Not run: ' + m);
           t.root.appendChild(note);
-          if (j && j.need === 'account') showGate('Create an account to run anything: type your email and we send you a code.');
+          if (j && j.need === 'account') showGate('اعمل حساب تشغّل أي حاجة: اكتب بريدك ونبعتلك كود.');
           if (j && j.blocked === 'automated') showGate('This page is for a person. For a program, create an API key in Settings.');
           finish();
         });
@@ -1386,8 +1389,8 @@
   document.getElementById('settingsBtn').addEventListener('click', function(){ showSettings(); });
 
   function showFiles(){
-    var b = openPanel('Files');
-    b.appendChild(el('p', 'muted', 'Your files are still here next time. Your machine is not: every run gets a fresh one, so what a run writes stays, but nothing keeps running between messages.'));
+    var b = openPanel('الملفات');
+    b.appendChild(el('p', 'muted', 'ملفاتك بتفضل هنا للمرة الجاية. الجهاز لأ: كل تشغيل بياخد جهاز جديد، فاللي التشغيل بيكتبه بيفضل، لكن مفيش حاجة بتفضل شغالة بين الرسايل.'));
     var listUrl = currentConv ? ('/conversation-files?id=' + encodeURIComponent(currentConv)) : '/files';
     // Deleting has to reach both places a file can sit in: the workspace the next run restores, and
     // the saved conversation it was written in. Asking only one of them left the row on screen.
@@ -1405,19 +1408,19 @@
       return r.json();
     }).then(function(j){
       if (j && j.locked){
-        b.appendChild(el('p', 'muted', 'Sign in with your email first, then your files show here.'));
+        b.appendChild(el('p', 'muted', 'سجّل الدخول ببريدك الأول، وبعدها ملفاتك تظهر هنا.'));
         return;
       }
       var files = (j && j.files) || [];
       if (!files.length){
-        b.appendChild(el('p', 'muted', 'Nothing saved yet. Files a run writes are kept here for your next message.'));
+        b.appendChild(el('p', 'muted', 'مفيش حاجة محفوظة لسه. أي ملف التشغيل بيكتبه بيتحفظ هنا لرسالتك الجاية.'));
         return;
       }
       files.forEach(function(f){
         var row = el('div', 'row');
         row.appendChild(el('span', 'nm', f.name));
-        row.appendChild(el('span', 'sz', (f.bytes || 0) + ' B'));
-        var del = el('button', null, 'Delete');
+        row.appendChild(el('span', 'sz', (f.bytes || 0) + ' \u0628\u0627\u064a\u062a'));
+        var del = el('button', null, 'امسح');
         del.addEventListener('click', function(){
           del.disabled = true;
           delOne(f.name).then(function(){ showFiles(); });
@@ -1425,7 +1428,7 @@
         row.appendChild(del);
         b.appendChild(row);
       });
-      var all = el('button', null, 'Delete all my files');
+      var all = el('button', null, 'امسح كل ملفاتي');
       all.addEventListener('click', function(){
         all.disabled = true;
         delOne('').then(function(){ showFiles(); });
@@ -1433,7 +1436,7 @@
       b.appendChild(el('div', 'note', ''));
       b.appendChild(all);
     }).catch(function(){
-      b.appendChild(el('p', 'muted', 'Could not load your files just now.'));
+      b.appendChild(el('p', 'muted', 'ملفاتك ماحملتش دلوقتي.'));
     });
   }
 
@@ -1442,29 +1445,30 @@
     if (!iso) return '';
     var d = new Date(iso);
     if (isNaN(d.getTime())) return '';
-    return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + ' \u00b7 ' +
-      d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+    // Arabic month and day, Latin digits: an Egyptian reader gets "12 ديسمبر" rather than "Dec 12".
+    return d.toLocaleDateString('ar-EG-u-nu-latn', { month: 'short', day: 'numeric' }) + ' \u00b7 ' +
+      d.toLocaleTimeString('ar-EG-u-nu-latn', { hour: '2-digit', minute: '2-digit' });
   }
 
   function showChats(){
-    var b = openPanel('Chats');
-    b.appendChild(el('p', 'muted', 'Each conversation keeps its messages and the files its runs left behind, tied to this account rather than this browser.'));
+    var b = openPanel('المحادثات');
+    b.appendChild(el('p', 'muted', 'كل محادثة بتحفظ رسايلها والملفات اللي تشغيلاتها سابتها، ومربوطة بالحساب ده مش بالمتصفح.'));
     api('/conversations').then(function(r){
       if (r.status === 401) return { locked: true };
       return r.json();
     }).then(function(j){
       if (j && j.locked){
-        b.appendChild(el('p', 'muted', 'Sign in with your email first, then your conversations show here.'));
+        b.appendChild(el('p', 'muted', 'سجّل الدخول ببريدك الأول، وبعدها محادثاتك تظهر هنا.'));
         return;
       }
       var rows = (j && j.conversations) || [];
       if (!rows.length){
-        b.appendChild(el('p', 'muted', 'Nothing saved yet. The next thing you send is kept here as the first conversation.'));
+        b.appendChild(el('p', 'muted', 'مفيش حاجة محفوظة لسه. أول حاجة تبعتلها بتتحفظ هنا كأول محادثة.'));
         return;
       }
       rows.forEach(function(c){
         var row = el('div', 'row');
-        var nm = el('button', 'nm', c.title || 'Untitled');
+        var nm = el('button', 'nm', c.title || 'بدون عنوان');
         nm.style.textAlign = 'left';
         nm.style.background = 'transparent';
         nm.style.border = '0';
@@ -1474,7 +1478,7 @@
         nm.addEventListener('click', function(){ openConversation(c.id); });
         row.appendChild(nm);
         row.appendChild(el('span', 'sz', whenText(c.updated)));
-        var del = el('button', null, 'Delete');
+        var del = el('button', null, 'امسح');
         del.addEventListener('click', function(){
           del.disabled = true;
           api('/conversation?id=' + encodeURIComponent(c.id), { method: 'DELETE' }).then(function(){
@@ -1486,7 +1490,7 @@
         b.appendChild(row);
       });
     }).catch(function(){
-      b.appendChild(el('p', 'muted', 'Could not load your conversations just now.'));
+      b.appendChild(el('p', 'muted', 'محادثاتك ماحملتش دلوقتي.'));
     });
   }
 
@@ -1562,7 +1566,7 @@
     if (railWho) railWho.textContent = mark;
     if (railLbl) railLbl.textContent = word;
     var rw = document.getElementById('who');
-    if (rw) rw.title = e ? ('Signed in as ' + e) : (signed ? 'Signed in' : 'Sign in');
+    if (rw) rw.title = e ? ('مسجّل الدخول كـ ' + e) : (signed ? 'مسجّل الدخول' : 'تسجيل الدخول');
     // The drawer's account row is a second face of the same session, and it has its own ids because
     // the rail already owns 'who'. Painting only one of them left the drawer saying "Sign in" to a
     // person who was signed in.
@@ -1571,25 +1575,25 @@
     if (dw) dw.textContent = mark;
     if (dl) dl.innerHTML = (lbl && lbl.innerHTML) || word;   // the same words, badge included
     var dacct = document.getElementById('drawerAcct');
-    if (dacct) dacct.title = e ? ('Signed in as ' + e) : (signed ? 'Signed in' : 'Sign in');
+    if (dacct) dacct.title = e ? ('مسجّل الدخول كـ ' + e) : (signed ? 'مسجّل الدخول' : 'تسجيل الدخول');
   }
 
   function showAccount(){
     if (!token()) { showGate(''); return; }
-    var b = openPanel('Account');
+    var b = openPanel('الحساب');
     if (token()){
       b.appendChild(el('p', 'muted', email()
-        ? 'Signed in as ' + email() + '. Your chats, files and quota follow this account.'
+        ? 'مسجّل الدخول كـ ' + email() + '. محادثاتك وملفاتك وحصتك بتتبع الحساب ده.'
         : (sessionVia === 'google'
-          ? 'Signed in with Google on this browser. Your chats, files and quota follow that account.'
-          : 'Signed in with your email on this browser.')));
+          ? 'مسجّل الدخول بجوجل على المتصفح ده. محادثاتك وملفاتك وحصتك بتتبع الحساب ده.'
+          : 'مسجّل الدخول ببريدك على المتصفح ده.')));
       // Owner only, and absent for everyone else: the button's presence is the claim, so it is
       // rendered from the server's answer and not from anything this page decides. A person who is
       // not the owner never sees a disabled button or a greyed row - they see nothing, because
       // there is nothing they could do with it.
       api('/whoami').then(function(r){ return r.ok ? r.json() : null; }).then(function(j){
         if (!j || j.owner !== true) return;
-        var watch = el('button', null, "Open the machine's screen");
+        var watch = el('button', null, 'افتح شاشة الجهاز');
         var wmsg = null;
         watch.addEventListener('click', function(){
           // The link is made here, per press, and it lives ten minutes: this browser is the owner's
@@ -1601,7 +1605,7 @@
                 // A control that vanishes without a word reads as a bug, even when hiding would be
                 // the honest thing to do. Say what happened, and leave the button where it is.
                 if (!wmsg){ wmsg = el('p', 'muted', ''); b.insertBefore(wmsg, watch); }
-                wmsg.textContent = 'The link was refused, so nothing opened. This browser is signed in, but not as the account that owns the machine.';
+                wmsg.textContent = 'اللينك اترفض، فمفيش حاجة اتفتحت. المتصفح ده مسجّل دخول، بس مش بالحساب اللي بيملك الجهاز.';
                 return;
               }
               if (wmsg) wmsg.textContent = '';
@@ -1616,44 +1620,44 @@
             })
             .catch(function(){
               if (!wmsg){ wmsg = el('p', 'muted', ''); b.insertBefore(wmsg, watch); }
-              wmsg.textContent = 'That did not go through. Nothing opened, and nothing changed.';
+              wmsg.textContent = 'ده مامشيش. مفيش حاجة اتفتحت، ومفيش حاجة اتغيرت.';
             });
         });
         b.appendChild(watch);
-        b.appendChild(el('p', 'muted', 'The screen opens in its own tab and closes itself when nobody is watching. The link it uses lasts ten minutes and renews while that tab is open.'));
+        b.appendChild(el('p', 'muted', 'الشاشة بتفتح في تاب لوحدها وبتقفل نفسها لما محدش بيبص. اللينك بتاعها بيعيش عشر دقايق وبيتجدد وهي مفتوحة.'));
       }).catch(function(){});
-      var out = el('button', null, 'Sign out');
+      var out = el('button', null, 'تسجيل الخروج');
       out.addEventListener('click', function(){
         dropToken(); setPerson('', ''); paintAccount(); paintGreeting();
         panel.hidden = true; panelBody.innerHTML = '';
-        showGate('Sign in again with your email.');
+        showGate('سجّل الدخول تاني ببريدك.');
       });
       b.appendChild(out);
       if (founderN){
-        b.appendChild(el('p', 'muted', 'Founder #' + founderN + ' of ' + founderLimit + ': you were among the first accounts here.'));
+        b.appendChild(el('p', 'muted', 'مؤسس رقم ' + founderN + ' من ' + founderLimit + ': انت من أول الحسابات هنا.'));
         var fwrap = el('label', 'muted');
         var fbox = document.createElement('input');
         fbox.type = 'checkbox';
         fbox.checked = founderShown;
         fwrap.appendChild(fbox);
-        fwrap.appendChild(document.createTextNode(' Show my number on the founders page'));
+        fwrap.appendChild(document.createTextNode(' اعرض رقمي في صفحة المؤسسين'));
         b.appendChild(fwrap);
-        var fmsg = el('p', 'muted', founderShown ? 'Your number is listed.' : 'Your number is not listed.');
+        var fmsg = el('p', 'muted', founderShown ? 'رقمك معروض.' : 'رقمك مش معروض.');
         b.appendChild(fmsg);
         fbox.addEventListener('change', function(){
-          fmsg.textContent = 'Saving\u2026';
+          fmsg.textContent = 'بيتحفظ\u2026';
           api('/api/founders/optin', { method: 'POST', headers: { 'content-type': 'application/json' },
             body: JSON.stringify({ show: fbox.checked }) })
             .then(function(r){ return r.json(); })
             .then(function(o){
               founderShown = !!(o && o.founder_shown);
               fbox.checked = founderShown;
-              fmsg.textContent = founderShown ? 'Your number is listed on the founders page.' : 'Your number is not listed.';
+              fmsg.textContent = founderShown ? 'رقمك معروض في صفحة المؤسسين.' : 'رقمك مش معروض.';
             })
             .catch(function(e){ fbox.checked = !fbox.checked; fmsg.textContent = String((e && e.message) || e); });
         });
-        b.appendChild(el('p', 'muted', 'Your founder number is stored with your account. It stays private unless you turn it on here, and the page lists numbers only.'));
-        var fl = el('a', null, 'The founders page');
+        b.appendChild(el('p', 'muted', 'رقم المؤسس متخزن مع حسابك. بيفضل خاص إلا لو شغّلته هنا، والصفحة بتعرض الأرقام بس.'));
+        var fl = el('a', null, 'صفحة المؤسسين');
         fl.href = 'founders.html';
         b.appendChild(fl);
       }
@@ -1663,17 +1667,17 @@
 
   // ---- The safe: keys kept here, used only for what was allowed, never shown back ----
   var SAFE_WORDS = {
-    'gmail:send': 'send mail from Gmail',
-    'gmail:read': 'read mail in Gmail',
-    'github:read': 'read your repositories',
-    'github:write': 'write to your repositories',
-    'api:call': 'call a service you chose'
+    'gmail:send': 'يبعت بريد من جيميل',
+    'gmail:read': 'يقرا البريد في جيميل',
+    'github:read': 'يقرا مستودعاتك',
+    'github:write': 'يكتب في مستودعاتك',
+    'api:call': 'يتصل بخدمة انت اخترتها'
   };
   function safeWords(scope){
     var s = String(scope || '');
     if (SAFE_WORDS[s]) return SAFE_WORDS[s];
     var bits = s.split(':');
-    if (bits.length > 1) return bits[1].replace(/[_-]/g, ' ') + ' on ' + bits[0];
+    if (bits.length > 1) return bits[1].replace(/[_-]/g, ' ') + ' على ' + bits[0];
     return s;
   }
   // The name a key is stored under is never shown: it comes from the account name when that is
@@ -1687,22 +1691,22 @@
     return 'key-' + h;
   }
   function showSafe(){
-    var b = openPanel('The safe');
-    b.appendChild(el('p', 'muted', 'A value you add here is stored on the server, is never shown back to you, and is used only for what you allowed; Remove deletes it.'));
+    var b = openPanel('الخزنة');
+    b.appendChild(el('p', 'muted', 'أي قيمة تضيفها هنا بتتخزن على السيرفر، ومش بتتعرضلك تاني، وبتُستخدم بس في اللي سمحت بيه؛ وامسح بيشيلها.'));
     var add = el('div', 'row safe-add');
     var nmIn = document.createElement('input');
-    nmIn.type = 'text'; nmIn.placeholder = 'Account, like Gmail'; nmIn.autocomplete = 'off'; nmIn.spellcheck = false;
+    nmIn.type = 'text'; nmIn.placeholder = 'الحساب، زي جيميل'; nmIn.autocomplete = 'off'; nmIn.spellcheck = false;
     var valIn = document.createElement('input');
-    valIn.type = 'password'; valIn.placeholder = 'The key or password'; valIn.autocomplete = 'new-password';
+    valIn.type = 'password'; valIn.placeholder = 'المفتاح أو كلمة السر'; valIn.autocomplete = 'new-password';
     var sel = document.createElement('select');
-    [['', 'nothing yet'], ['gmail:send', 'send mail from Gmail'], ['gmail:read', 'read mail in Gmail'],
-     ['github:read', 'read your repositories'], ['github:write', 'write to your repositories'],
-     ['api:call', 'call a service you chose']].forEach(function(o){
+    [['', 'لسه مفيش'], ['gmail:send', 'يبعت بريد من جيميل'], ['gmail:read', 'يقرا البريد في جيميل'],
+     ['github:read', 'يقرا مستودعاتك'], ['github:write', 'يكتب في مستودعاتك'],
+     ['api:call', 'يتصل بخدمة انت اخترتها']].forEach(function(o){
       var op = document.createElement('option');
       op.value = o[0]; op.textContent = o[1];
       sel.appendChild(op);
     });
-    var saveBtn = el('button', null, 'Save it');
+    var saveBtn = el('button', null, 'احفظها');
     add.appendChild(nmIn); add.appendChild(valIn); add.appendChild(sel); add.appendChild(saveBtn);
     b.appendChild(add);
     var state = el('div', 'note', '');
@@ -1715,48 +1719,48 @@
     function paint(j){
       list.innerHTML = '';
       var secrets = (j && j.secrets) || [];
-      if (!secrets.length) list.appendChild(el('div', 'note', 'Nothing saved yet.'));
+      if (!secrets.length) list.appendChild(el('div', 'note', 'مفيش حاجة محفوظة لسه.'));
       secrets.forEach(function(s){
         var row = el('div', 'row');
-        row.appendChild(el('span', 'nm acct', s.label || 'a saved key'));
+        row.appendChild(el('span', 'nm acct', s.label || 'مفتاح محفوظ'));
         var scopes = (s.scopes || []);
-        var can = scopes.length ? scopes.map(safeWords).join(', ') : 'allowed nothing yet';
-        if (s.lastUsed) can = can + ' \u00b7 ' + (s.uses || 0) + ' use' + ((s.uses || 0) === 1 ? '' : 's');
+        var can = scopes.length ? scopes.map(safeWords).join(', ') : 'مسموحله بحاجة لسه';
+        if (s.lastUsed) can = can + ' \u00b7 ' + (s.uses || 0) + ' استخدام';
         row.appendChild(el('span', 'sz', can));
-        var del = el('button', null, 'Remove');
+        var del = el('button', null, 'امسح');
         del.addEventListener('click', function(){
-          if (!window.confirm('Remove ' + (s.label || 'this key') + ' from the safe?')) return;
+          if (!window.confirm('أشيل ' + (s.label || 'المفتاح ده') + ' من الخزنة؟')) return;
           del.disabled = true;
           api('/safe?name=' + encodeURIComponent(s.name), { method: 'DELETE' })
             .then(function(){ load(); })
-            .catch(function(){ del.disabled = false; state.textContent = 'That did not remove.'; });
+            .catch(function(){ del.disabled = false; state.textContent = 'ده مامسحش.'; });
         });
         row.appendChild(del);
         list.appendChild(row);
       });
       logBox.innerHTML = '';
-      logBox.appendChild(el('div', 'note', 'Every use'));
+      logBox.appendChild(el('div', 'note', 'كل استخدام'));
       var rows = (j && j.log) || [];
-      if (!rows.length) logBox.appendChild(el('div', 'note', 'Nothing has used a saved key yet.'));
+      if (!rows.length) logBox.appendChild(el('div', 'note', 'مفيش حاجة استخدمت مفتاح محفوظ لسه.'));
       rows.forEach(function(r){
         var line = el('div', 'row');
         line.appendChild(el('span', 'nm', safeWords(String(r.what || '').split(' ')[0])));
         var t = '';
         try { t = new Date(r.at).toLocaleString(); } catch (e) {}
         line.appendChild(el('span', 'sz', t));
-        line.appendChild(el('span', 'sz ' + (r.ok ? 'ok' : 'bad'), r.ok ? 'went through' : 'failed'));
+        line.appendChild(el('span', 'sz ' + (r.ok ? 'ok' : 'bad'), r.ok ? 'نجح' : 'فشل'));
         logBox.appendChild(line);
       });
     }
     function load(){
-      api('/safe').then(function(r){ return r.json(); }).then(paint).catch(function(){ state.textContent = 'That did not load.'; });
+      api('/safe').then(function(r){ return r.json(); }).then(paint).catch(function(){ state.textContent = 'ده ماحملش.'; });
     }
     saveBtn.addEventListener('click', function(){
       var label = String(nmIn.value || '').trim();
       var value = String(valIn.value || '');
       var scope = String(sel.value || '');
-      if (!label){ state.textContent = 'Give the account a name, like Gmail.'; nmIn.focus(); return; }
-      if (!value){ state.textContent = 'Paste the key or password first.'; valIn.focus(); return; }
+      if (!label){ state.textContent = 'ادّي الحساب اسم، زي جيميل.'; nmIn.focus(); return; }
+      if (!value){ state.textContent = 'الصق المفتاح أو كلمة السر الأول.'; valIn.focus(); return; }
       state.textContent = '';
       saveBtn.disabled = true;
       api('/safe', { method: 'POST', headers: { 'content-type': 'application/json' },
@@ -1773,56 +1777,60 @@
         .then(function(){
           saveBtn.disabled = false;
           valIn.value = ''; nmIn.value = ''; sel.value = '';
-          state.textContent = 'Saved.';
+          state.textContent = 'اتحفظت.';
           load();
         })
-        .catch(function(){ saveBtn.disabled = false; state.textContent = 'That did not save.'; });
+        .catch(function(){ saveBtn.disabled = false; state.textContent = 'ده ماتحفظش.'; });
     });
     load();
   }
 
   function showSettings(){
-    var b = openPanel('Settings');
-    b.appendChild(el('p', 'muted', 'Your own key is used first, and the quota it spends is yours. It is stored on the server, is never shown back to you, saving a new one replaces it, and Remove deletes it. Without one, answers come from the free service, which counts Nufena’s address rather than yours.'));
+    var b = openPanel('الإعدادات');
+    b.appendChild(el('p', 'muted', 'مفتاحك انت بيتستخدم الأول، والحصة اللي بيصرفها حصتك. بيتخزن على السيرفر، ومش بيتعرضلك تاني، ولما تحفظ واحد جديد بيحل مكانه، وامسح بيشيله. من غير مفتاح، الردود بتيجي من الخدمة المجانية، وبتتحسب على عنوان نوفينا مش عنوانك.'));
     var row = el('div', 'row');
     var inp = document.createElement('input');
     inp.type = 'password';
-    inp.placeholder = 'Your API key';
+    inp.placeholder = 'مفتاح API بتاعك';
     inp.autocomplete = 'off';
     row.appendChild(inp);
-    var save = el('button', null, 'Save');
-    var del = el('button', null, 'Remove');
+    var save = el('button', null, 'احفظ');
+    var del = el('button', null, 'امسح');
     var state = el('div', 'note', '');
     del.addEventListener('click', function(){
       del.disabled = true;
       api('/key', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ remove: true }) })
         .then(function(r){ return r.json(); })
-        .then(function(){ inp.value = ''; del.disabled = false; state.textContent = 'Removed. Answers come from the free service now.'; })
+        .then(function(){ inp.value = ''; del.disabled = false; state.textContent = 'اتمسح. الردود بقت من الخدمة المجانية.'; })
         .catch(function(e){ del.disabled = false; state.textContent = String((e && e.message) || e); });
     });
     save.addEventListener('click', function(){
       var v = (inp.value || '').trim();
-      if (!v){ state.textContent = 'Paste a key first.'; return; }
+      if (!v){ state.textContent = 'الصق مفتاح الأول.'; return; }
       save.disabled = true;
       api('/key', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ key: v }) })
         .then(function(r){ return r.json(); })
         .then(function(j){
           save.disabled = false;
-          if (j && j.ok){ inp.value = ''; state.textContent = 'Saved. Your key is used first from now on, and it is never shown back to anyone.'; }
-          else state.textContent = (j && j.error) || 'That did not save.';
+          if (j && j.ok){ inp.value = ''; state.textContent = 'اتحفظ. مفتاحك بيتستخدم الأول من دلوقتي، ومش بيتعرض لحد تاني.'; }
+          else state.textContent = (j && j.error) || 'ده ماتحفظش.';
         })
-        .catch(function(){ save.disabled = false; state.textContent = 'That did not save.'; });
+        .catch(function(){ save.disabled = false; state.textContent = 'ده ماتحفظش.'; });
     });
-    row.appendChild(save);
-    row.appendChild(del);
+    // The two buttons travel together, so a narrow phone wraps them as a pair instead of dropping
+    // one under the other.
+    var btns = el('div', 'row-btns');
+    btns.appendChild(save);
+    btns.appendChild(del);
+    row.appendChild(btns);
     b.appendChild(row);
     b.appendChild(state);
 
     // ---- API keys: the sanctioned way for a program to use this account ----
     b.appendChild(el('div', 'note', ''));
-    b.appendChild(el('p', 'muted', 'A key lets your own program or agent use this account: the same quota, the same files. A keyed request is never mistaken for a bot, and a key is shown once, when it is created.'));
+    b.appendChild(el('p', 'muted', 'المفتاح بيخلي برنامجك او الوكيل بتاعك يستخدم الحساب ده: نفس الحصة ونفس الملفات. الطلب اللي معاه مفتاح مبيتحسبش بوت، والمفتاح بيتعرض مرة واحدة وقت ما يتعمل.'));
     var keyRow = el('div', 'row');
-    var make = el('button', null, 'Create an API key');
+    var make = el('button', null, 'اعمل مفتاح API');
     var keyOut = el('div', 'note', '');
     make.addEventListener('click', function(){
       make.disabled = true;
@@ -1831,12 +1839,12 @@
         .then(function(j){
           make.disabled = false;
           if (j && j.key){
-            keyOut.textContent = 'This key is shown once. Copy it now: ' + j.key;
+            keyOut.textContent = 'المفتاح ده بيتعرض مرة واحدة. انسخه دلوقتي: ' + j.key;
           } else {
-            keyOut.textContent = (j && j.error) || 'That did not work.';
+            keyOut.textContent = (j && j.error) || 'ده ماشتغلش.';
           }
         })
-        .catch(function(){ make.disabled = false; keyOut.textContent = 'That did not work.'; });
+        .catch(function(){ make.disabled = false; keyOut.textContent = 'ده ماشتغلش.'; });
     });
     keyRow.appendChild(make);
     b.appendChild(keyRow);
@@ -1846,8 +1854,8 @@
     api('/keys').then(function(r){ return r.json(); }).then(function(j){
       (j && j.keys || []).forEach(function(k){
         var row = el('div', 'row');
-        row.appendChild(el('span', 'nm', (k.label || 'key') + ' \u2026' + (k.last4 || '')));
-        var del = el('button', null, 'Revoke');
+        row.appendChild(el('span', 'nm', (k.label || 'مفتاح') + ' \u2026' + (k.last4 || '')));
+        var del = el('button', null, 'ألغي');
         del.addEventListener('click', function(){
           del.disabled = true;
           api('/keys?id=' + encodeURIComponent(k.id), { method: 'DELETE' }).then(function(){ showSettings(); });
@@ -1859,10 +1867,10 @@
 
     api('/key').then(function(r){ return r.json(); }).then(function(j){
       var has = j && j.providers && j.providers.keyed;
-      var st = el('div', 'note', has ? 'A key is set on this browser’s workspace. You can replace it above or remove it below.' : 'No key set: answers come from the free service.');
+      var st = el('div', 'note', has ? 'في مفتاح متسجّل على مساحة الشغل بتاعت المتصفح ده. تقدر تبدله من فوق أو تشيله من تحت.' : 'مفيش مفتاح: الردود بتيجي من الخدمة المجانية.');
       b.appendChild(st);
       if (has){
-        var rm = el('button', null, 'Remove my key');
+        var rm = el('button', null, 'امسح مفتاحي');
         rm.addEventListener('click', function(){
           api('/key', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ remove: true }) })
             .then(function(){ showSettings(); });
@@ -1890,7 +1898,7 @@
   var gsiLink = document.getElementById('gsi');
   if (gsiLink){
     gsiLink.setAttribute('href', API_BASE + '/auth/google/start');
-    gsiLink.innerHTML = '<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.5l6.7-6.7C35.6 2.4 30.2 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.8 6.1C12.3 13.4 17.6 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-2.8-.4-4.1H24v8.1h12.5c-.3 2.1-1.6 5.2-4.6 7.3l7.6 5.9c4.4-4.1 6.6-10.1 6.6-17.2z"/><path fill="#FBBC05" d="M10.4 28.7A14.6 14.6 0 0 1 9.6 24c0-1.6.3-3.2.8-4.7l-7.8-6.1A24 24 0 0 0 0 24c0 3.9.9 7.5 2.6 10.8l7.8-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 12-2.1 16-5.8l-7.6-5.9c-2 1.4-4.7 2.4-8.4 2.4-6.4 0-11.7-3.9-13.6-9.4l-7.8 6.1C6.5 42.6 14.6 48 24 48z"/></svg><span>Continue with Google</span>';
+    gsiLink.innerHTML = '<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.5l6.7-6.7C35.6 2.4 30.2 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.8 6.1C12.3 13.4 17.6 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-2.8-.4-4.1H24v8.1h12.5c-.3 2.1-1.6 5.2-4.6 7.3l7.6 5.9c4.4-4.1 6.6-10.1 6.6-17.2z"/><path fill="#FBBC05" d="M10.4 28.7A14.6 14.6 0 0 1 9.6 24c0-1.6.3-3.2.8-4.7l-7.8-6.1A24 24 0 0 0 0 24c0 3.9.9 7.5 2.6 10.8l7.8-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 12-2.1 16-5.8l-7.6-5.9c-2 1.4-4.7 2.4-8.4 2.4-6.4 0-11.7-3.9-13.6-9.4l-7.8 6.1C6.5 42.6 14.6 48 24 48z"/></svg><span>تابع بجوجل</span>';
   }
 
   // Coming back from Google: the token arrives in the fragment, so it never reaches a server or a
