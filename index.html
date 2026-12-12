@@ -1066,8 +1066,9 @@
   }
   // Three states, and none of them may look like the others.
   //   current  - a frame arrived and streaming is true: the picture is live.
-  //   asleep   - the machine answered and said streaming is false: the computer went to sleep. The
-  //              thing to do is wake it or wait, and that is a different message from a fault.
+  //   asleep   - the machine answered and said streaming is false, or no machine is running at
+  //              all. The panel says the machine is not available and clears the last picture; it
+  //              does not keep showing an old frame as if it were the screen.
   //   dropped  - no answer at all: the worker or the connection is broken, which is not the same
   //              problem and does not get the same sentence.
   // An unchanged seq with streaming true is still 'current': nothing changed, and the picture is
@@ -1125,12 +1126,17 @@
     function paint(j, ok){
       var st = liveState(j, ok);
       if (st === 'asleep'){
-        say('stale', 'The machine is asleep, so this picture is not live. Wake it, or send a new request, and the picture starts again. Nothing you press here reaches the machine.');
+        // No machine behind the panel. The last frame is removed, not left standing under the
+        // sentence: a still picture above words saying it is not live is exactly what made a
+        // working machine look broken. An empty screen that says why is the honest one.
+        say('stale', 'The machine is not available right now, so there is no picture to show. Nothing you press here reaches it.');
+        img.removeAttribute('src');
         take.hidden = true;
         return;
       }
       if (st === 'dropped'){
         say('stale', 'The live picture has dropped: nothing is arriving from the machine. That is a connection problem, not a sleeping machine, and the last picture is not live.');
+        img.removeAttribute('src');
         take.hidden = true;
         return;
       }
