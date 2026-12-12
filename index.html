@@ -1236,8 +1236,12 @@
     // Past ten seconds the same word stops being information. It changes once, and stays changed.
     var slow = setTimeout(function(){ label.textContent = 'لسه شغّال، الرد بيتأخر'; }, 10000);
 
+    // The stopped line is the last thing the turn says, so finish() must not sweep it away with the
+    // working line. Only the working state is disposable.
+    var stopped = false;
     function clearWork(){
       clearTimeout(slow);
+      if (stopped) return;
       if (work && work.parentNode) work.parentNode.removeChild(work);
     }
 
@@ -1347,6 +1351,7 @@
         // Nothing came back in time. The line stops claiming that work is happening, says plainly
         // that nothing arrived, and offers the run again. The composer is already usable again by
         // the time this is on screen.
+        stopped = true;
         clearTimeout(slow);
         if (dot.parentNode) dot.parentNode.removeChild(dot);
         work.className = 'working stopped';
