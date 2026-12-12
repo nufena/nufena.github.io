@@ -214,6 +214,13 @@
     padding:5px 12px}
   .files a:hover{border-color:var(--accent)}
   .files .size{color:var(--ink-3);font-size:11.5px}
+  .working{display:flex;align-items:center;gap:8px;margin:9px 0 0 16px;font-size:13px;color:var(--ink-2)}
+  .working .dot{width:8px;height:8px;border-radius:50%;background:#c9a227;animation:wpulse 1.2s ease-in-out infinite;flex:0 0 auto}
+  @keyframes wpulse{0%,100%{opacity:.3;transform:scale(.8)}50%{opacity:1;transform:scale(1)}}
+  @media (prefers-reduced-motion: reduce){.working .dot{animation:none;opacity:.85}}
+  .working.stopped{color:var(--fail);background:var(--fail-soft);border-radius:10px;padding:9px 12px;margin-left:16px}
+  .working.stopped .label{flex:1 1 auto}
+  .retry{font:inherit;font-size:13px;border:1px solid currentColor;background:transparent;color:inherit;border-radius:999px;padding:5px 12px;cursor:pointer;flex:0 0 auto}
   .notice{margin-top:14px;border:1px solid var(--line);border-radius:12px;padding:10px 13px;font-size:13px;
     color:var(--ink-2)}
 
@@ -499,6 +506,9 @@
   // A founder number, if this account has one. Filled by /whoami, which the page already asks.
   var founderN = 0, founderShown = false, founderLimit = 25;
   var RUN_URL = API_BASE ? API_BASE + '/run' : '/api/run';
+  // A run that never answers must not lock the composer. The answer itself streams for a long time,
+  // so this clock only covers the wait for the response headers and stops the moment they arrive.
+  var RUN_TIMEOUT = 90000;
   var SESSION_URL = API_BASE ? API_BASE + '/session' : '/api/session';
   var WHO_URL = API_BASE ? API_BASE + '/whoami' : '/api/whoami';
   var RELAY_URL = API_BASE ? API_BASE + '/relay' : '/api/relay';
@@ -1202,20 +1212,71 @@
     if (busy) return;
     var text = input.value.trim();
     if (!text) return;
-    busy = true; sendBtn.disabled = true; input.value = ''; autosize();
+    input.value = ''; autosize();
+    run(newTurn(text), text);
+  }
+
+  // One run. The retry button calls run() again with the same turn and the same text, so a second
+  // attempt travels the identical path instead of a special one.
+  function run(t, text){
+    busy = true; sendBtn.disabled = true;
     tag.textContent = 'شغّال';
-    var t = newTurn(text);
+
+    // What the user is told while the request is in flight. It claims only what is true: the request
+    // went out and no answer has come back yet. Nothing here pretends to know what the server is doing.
+    var work = el('div', 'working');
+    work.setAttribute('role', 'status');
+    work.setAttribute('aria-live', 'polite');
+    var dot = el('span', 'dot');
+    var label = el('span', 'label', 'شغّال');
+    work.appendChild(dot); work.appendChild(label);
+    t.answer.appendChild(work);
+    scrollDown();
+
+    // Past ten seconds the same word stops being information. It changes once, and stays changed.
+    var slow = setTimeout(function(){ label.textContent = 'لسه شغّال، الرد بيتأخر'; }, 10000);
+
+    function clearWork(){
+      clearTimeout(slow);
+      if (work && work.parentNode) work.parentNode.removeChild(work);
+    }
+
+    // The browser's own failure sentences arrive in English. They are mapped, never pasted inside
+    // an Arabic sentence as they are.
+    function errText(e){
+      var m = String((e && e.message) || e || '');
+      if (/failed to fetch|networkerror|load failed|network request failed|fetch failed/i.test(m)) return 'وقف: الاتصال بالسيرفر اتقطع.';
+      if (/abort/i.test(m)) return 'وقف: الطلب اتلغى.';
+      return 'وقف: ' + (m || 'حصل خطأ مش معروف');
+    }
+
+    // The server's refusals are English too. The ones this app actually produces get an Arabic
+    // sentence; anything unrecognised keeps the server's own words rather than a made-up translation.
+    function refusalText(status, m){
+      if (status === 429) return 'مشغول شوية دلوقتي، جرّب تاني بعد لحظة.';
+      if (status === 400) return 'الطلب مش مفهوم.';
+      if (status === 403) return 'الطلب مرفوض.';
+      if (status >= 500) return 'السيرفر وقع وهو بينفذ الطلب.';
+      return m;
+    }
 
     var headers = { 'content-type': 'application/json' };
     if (token()) headers.authorization = 'Bearer ' + token();
     if (touched) headers['x-nf-gesture'] = '1';
 
+    var ctl = (typeof AbortController === 'function') ? new AbortController() : null;
+    var watchdog = ctl ? setTimeout(function(){ ctl.stalled = true; ctl.abort(); }, RUN_TIMEOUT) : null;
+    function stopWatchdog(){ if (watchdog){ clearTimeout(watchdog); watchdog = null; } }
+
     fetch(RUN_URL, {
       method: 'POST',
       headers: headers,
+      signal: ctl ? ctl.signal : undefined,
       body: JSON.stringify({ request: text, conversation: currentConv || '' })
     }).then(function(res){
+      stopWatchdog();
       if (res.status === 401){
+        clearWork();
         dropToken();
         showGate('سجّل الدخول تاني ببريدك.');
         input.value = text; autosize();
@@ -1225,11 +1286,13 @@
       }
       if (!res.ok || !res.body){
         return res.text().then(function(txt){
+          clearWork();
           var m = txt.slice(0, 300), j = null;
           try { j = JSON.parse(txt); if (j && j.error) m = j.error; } catch (e) {}
           // A refusal is never an answer. It says so in its own shape, in the notice style, and the
           // answer slot stays empty.
-          var note = el('div', 'notice', 'ماتنفذش: ' + m);
+          var note = el('div', 'notice', 'ماتنفذش: ' + refusalText(res.status, m));
+          if (refusalText(res.status, m) !== m) note.title = m;
           t.root.appendChild(note);
           if (j && j.need === 'account') showGate('اعمل حساب تشغّل أي حاجة: اكتب بريدك ونبعتلك كود.');
           if (j && j.blocked === 'automated') showGate('الصفحة دي لبني آدم. لو برنامج، اعمل مفتاح API من الإعدادات.');
@@ -1238,7 +1301,7 @@
       }
       var reader = res.body.getReader();
       var dec = new TextDecoder();
-      var buf = '';
+      var buf = '', first = true;
       function pump(){
         return reader.read().then(function(r){
           if (r.done) return finish();
@@ -1254,6 +1317,8 @@
                 try { data = JSON.parse(line.slice(5).trim()); } catch (e) { data = null; }
               }
             });
+            // The first real event is the answer arriving, so the working line has done its job.
+            if (first){ first = false; clearWork(); }
             if (ev === 'conversation' && data && data.id){
               setConv(data.id);
             } else if (ev === 'step' && data && (data.status === 'done' || data.status === 'thin')){
@@ -1277,7 +1342,27 @@
       }
       return pump();
     }).catch(function(e){
-      t.root.appendChild(el('div', 'err', 'وقف: ' + String((e && e.message) || e)));
+      stopWatchdog();
+      if (ctl && ctl.stalled){
+        // Nothing came back in time. The line stops claiming that work is happening, says plainly
+        // that nothing arrived, and offers the run again. The composer is already usable again by
+        // the time this is on screen.
+        clearTimeout(slow);
+        if (dot.parentNode) dot.parentNode.removeChild(dot);
+        work.className = 'working stopped';
+        label.textContent = 'مفيش رد جاي، الطلب وقف.';
+        var again = el('button', 'retry', 'جرّب تاني');
+        again.type = 'button';
+        again.addEventListener('click', function(){
+          if (work.parentNode) work.parentNode.removeChild(work);
+          run(t, text);
+        });
+        work.appendChild(again);
+        scrollDown();
+      } else {
+        clearWork();
+        t.root.appendChild(el('div', 'err', errText(e)));
+      }
       finish();
     });
 
@@ -1299,6 +1384,7 @@
     }
 
     function finish(){
+      clearWork();
       busy = false; sendBtn.disabled = false;
       tag.textContent = 'جاهز';
       input.focus();
