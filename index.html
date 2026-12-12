@@ -1360,23 +1360,26 @@
                 try { data = JSON.parse(line.slice(5).trim()); } catch (e) { data = null; }
               }
             });
-            // The first real event is the answer arriving, so the working line has done its job.
-            if (first){ first = false; clearWork(); }
+            // The line goes only when something is actually on screen to replace it. A conversation
+            // event renders nothing, so clearing on it would hand the user a blank screen again.
             if (ev === 'conversation' && data && data.id){
               setConv(data.id);
             } else if (ev === 'step' && data && (data.status === 'done' || data.status === 'thin')){
+              if (first){ first = false; clearWork(); }
               // Only the step that actually carried a script is the run whose code and output belong
               // under the answer. The answer step reports prose in the same field and would overwrite it.
               if (data.code) t.ran = { code: data.code, lang: data.lang || '', output: data.output, exit: data.exit };
               setOutput(t, data.index, data);
               setStep(t, data.index, data.status, data);
             } else if (ev === 'step' && data){
+              if (first){ first = false; clearWork(); }
               setStep(t, data.index, data.status, data);
               if (data.status === 'running') tag.textContent = 'خطوة ' + (data.index + 1);
               if (data.status === 'done') tag.textContent = 'شغّال';
             } else if (ev === 'model' && data){
               relayModel(data);
             } else if (data){
+              if (first){ first = false; clearWork(); }
               handle(t, ev, data);
             }
           }
