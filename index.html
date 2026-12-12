@@ -509,6 +509,10 @@
   // A run that never answers must not lock the composer. The answer itself streams for a long time,
   // so this clock only covers the wait for the response headers and stops the moment they arrive.
   var RUN_TIMEOUT = 90000;
+  // A stream that goes quiet after the headers is the same lock as one that never answers, and it
+  // looks worse: there is a half answer on screen, so the page seems to be working. A step that runs
+  // code can be honestly silent for tens of seconds, so this clock is not shorter than the other one.
+  var STREAM_IDLE = 90000;
   var SESSION_URL = API_BASE ? API_BASE + '/session' : '/api/session';
   var WHO_URL = API_BASE ? API_BASE + '/whoami' : '/api/whoami';
   var RELAY_URL = API_BASE ? API_BASE + '/relay' : '/api/relay';
@@ -1228,13 +1232,15 @@
     work.setAttribute('role', 'status');
     work.setAttribute('aria-live', 'polite');
     var dot = el('span', 'dot');
-    var label = el('span', 'label', 'شغّال');
+    // "شغّال" on its own reads as the app being busy with something, not as this request having
+    // gone out. This says both things and claims nothing beyond them.
+    var label = el('span', 'label', 'بعتّه، مستني الرد');
     work.appendChild(dot); work.appendChild(label);
     t.answer.appendChild(work);
     scrollDown();
 
     // Past ten seconds the same word stops being information. It changes once, and stays changed.
-    var slow = setTimeout(function(){ label.textContent = 'لسه شغّال، الرد بيتأخر'; }, 10000);
+    var slow = setTimeout(function(){ label.textContent = 'لسه مستني الرد، بيتأخر'; }, 10000);
 
     // The stopped line is the last thing the turn says, so finish() must not sweep it away with the
     // working line. Only the working state is disposable.
@@ -1268,6 +1274,7 @@
     if (token()) headers.authorization = 'Bearer ' + token();
     if (touched) headers['x-nf-gesture'] = '1';
 
+    var idle = null, midStopped = false;
     var ctl = (typeof AbortController === 'function') ? new AbortController() : null;
     var watchdog = ctl ? setTimeout(function(){ ctl.stalled = true; ctl.abort(); }, RUN_TIMEOUT) : null;
     function stopWatchdog(){ if (watchdog){ clearTimeout(watchdog); watchdog = null; } }
@@ -1306,9 +1313,41 @@
       var reader = res.body.getReader();
       var dec = new TextDecoder();
       var buf = '', first = true;
+
+      // The answer has started, so the working line is gone. From here the only honest thing to say
+      // about silence is that nothing has moved, and only after it has actually stopped moving.
+      function bumpIdle(){
+        clearTimeout(idle);
+        if (midStopped) return;
+        idle = setTimeout(function(){
+          midStopped = true;
+          try { reader.cancel(); } catch (e) {}
+          stallOut();
+        }, STREAM_IDLE);
+      }
+
+      function stallOut(){
+        var box = el('div', 'working stopped');
+        box.setAttribute('role', 'status');
+        box.appendChild(el('span', 'label', 'الرد بدأ بعدين وقف في النص.'));
+        var again = el('button', 'retry', 'جرّب تاني');
+        again.type = 'button';
+        // The half answer stays where it is and is marked as stopped. The second attempt is a new
+        // turn, because a new attempt must not write itself into the answer that already failed.
+        again.addEventListener('click', function(){
+          if (box.parentNode) box.parentNode.removeChild(box);
+          run(newTurn(text), text);
+        });
+        box.appendChild(again);
+        t.answer.appendChild(box);
+        scrollDown();
+        finish();
+      }
+
       function pump(){
         return reader.read().then(function(r){
           if (r.done) return finish();
+          if (!midStopped) bumpIdle();
           buf += dec.decode(r.value, { stream: true });
           var cut;
           while ((cut = buf.indexOf('\n\n')) >= 0){
@@ -1344,6 +1383,9 @@
           return pump();
         });
       }
+      // The clock starts with the first read, not with the first chunk: a body that never delivers
+      // anything is the same silence as one that stops delivering.
+      bumpIdle();
       return pump();
     }).catch(function(e){
       stopWatchdog();
@@ -1389,6 +1431,7 @@
     }
 
     function finish(){
+      clearTimeout(idle);
       clearWork();
       busy = false; sendBtn.disabled = false;
       tag.textContent = 'جاهز';
