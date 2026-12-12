@@ -1546,6 +1546,38 @@
         : (sessionVia === 'google'
           ? 'Signed in with Google on this browser. Your chats, files and quota follow that account.'
           : 'Signed in with your email on this browser.')));
+      // Owner only, and absent for everyone else: the button's presence is the claim, so it is
+      // rendered from the server's answer and not from anything this page decides. A person who is
+      // not the owner never sees a disabled button or a greyed row - they see nothing, because
+      // there is nothing they could do with it.
+      api('/whoami').then(function(r){ return r.ok ? r.json() : null; }).then(function(j){
+        if (!j || j.owner !== true) return;
+        var watch = el('button', null, "Open the machine's screen");
+        var wmsg = null;
+        watch.addEventListener('click', function(){
+          // The link is made here, per press, and it lives ten minutes: this browser is the owner's
+          // and that is the only reason it may ask. The panel tab renews it while it stays open.
+          api('/api/machine/viewlink', { method: 'POST' })
+            .then(function(r){ return r.ok ? r.json() : null; })
+            .then(function(d){
+              if (!d || !d.url){
+                // A control that vanishes without a word reads as a bug, even when hiding would be
+                // the honest thing to do. Say what happened, and leave the button where it is.
+                if (!wmsg){ wmsg = el('p', 'muted', ''); b.insertBefore(wmsg, watch); }
+                wmsg.textContent = 'The link was refused, so nothing opened. This browser is signed in, but not as the account that owns the machine.';
+                return;
+              }
+              if (wmsg) wmsg.textContent = '';
+              window.open(API_BASE + d.url, '_blank', 'noopener');
+            })
+            .catch(function(){
+              if (!wmsg){ wmsg = el('p', 'muted', ''); b.insertBefore(wmsg, watch); }
+              wmsg.textContent = 'That did not go through. Nothing opened, and nothing changed.';
+            });
+        });
+        b.appendChild(watch);
+        b.appendChild(el('p', 'muted', 'The screen opens in its own tab and closes itself when nobody is watching. The link it uses lasts ten minutes and renews while that tab is open.'));
+      }).catch(function(){});
       var out = el('button', null, 'Sign out');
       out.addEventListener('click', function(){
         dropToken(); setPerson('', ''); paintAccount(); paintGreeting();
