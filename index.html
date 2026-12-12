@@ -719,13 +719,13 @@
     if (!li) return;
     li.className = status;
     var st = li.querySelector('.state');
-    if (st) st.textContent = status === 'thin' ? 'not done' : status;
+    if (st) st.textContent = ({ queued: 'في الانتظار', running: 'شغّال', done: 'خلص', thin: 'مكملش', failed: 'فشل' })[status] || status;
     if (extra && extra.reduced){
       li.appendChild(el('div', 'thin-note',
-        'rewritten to fit the 12-second sandbox limit, so it may have done less than the step asked for'));
+        'اتعادت صياغته عشان يدخل في حد ١٢ ثانية بتاع الساندبوكس، فممكن يكون عمل أقل من اللي الخطوة طلبته'));
     }
     if (extra && extra.check && extra.check.ok === false){
-      li.appendChild(el('div', 'thin-note', 'did not produce what it promised: ' + (extra.check.note || 'no result')));
+      li.appendChild(el('div', 'thin-note', 'ماعملش اللي وعد بيه: ' + (extra.check.note || 'مفيش نتيجة')));
     }
     if (extra && extra.code) addCode(li, extra.lang, extra.code);
     if (extra && extra.error) li.appendChild(el('div', 'err', extra.error));
@@ -741,10 +741,10 @@
     if (!box) return;
     var out = el('details');
     out.open = true;
-    out.appendChild(el('summary', null, 'output' + (d.exit !== null && d.exit !== undefined ? ' \u00b7 exit ' + d.exit : '')));
-    out.appendChild(el('pre', null, d.output || '(nothing)'));
+    out.appendChild(el('summary', null, 'المخرجات' + (d.exit !== null && d.exit !== undefined ? ' \u00b7 خروج ' + d.exit : '')));
+    out.appendChild(el('pre', null, d.output || '(مفيش)'));
     box.appendChild(out);
-    if (d.files && d.files.length) box.appendChild(el('div', 'detail', 'files: ' + d.files.join(', ')));
+    if (d.files && d.files.length) box.appendChild(el('div', 'detail', 'الملفات: ' + d.files.join(', ')));
     scrollDown();
   }
 
@@ -858,13 +858,13 @@
       // He asked for the result, not the program. The code is folded away unless the request was
       // for code in the first place, and the fold is one click if he wants to see it.
       if (askedForCode(t.question)){
-        t.blocks.appendChild(el('div', 'block-label', 'the script'));
+        t.blocks.appendChild(el('div', 'block-label', 'السكريبت'));
         t.blocks.appendChild(el('pre', 'block-code', collapseBlobs(run.code)));
       } else {
         var fold = document.createElement('details');
         fold.className = 'code-fold';
         var sum = document.createElement('summary');
-        sum.textContent = 'see the code it ran';
+        sum.textContent = 'شوف الكود اللي شغّله';
         fold.appendChild(sum);
         fold.appendChild(el('pre', 'block-code', collapseBlobs(run.code)));
         t.blocks.appendChild(fold);
@@ -872,7 +872,7 @@
     }
     if (run.output !== undefined && run.output !== null && String(run.output).trim()){
       var exit = (run.exit === null || run.exit === undefined) ? '' : ' \u00b7 exit ' + run.exit;
-      t.blocks.appendChild(el('div', 'block-label', 'what it printed' + exit));
+      t.blocks.appendChild(el('div', 'block-label', 'اللي طبعه' + exit));
       t.blocks.appendChild(el('pre', 'block-out', collapseBlobs(String(run.output))));
     }
     t.blocks.hidden = false;
@@ -1142,7 +1142,7 @@
     else if (ev === 'vault'){ vaultBox(t, data); }
     else if (ev === 'live'){ liveBox(t, data); }
     else if (ev === 'reset'){ resetBox(t, data); }
-    else if (ev === 'failed'){ t.answer.textContent = data.reason || 'That did not finish. Try again.'; scrollDown(); }
+    else if (ev === 'failed'){ t.answer.textContent = data.reason || 'ده ماخلصش. جرّب تاني.'; scrollDown(); }
     else if (ev === 'files'){
       var box = el('div', 'files');
       (data.files || []).forEach(function(f){
@@ -1161,7 +1161,7 @@
         a.setAttribute('href', f.url);
         a.setAttribute('download', f.name);
         box.appendChild(a);
-        box.appendChild(el('span', 'size', f.bytes + ' bytes, kept for a day'));
+        box.appendChild(el('span', 'size', f.bytes + ' بايت، محفوظ ليوم'));
       });
       t.root.appendChild(box);
       scrollDown();
@@ -1177,8 +1177,8 @@
     else if (ev === 'metrics'){
       // Facts about the run only. No step count and no list of what the steps were: the shape of the
       // work stays off the screen.
-      t.meta.textContent = plural(data.llmCalls, 'model call', 'model calls') + ' \u00b7 ' +
-        plural(data.sandboxRuns, 'sandbox run', 'sandbox runs') + ' \u00b7 ' + data.seconds + 's';
+      t.meta.textContent = plural(data.llmCalls, 'نداء موديل', 'نداءات موديل') + ' \u00b7 ' +
+        plural(data.sandboxRuns, 'تشغيل', 'تشغيلات') + ' \u00b7 ' + data.seconds + ' ث';
       t.meta.hidden = !document.body.classList.contains('show-cost');
     }
   }
@@ -1219,7 +1219,7 @@
         dropToken();
         showGate('سجّل الدخول تاني ببريدك.');
         input.value = text; autosize();
-        t.root.appendChild(el('div', 'notice', 'Sign in is required to run this request.'));
+        t.root.appendChild(el('div', 'notice', 'لازم تسجّل دخول عشان تشغّل الطلب ده.'));
         finish();
         return;
       }
@@ -1229,10 +1229,10 @@
           try { j = JSON.parse(txt); if (j && j.error) m = j.error; } catch (e) {}
           // A refusal is never an answer. It says so in its own shape, in the notice style, and the
           // answer slot stays empty.
-          var note = el('div', 'notice', 'Not run: ' + m);
+          var note = el('div', 'notice', 'ماتنفذش: ' + m);
           t.root.appendChild(note);
           if (j && j.need === 'account') showGate('اعمل حساب تشغّل أي حاجة: اكتب بريدك ونبعتلك كود.');
-          if (j && j.blocked === 'automated') showGate('This page is for a person. For a program, create an API key in Settings.');
+          if (j && j.blocked === 'automated') showGate('الصفحة دي لبني آدم. لو برنامج، اعمل مفتاح API من الإعدادات.');
           finish();
         });
       }
@@ -1277,7 +1277,7 @@
       }
       return pump();
     }).catch(function(e){
-      t.root.appendChild(el('div', 'err', 'Stopped: ' + String((e && e.message) || e)));
+      t.root.appendChild(el('div', 'err', 'وقف: ' + String((e && e.message) || e)));
       finish();
     });
 
