@@ -1548,9 +1548,12 @@
     lbl.textContent = word;
     if (founderN){
       // the founder number is Latin digits: isolate it so RTL does not reorder the hash
+      // The separator stays in the Arabic flow; only the number is isolated. Put the dot inside the
+      // LTR span and it lands on the wrong side of the hash, which reads as a clipped word.
+      lbl.appendChild(document.createTextNode(' \u00b7 '));
       var fnum = document.createElement('span');
       fnum.setAttribute('dir', 'ltr');
-      fnum.textContent = ' \u00b7 #' + founderN;
+      fnum.textContent = '#' + founderN;
       lbl.appendChild(fnum);
     }
     // The desktop rail shows the same thing, so the session is never invisible on either layout.
