@@ -782,6 +782,9 @@
     if (turn && src.trim()){
       var list = turn.querySelector('ol.steps'); if (list) list.hidden = true;
       var goal = turn.querySelector('.goal'); if (goal) goal.hidden = true;
+      // Folding the list changes what is visible, so the tag has to be told: it was naming a step a
+      // moment ago and that step is now off the page.
+      paintTag();
     }
     // An answer event with nothing in it must not clear what is already on the page: writing an empty
     // string here would wipe the answer slot and everything a person was reading in it.
@@ -902,7 +905,7 @@
       }
     }
     if (run.output !== undefined && run.output !== null && String(run.output).trim()){
-      var exit = (run.exit === null || run.exit === undefined) ? '' : ' \u00b7 exit ' + run.exit;
+      var exit = (run.exit === null || run.exit === undefined) ? '' : ' \u00b7 خروج ' + run.exit;
       t.blocks.appendChild(el('div', 'block-label', 'اللي طبعه' + exit));
       t.blocks.appendChild(el('pre', 'block-out', collapseBlobs(String(run.output))));
     }
