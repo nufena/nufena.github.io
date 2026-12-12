@@ -697,7 +697,7 @@
   function setPlan(t, d){
     if (d.goal){
       t.goal.hidden = false;
-      t.goal.appendChild(el('b', null, 'Plan'));
+      t.goal.appendChild(el('b', null, 'الخطة'));
       t.goal.appendChild(el('span', null, ' \u00b7 ' + d.goal));
     }
     t.steps.textContent = '';
@@ -769,6 +769,9 @@
   // printed output are not a second answer, so they render as their own blocks under the answer.
   function renderAnswer(node, text){
     var src = String(text || '');
+    // An answer event with nothing in it must not clear what is already on the page: writing an empty
+    // string here would wipe the answer slot and everything a person was reading in it.
+    if (!src.trim()) return;
     var esc = src.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
     var parts = esc.split(/```/);
     var html = '';
@@ -850,10 +853,10 @@
       if (im.ok){
         var img = el('img', 'shot');
         img.setAttribute('src', im.uri);
-        img.setAttribute('alt', 'image from this reply');
+        img.setAttribute('alt', 'صورة من الرد ده');
         t.blocks.insertBefore(img, t.blocks.firstChild);
       } else {
-        var note = el('div', 'notice', 'The picture came through incomplete, so it is not shown. Ask for it again and it will be sent as a file.');
+        var note = el('div', 'notice', 'الصورة وصلت ناقصة، فمش هتتعرض. اطلبها تاني وتبعتهالك كملف.');
         t.blocks.insertBefore(note, t.blocks.firstChild);
       }
     });
@@ -901,8 +904,14 @@
   // about the field: the button says what it does and where the value goes, once.
   function vaultBox(t, d){
     var wrap = el('div', 'vault');
-    wrap.appendChild(el('div', 'vault-title', (d.label || 'Login') + ' login'));
-    var open = el('button', 'vault-save', 'Open the safe page');
+    var vtitle = el('div', 'vault-title');
+    vtitle.appendChild(document.createTextNode('دخول '));
+    var vname = document.createElement('bdi');
+    vname.setAttribute('dir', 'ltr');
+    vname.textContent = d.label || 'الموقع';
+    vtitle.appendChild(vname);
+    wrap.appendChild(vtitle);
+    var open = el('button', 'vault-save', 'افتح صفحة الصندوق الأمن');
     var msg = el('div', 'vault-msg', '');
     wrap.appendChild(open);
     wrap.appendChild(msg);
@@ -910,13 +919,13 @@
     scrollDown();
     open.addEventListener('click', function(){
       open.disabled = true;
-      msg.textContent = 'Opening the safe page\u2026';
+      msg.textContent = 'بفتح صفحة الصندوق\u2026';
       api('POST', '/safe-ticket', { site: d.site, label: d.label || d.site, scope: d.scope || '' })
         .then(function(r){ return r.json(); })
         .then(function(r){
-          if (!r || !r.ticket) throw new Error((r && r.error) || 'No safe page ticket.');
+          if (!r || !r.ticket) throw new Error((r && r.error) || 'مفيش تصريح لصفحة الصندوق.');
           window.open(location.origin + '/safe.html?t=' + encodeURIComponent(r.ticket), '_blank');
-          msg.textContent = 'The safe page takes this one login for ' + (d.label || d.site) + ', in its own tab. The link stops working in ' + (r.minutes || 10) + ' minutes.';
+          msg.textContent = 'صفحة الصندوق بتاخد الدخول ده لـ ' + (d.label || d.site) + '، في تاب لوحدها. اللينك بيقف بعد ' + (r.minutes || 10) + ' دقيقة.';
           open.disabled = false;
         })
         .catch(function(e){ open.disabled = false; msg.textContent = String((e && e.message) || e); });
@@ -943,7 +952,7 @@
       if (!clean) return;
       var img = el('img', 'shot');
       img.setAttribute('src', 'data:image/png;base64,' + clean);
-      img.setAttribute('alt', 'what the site is showing');
+      img.setAttribute('alt', 'اللي الموقع بيعرضه');
       t.root.appendChild(img);
       scrollDown();
     }
@@ -964,7 +973,7 @@
         api('POST', '/safe-ticket', { site: d.site, label: d.label || d.site, mode: 'code', lang: d.lang || '' })
           .then(function(r){ return r.json(); })
           .then(function(r){
-            if (!r || !r.ticket) throw new Error((r && r.error) || 'No safe page ticket.');
+            if (!r || !r.ticket) throw new Error((r && r.error) || 'مفيش تصريح لصفحة الصندوق.');
             window.open(location.origin + '/safe.html?t=' + encodeURIComponent(r.ticket), '_blank');
             msg.textContent = L
               ? '\u0627\u0644\u0635\u0641\u062d\u0629 \u0628\u062a\u0627\u062e\u062f \u0627\u0644\u0643\u0648\u062f \u0644\u0648\u062d\u062f\u0647\u060c \u0648\u0627\u0644\u0644\u064a\u0646\u0643 \u0628\u064a\u0642\u0641\u0644 \u0628\u0639\u062f ' + (r.minutes || 10) + ' \u062f\u0642\u064a\u0642\u0629.'
@@ -1048,16 +1057,16 @@
     var wrap = el('div', 'live');
     var head = el('div', 'live-head');
     head.appendChild(el('span', 'dot'));
-    head.appendChild(el('span', null, "the computer's screen"));
+    head.appendChild(el('span', null, 'شاشة الجهاز'));
     var shot = el('div', 'live-shot');
     var img = el('img');
-    img.setAttribute('alt', "the computer's screen");
+    img.setAttribute('alt', 'شاشة الجهاز');
     shot.appendChild(img);
-    var state = el('div', 'live-state', 'Connecting to the computer...');
+    var state = el('div', 'live-state', 'بوصّل بجهاز الكمبيوتر\u2026');
     var take = el('div', 'live-take');
     take.hidden = true;
-    take.appendChild(el('span', null, 'You are in control. The assistant has stopped and will not act until you hand it back.'));
-    var back = el('button', null, 'Hand it back');
+    take.appendChild(el('span', null, 'التحكم معاك. المساعد وقف ومش هيعمل أي حاجة لحد ما ترجّعهوله.'));
+    var back = el('button', null, 'رجّعهوله');
     take.appendChild(back);
     var typing = el('div', 'live-in');
     var field = el('input');
@@ -1082,12 +1091,12 @@
     function paint(j, ok){
       var st = liveState(j, ok);
       if (st === 'asleep'){
-        say('stale', 'The computer is asleep, so this is not a live picture. Wake it, or send a new request, and the picture starts again. Nothing you tap here reaches it.');
+        say('stale', 'الجهاز نايم، فالصورة دي مش حيّة. صحّيه، أو ابعت طلب جديد، والصورة تبدأ تاني. أي حاجة تدوسها هنا مش بتوصل للجهاز.');
         take.hidden = true;
         return;
       }
       if (st === 'dropped'){
-        say('stale', 'The live picture has dropped: nothing is arriving from the computer. This is a fault rather than a sleeping machine, and the last picture is not live.');
+        say('stale', 'الصورة الحيّة قطعت: مفيش حاجة بتوصل من الجهاز. دي مشكلة في الاتصال مش جهاز نايم، وآخر صورة مش حيّة.');
         take.hidden = true;
         return;
       }
@@ -1095,11 +1104,12 @@
         img.setAttribute('src', 'data:image/jpeg;base64,' + String(j.jpeg).replace(/^data:image\/[a-z]+;base64,/, ''));
         lastSeq = j.seq;
       }
-      var who = (j && j.control) || 'agent';
-      take.hidden = who !== 'person';
+      // A poll that came back with nothing says nothing about who holds control, so it must not hide
+      // a bar that is on the page. Only a real answer moves it.
+      if (j && (j.control === 'person' || j.control === 'agent')) take.hidden = j.control !== 'person';
       say('current', j && j.seq === lastSeq && j.fresh === false
-        ? 'Live, and nothing has changed on the page.'
-        : 'Live. Tap the screen to click where you point.');
+        ? 'حيّة، ومفيش حاجة اتغيرت على الصفحة.'
+        : 'حيّة. دوس على الشاشة عشان تكليك مكان ما بتشاور.');
     }
     function poll(){
       if (dead) return;
@@ -1144,7 +1154,7 @@
   }
 
   function handle(t, ev, data){
-    if (ev === 'status'){ tag.textContent = 'شغّال'; }
+    if (ev === 'status'){ paintTag(); }
     else if (ev === 'plan' || ev === 'code' || ev === 'step' || ev === 'retry' || ev === 'timing'){ return; }
     else if (ev === 'answer'){
       var ex = extractDataImages(data.text);
@@ -1156,7 +1166,14 @@
     else if (ev === 'vault'){ vaultBox(t, data); }
     else if (ev === 'live'){ liveBox(t, data); }
     else if (ev === 'reset'){ resetBox(t, data); }
-    else if (ev === 'failed'){ t.answer.textContent = data.reason || 'ده ماخلصش. جرّب تاني.'; scrollDown(); }
+    else if (ev === 'failed'){
+      // The failure goes under the answer, never over it. A half answer that a person is reading stays
+      // where it is and the failure says what happened below it.
+      var why = el('div', 'err', data.reason || 'ده ماخلصش. جرّب تاني.');
+      if (t.blocks && t.blocks.parentNode === t.root) t.root.insertBefore(why, t.blocks);
+      else t.root.appendChild(why);
+      scrollDown();
+    }
     else if (ev === 'files'){
       var box = el('div', 'files');
       (data.files || []).forEach(function(f){
@@ -1212,6 +1229,24 @@
     });
   })();
 
+  // The drawer tag describes the thread, not the traffic. It may only claim work when something on the
+  // page is visibly working, so an event that renders nothing cannot move it.
+  function paintTag(){
+    if (!busy){ tag.textContent = 'جاهز'; return; }
+    var running = thread.querySelector('.steps li.running');
+    if (running){
+      var rows = running.parentNode.children;
+      tag.textContent = 'خطوة ' + (Array.prototype.indexOf.call(rows, running) + 1);
+      return;
+    }
+    if (thread.querySelector('.working:not(.stopped)')){ tag.textContent = 'شغّال'; return; }
+    // An answer already on the page is visible work even when no step is running.
+    var ans = thread.querySelector('.answer');
+    if (ans && ans.textContent.trim()){ tag.textContent = 'شغّال'; return; }
+    // Nothing on the page is working, so the tag says what the page shows rather than inventing work.
+    tag.textContent = 'جاهز';
+  }
+
   function go(){
     if (busy) return;
     var text = input.value.trim();
@@ -1224,7 +1259,6 @@
   // attempt travels the identical path instead of a special one.
   function run(t, text){
     busy = true; sendBtn.disabled = true;
-    tag.textContent = 'شغّال';
 
     // What the user is told while the request is in flight. It claims only what is true: the request
     // went out and no answer has come back yet. Nothing here pretends to know what the server is doing.
@@ -1237,6 +1271,7 @@
     var label = el('span', 'label', 'بعتّه، مستني الرد');
     work.appendChild(dot); work.appendChild(label);
     t.answer.appendChild(work);
+    paintTag();
     scrollDown();
 
     // Past ten seconds the same word stops being information. It changes once, and stays changed.
@@ -1249,6 +1284,7 @@
       clearTimeout(slow);
       if (stopped) return;
       if (work && work.parentNode) work.parentNode.removeChild(work);
+      paintTag();
     }
 
     // The browser's own failure sentences arrive in English. They are mapped, never pasted inside
@@ -1340,6 +1376,7 @@
         });
         box.appendChild(again);
         t.answer.appendChild(box);
+        paintTag();
         scrollDown();
         finish();
       }
@@ -1374,8 +1411,7 @@
             } else if (ev === 'step' && data){
               if (first){ first = false; clearWork(); }
               setStep(t, data.index, data.status, data);
-              if (data.status === 'running') tag.textContent = 'خطوة ' + (data.index + 1);
-              if (data.status === 'done') tag.textContent = 'شغّال';
+              paintTag();
             } else if (ev === 'model' && data){
               relayModel(data);
             } else if (data){
@@ -1437,7 +1473,7 @@
       clearTimeout(idle);
       clearWork();
       busy = false; sendBtn.disabled = false;
-      tag.textContent = 'جاهز';
+      paintTag();
       input.focus();
       // A guest who just ran something is the person the offer is for, not someone who arrived.
       offerSignIn();
@@ -2053,7 +2089,7 @@
     setToken(tok);
     fetch(WHO_URL, { headers: { authorization: 'Bearer ' + tok } }).then(function(r){
       if (!r.ok){ try { localStorage.removeItem('nufena.token'); } catch (e) {}
-        googleMessage('That sign-in was not accepted. Try again, or use your email and a code.'); return; }
+        googleMessage('تسجيل الدخول ده ماتقبلش. جرّب تاني، أو استخدم بريدك والكود.'); return; }
       return r.json().then(function(j){
         setPerson((j.account && j.account.name) || '', (j.account && j.account.email) || '');
         // The number has to be here on the FIRST render after signing in. The page-load fetch reads
@@ -2067,7 +2103,7 @@
         }
         paintAccount(); paintGreeting(); hideGate();
       });
-    }).catch(function(){ googleMessage('That sign-in did not go through.'); });
+    }).catch(function(){ googleMessage('تسجيل الدخول ده مامشيش.'); });
   })();
 
   // Ask the server whether this deployment is gated at all. A 401 on the diagnostics route means
