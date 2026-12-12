@@ -776,16 +776,6 @@
   // printed output are not a second answer, so they render as their own blocks under the answer.
   function renderAnswer(node, text){
     var src = String(text || '');
-    // The answer is what he came for, so it wins the space: the first real answer folds the step list
-    // and the goal line away. They stay in the DOM one line above, out of the reading path.
-    var turn = node && node.parentNode;
-    if (turn && src.trim()){
-      var list = turn.querySelector('ol.steps'); if (list) list.hidden = true;
-      var goal = turn.querySelector('.goal'); if (goal) goal.hidden = true;
-      // Folding the list changes what is visible, so the tag has to be told: it was naming a step a
-      // moment ago and that step is now off the page.
-      paintTag();
-    }
     // An answer event with nothing in it must not clear what is already on the page: writing an empty
     // string here would wipe the answer slot and everything a person was reading in it.
     if (!src.trim()) return;
@@ -809,6 +799,16 @@
     }
     node.innerHTML = html;
     revealText(node, Math.min(6000, Math.max(1200, src.length * 14)));
+    // The answer is what he came for, so it wins the space: the first real answer folds the step list
+    // and the goal line away. They stay in the DOM one line above, out of the reading path. This runs
+    // after the text is on the page, because the tag reads the page: fold first and the tag sees an
+    // empty answer slot and says جاهز while the answer is right there.
+    var turn = node && node.parentNode;
+    if (turn){
+      var list = turn.querySelector('ol.steps'); if (list) list.hidden = true;
+      var goal = turn.querySelector('.goal'); if (goal) goal.hidden = true;
+      paintTag();
+    }
   }
 
   // The reply arrives whole from the server, so it is drawn progressively here: the person
