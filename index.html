@@ -774,7 +774,11 @@
     out.appendChild(el('summary', null, 'Output' + (d.exit !== null && d.exit !== undefined ? ' \u00b7 exit ' + d.exit : '')));
     out.appendChild(el('pre', null, d.output || '(nothing)'));
     box.appendChild(out);
-    if (d.files && d.files.length) box.appendChild(el('div', 'detail', 'Files: ' + d.files.join(', ')));
+    // No "Files: a, b, c" line here. The step's own file list is the sandbox directory, and the
+    // sandbox is restored from the conversation, so it arrives carrying every file earlier messages
+    // left behind: a run that wrote one file was printed as six, and the answer looked like it had
+    // done work it never did. The files a person can actually download are the chips under the
+    // answer, which come from the run's own files event. The whole set belongs in the Files panel.
     scrollDown();
   }
 
