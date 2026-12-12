@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Nufena · a free assistant that writes and runs code</title>
+<title>Nufena · مساعد مجاني بيكتب كود ويشغّله</title>
 <link rel="canonical" href="https://nufena.github.io/">
 <meta name="build" content="b12101706">
 <meta name="description" content="Nufena is a free assistant that works out numbers, dates, pictures and files: it writes the code, runs it on Linux and shows you the result.">
@@ -167,6 +167,10 @@
   ol.steps{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:16px;overflow:hidden}
   ol.steps li{border-top:1px solid var(--line);padding:11px 14px}
   ol.steps li:first-child{border-top:0}
+  /* An empty bordered box above the answer is worse than no box, and a list with no steps is not a
+     list. The same for hidden: any rule that gives this element a display would beat the attribute. */
+  ol.steps:empty{display:none}
+  ol.steps[hidden]{display:none}
   .row{display:flex;align-items:baseline;gap:9px}
   .dot{width:7px;height:7px;border-radius:50%;background:var(--line);flex:0 0 auto;transform:translateY(-2px)}
   li.running .dot{background:var(--accent);animation:pulse 1.1s infinite}
@@ -327,7 +331,7 @@
   </button>
   <button id="chatsBtn" title="المحادثات">
     <svg class="icon" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>
-    <span class="label">Chats</span>
+    <span class="label">المحادثات</span>
   </button>
   <button id="filesBtn" title="الملفات">
     <svg class="icon" viewBox="0 0 24 24"><path d="M4 7h6l2 2h8v10H4z"/></svg>
@@ -339,7 +343,7 @@
   </button>
   <a id="downloadLink" href="download.html" title="نزّل التطبيق">
     <svg class="icon" viewBox="0 0 24 24"><path d="M12 4v11M7.5 11l4.5 4.5 4.5-4.5M5 20h14"/></svg>
-    <span class="label">Download</span>
+    <span class="label">نزّل التطبيق</span>
   </a>
   <button id="settingsBtn" title="الإعدادات">
     <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></svg>
@@ -365,7 +369,7 @@
     <button class="icon-btn" id="topNew" type="button" title="محادثة جديدة" aria-label="محادثة جديدة">
       <svg class="icon" viewBox="0 0 24 24"><path d="M4 20h4l10-10a2.8 2.8 0 0 0-4-4L4 16v4z"/></svg>
     </button>
-    <button class="acct-btn" id="acctBtn" type="button" title="Chats, files and settings" aria-label="المحادثات والملفات والإعدادات">
+    <button class="acct-btn" id="acctBtn" type="button" title="المحادثات والملفات والإعدادات" aria-label="المحادثات والملفات والإعدادات">
       <span class="who" id="tbWho">?</span>
       <span class="name" id="tbWhoLabel">تسجيل الدخول</span>
     </button>
@@ -401,7 +405,7 @@
       <span id="footNote" dir="auto">البرنامج يعمل في بيئة تجريبية عامة، فلا تشارك كلمات المرور أو الملفات الخاصة.</span>
       <button type="button" id="why" class="why" aria-label="إيه اللي بيكلفه">?</button>
       <span class="build" id="build" hidden>b12101706</span>
-      <a class="aboutlink" id="aboutLink" href="about.html" hidden>About Nufena</a>
+      <a class="aboutlink" id="aboutLink" href="about.html" hidden>عن نفينا</a>
     </div>
   </div>
 </div>
@@ -770,6 +774,13 @@
   // printed output are not a second answer, so they render as their own blocks under the answer.
   function renderAnswer(node, text){
     var src = String(text || '');
+    // The answer is what he came for, so it wins the space: the first real answer folds the step list
+    // and the goal line away. They stay in the DOM one line above, out of the reading path.
+    var turn = node && node.parentNode;
+    if (turn && src.trim()){
+      var list = turn.querySelector('ol.steps'); if (list) list.hidden = true;
+      var goal = turn.querySelector('.goal'); if (goal) goal.hidden = true;
+    }
     // An answer event with nothing in it must not clear what is already on the page: writing an empty
     // string here would wipe the answer slot and everything a person was reading in it.
     if (!src.trim()) return;
@@ -939,7 +950,9 @@
   function resetBox(t, d){
     var L = d.lang === 'ar';
     var wrap = el('div', 'vault');
-    wrap.appendChild(el('div', 'vault-title', (d.label || 'Password') + ' reset'));
+    wrap.appendChild(el('div', 'vault-title', L
+      ? (d.label || 'الباسورد') + ' \u00b7 إعادة تعيين'
+      : (d.label || 'Password') + ' reset'));
     var why = el('div', 'vault-why', d.phase === 'confirm'
       ? (L ? 'ده بيغيّر الباسورد ويحفظ الجديد في الصندوق الأمن، ومش هتشوفه. بعد ما توافق هطلب منك الكود اللي الموقع هيبعته.'
            : 'This changes the password and saves the new one in the safe; you will not see it. Once you press, I ask you for the code the site sends.')
@@ -1156,7 +1169,8 @@
 
   function handle(t, ev, data){
     if (ev === 'status'){ paintTag(); }
-    else if (ev === 'plan' || ev === 'code' || ev === 'step' || ev === 'retry' || ev === 'timing'){ return; }
+    else if (ev === 'plan'){ setPlan(t, data); paintTag(); }
+    else if (ev === 'code' || ev === 'step' || ev === 'retry' || ev === 'timing'){ return; }
     else if (ev === 'answer'){
       var ex = extractDataImages(data.text);
       renderAnswer(t.answer, ex.clean);
@@ -1241,6 +1255,8 @@
       return;
     }
     if (thread.querySelector('.working:not(.stopped)')){ tag.textContent = 'شغّال'; return; }
+    // A list of steps on the page is work the person can see, even before one of them is running.
+    if (thread.querySelector('.steps li')){ tag.textContent = 'شغّال'; return; }
     // An answer already on the page is visible work even when no step is running.
     var ans = thread.querySelector('.answer');
     if (ans && ans.textContent.trim()){ tag.textContent = 'شغّال'; return; }
@@ -1412,6 +1428,12 @@
             } else if (ev === 'step' && data){
               if (first){ first = false; clearWork(); }
               setStep(t, data.index, data.status, data);
+              paintTag();
+            } else if (ev === 'plan' && data){
+              // The plan lands before any step does. It renders where it lands and the working line
+              // stays until a real step takes over, because an empty list and a cleared line would
+              // be a blank screen at the moment the run started.
+              setPlan(t, data);
               paintTag();
             } else if (ev === 'model' && data){
               relayModel(data);
@@ -2081,7 +2103,7 @@
     var m = location.hash.match(/[#&]t=([^&]+)/);
     var bad = (location.search.match(/[?&]signin=([^&]+)/) || [])[1];
     if (bad){
-      googleMessage('That Google sign-in did not complete (' + decodeURIComponent(bad) + '). Try again, or use your email and a code.');
+      googleMessage('دخول جوجل مكمّلش (' + decodeURIComponent(bad) + '). جرّب تاني، أو استخدم بريدك والكود.');
       history.replaceState(null, '', location.pathname);
     }
     if (!m) return;
