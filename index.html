@@ -1602,9 +1602,13 @@
                 return;
               }
               if (wmsg) wmsg.textContent = '';
-              // No noopener: the panel tab is on another origin and cannot see this page's session,
-              // so the only way it can renew its link is to ask the tab that opened it. Cross-origin
-              // opener access is limited to postMessage, which is all this needs.
+              // No noopener, and that is load-bearing. The panel tab is on another origin and cannot
+              // see this page's session, so the only way it can renew its ten-minute link is to ask
+              // the tab that opened it - by postMessage, since cross-origin opener access is limited
+              // to that. Add noopener or noreferrer here and the panel still opens, still looks
+              // right, and silently stops renewing: a person watching their machine loses the
+              // picture ten minutes in. The listener below is the other half of the same deal, and
+              // the origin checks on both sides are what keep a stranger's page out of it.
               window.open(API_BASE + d.url, '_blank');
             })
             .catch(function(){
