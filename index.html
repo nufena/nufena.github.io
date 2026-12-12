@@ -1011,8 +1011,15 @@
   // An unchanged seq with streaming true is still 'current': nothing changed, and the picture is
   // current rather than stale. A frozen frame shown as live is the one thing that would make a
   // person stop trusting the screen.
+  // The server names the state now. Frame age alone could not tell a machine that went to sleep
+  // from a browser that stopped asking, so a crashed browser was reported as a sleeping machine and
+  // sent the person looking in the wrong place. A machine that is up with a stale picture is a
+  // dropped picture; no machine at all is asleep. It is the same server function the panel reads,
+  // so the two screens cannot disagree about one machine. The old test stays as a fallback for an
+  // older server.
   function liveState(frame, ok){
     if (!ok || !frame) return 'dropped';
+    if (frame.state === 'current' || frame.state === 'asleep' || frame.state === 'dropped') return frame.state;
     if (frame.streaming === false) return 'asleep';
     return 'current';
   }
