@@ -1342,6 +1342,24 @@
   // The drawer's own items. They carry their own ids because the rail already owns the names, and a
   // duplicated id would leave the phone's copy with no listener at all: it would close and do nothing.
   document.getElementById('drawerAcct').addEventListener('click', function(){ showAccount(); });
+  // The panel tab cannot mint its own renewal - it is a different origin, so it has no session and
+  // never will. It asks this tab, and this tab answers, because this tab is the one that is signed
+  // in. A message rather than a timer on both sides: the panel is in front and this tab is in the
+  // background most of the time, and a backgrounded tab's timers are throttled to nothing while its
+  // message handler still runs. A link that arrived some other way has no opener, asks nobody, and
+  // dies at ten minutes, which is the point of a ten-minute link.
+  window.addEventListener('message', function(e){
+    if (e.origin !== 'https://nufena-agent.kodeai.workers.dev') return;
+    if (!e.data || e.data.nufena !== 'want-link') return;
+    if (!token()) return;
+    api('/api/machine/viewlink', { method: 'POST' })
+      .then(function(r){ return r.ok ? r.json() : null; })
+      .then(function(d){
+        if (!d || !d.t) return;
+        try { e.source.postMessage({ nufena: 'link', t: d.t, exp: d.exp }, 'https://nufena-agent.kodeai.workers.dev'); } catch (err) {}
+      })
+      .catch(function(){});
+  });
   document.getElementById('dNew').addEventListener('click', function(){ document.getElementById('newChat').click(); });
   document.getElementById('dChats').addEventListener('click', function(){ showChats(); });
   document.getElementById('dFiles').addEventListener('click', function(){ showFiles(); });
@@ -1575,7 +1593,10 @@
                 return;
               }
               if (wmsg) wmsg.textContent = '';
-              window.open(API_BASE + d.url, '_blank', 'noopener');
+              // No noopener: the panel tab is on another origin and cannot see this page's session,
+              // so the only way it can renew its link is to ask the tab that opened it. Cross-origin
+              // opener access is limited to postMessage, which is all this needs.
+              window.open(API_BASE + d.url, '_blank');
             })
             .catch(function(){
               if (!wmsg){ wmsg = el('p', 'muted', ''); b.insertBefore(wmsg, watch); }
