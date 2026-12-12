@@ -324,11 +324,11 @@
     <svg class="icon" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
     <span class="label">محادثة جديدة</span>
   </button>
-  <button id="chatsBtn" title="Conversations">
+  <button id="chatsBtn" title="المحادثات">
     <svg class="icon" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>
     <span class="label">Chats</span>
   </button>
-  <button id="filesBtn" title="Files">
+  <button id="filesBtn" title="الملفات">
     <svg class="icon" viewBox="0 0 24 24"><path d="M4 7h6l2 2h8v10H4z"/></svg>
     <span class="label">الملفات</span>
   </button>
@@ -336,16 +336,16 @@
     <svg class="icon" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8.5 10V7.5a3.5 3.5 0 0 1 7 0V10"/></svg>
     <span class="label">الخزنة</span>
   </button>
-  <a id="downloadLink" href="download.html" title="Download the app">
+  <a id="downloadLink" href="download.html" title="نزّل التطبيق">
     <svg class="icon" viewBox="0 0 24 24"><path d="M12 4v11M7.5 11l4.5 4.5 4.5-4.5M5 20h14"/></svg>
     <span class="label">Download</span>
   </a>
-  <button id="settingsBtn" title="Settings">
+  <button id="settingsBtn" title="الإعدادات">
     <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></svg>
     <span class="label">الإعدادات</span>
   </button>
   <div class="grow"></div>
-  <button id="who" title="Account"><span class="who">?</span><span class="label">Account</span></button>
+  <button id="who" title="الحساب"><span class="who">?</span><span class="label">الحساب</span></button>
 </aside>
 
 
@@ -392,13 +392,13 @@
   <div class="composer-wrap">
     <div class="composer">
       <textarea id="input" rows="1" placeholder="اكتب هنا" autofocus dir="auto"></textarea>
-      <button class="round" id="send" title="Send">
+      <button class="round" id="send" title="ابعت">
         <svg class="icon" viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6"/></svg>
       </button>
     </div>
     <div class="under">
       <span id="footNote" dir="auto">البرنامج يعمل في بيئة تجريبية عامة، فلا تشارك كلمات المرور أو الملفات الخاصة.</span>
-      <button type="button" id="why" class="why" aria-label="what this costs">?</button>
+      <button type="button" id="why" class="why" aria-label="إيه اللي بيكلفه">?</button>
       <span class="build" id="build" hidden>b12101706</span>
       <a class="aboutlink" id="aboutLink" href="about.html" hidden>About Nufena</a>
     </div>
@@ -1071,9 +1071,9 @@
     var typing = el('div', 'live-in');
     var field = el('input');
     field.setAttribute('type', 'text');
-    field.setAttribute('placeholder', 'اكتب هنا ثم اضغط Enter');
+    field.setAttribute('placeholder', 'اكتب هنا ثم دوس إنتر');
     field.setAttribute('autocomplete', 'off');
-    var sendBtn = el('button', null, 'Send');
+    var sendBtn = el('button', null, 'ابعت');
     typing.appendChild(field); typing.appendChild(sendBtn);
     wrap.appendChild(head); wrap.appendChild(shot); wrap.appendChild(state); wrap.appendChild(take); wrap.appendChild(typing);
     t.root.appendChild(wrap);
