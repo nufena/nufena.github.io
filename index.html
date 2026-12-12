@@ -713,8 +713,10 @@
       var row = el('div', 'row');
       row.appendChild(el('span', 'dot'));
       row.appendChild(el('span', 'title', s.title));
-      row.appendChild(el('span', 'kind', s.kind));
-      row.appendChild(el('span', 'state', 'queued'));
+      // The chip names the step's kind in Arabic. An unknown kind keeps the server's own word rather
+      // than a guess, which is the same rule the refusals follow.
+      row.appendChild(el('span', 'kind', ({ code: 'كود', answer: 'رد', plan: 'خطة', search: 'بحث', read: 'قراءة' })[s.kind] || s.kind || ''));
+      row.appendChild(el('span', 'state', 'في الانتظار'));
       li.appendChild(row);
       li.appendChild(el('div', 'detail', s.detail));
       li.appendChild(el('div', 'out'));
