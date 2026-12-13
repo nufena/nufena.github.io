@@ -58,6 +58,8 @@
   .vault-save{margin-top:10px;font:inherit;font-size:13px;border:1px solid #8a5a1a;color:#8a5a1a;
     background:transparent;border-radius:10px;padding:8px 14px;cursor:pointer}
   .vault-save[disabled]{opacity:.5;cursor:default}
+  .vault-link{display:inline-block;margin:8px 0 0;font-size:13px;color:var(--accent);text-decoration:underline}
+  .vault-link[hidden]{display:none}
   .vault-msg{font-size:12.5px;color:#5b6266;margin-top:8px;min-height:1em}
   #openGate{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:9px 18px;border:1px solid #dadce0;border-radius:999px;background:#fff;color:#1f1f1f;font:inherit;font-size:13.5px;font-weight:560;cursor:pointer;text-decoration:none}
   #openGate:hover{background:#f8f9fa}
@@ -964,18 +966,41 @@
     wrap.appendChild(msg);
     t.root.appendChild(wrap);
     scrollDown();
+    // The tab is opened inside the click. Opening it after the ticket arrives is a popup by then,
+    // and the browser blocks it, so the click would end in silence. If it is blocked anyway, the
+    // message carries a link the person can press: there is always a way to the page.
+    var link = el('a', 'vault-link', 'Open the vault page');
+    link.setAttribute('target', '_blank');
+    link.setAttribute('rel', 'noopener');
+    link.hidden = true;
+    wrap.appendChild(link);
     open.addEventListener('click', function(){
       open.disabled = true;
       msg.textContent = 'Opening the vault page\u2026';
-      api('POST', '/safe-ticket', { site: d.site, label: d.label || d.site, scope: d.scope || '' })
+      link.hidden = true;
+      var tab = window.open('', '_blank');
+      api('/safe-ticket', { method: 'POST', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ site: d.site, label: d.label || d.site, scope: d.scope || '' }) })
         .then(function(r){ return r.json(); })
         .then(function(r){
           if (!r || !r.ticket) throw new Error((r && r.error) || 'No ticket for the vault page.');
-          window.open(location.origin + '/safe.html?t=' + encodeURIComponent(r.ticket), '_blank');
-          msg.textContent = 'The vault page takes this sign-in for ' + (d.label || d.site) + ' in its own tab. The link stops working in ' + (r.minutes || 10) + ' minutes.';
+          var url = location.origin + '/safe.html?t=' + encodeURIComponent(r.ticket);
+          var opened = false;
+          if (tab && !tab.closed){ try { tab.location.href = url; opened = true; } catch (e) { opened = false; } }
+          if (!opened){
+            link.href = url;
+            link.hidden = false;
+            msg.textContent = 'The vault page is ready. Your browser blocked the new tab, so open it here:';
+          } else {
+            msg.textContent = 'The vault page takes this sign-in for ' + (d.label || d.site) + ' in its own tab. The link stops working in ' + (r.minutes || 10) + ' minutes.';
+          }
           open.disabled = false;
         })
-        .catch(function(e){ open.disabled = false; msg.textContent = String((e && e.message) || e); });
+        .catch(function(e){
+          if (tab && !tab.closed){ try { tab.close(); } catch (err) {} }
+          open.disabled = false;
+          msg.textContent = String((e && e.message) || e);
+        });
     });
   }
 
@@ -1016,20 +1041,40 @@
       t.root.appendChild(wrap); scrollDown();
       if (open.focus) open.focus();
       showShot(shot);
+      var link = el('a', 'vault-link', L ? 'Open the vault page' : 'Open the safe page for the code');
+      link.setAttribute('target', '_blank');
+      link.setAttribute('rel', 'noopener');
+      link.hidden = true;
+      wrap.appendChild(link);
       open.addEventListener('click', function(){
         open.disabled = true;
         msg.textContent = L ? 'Opening the page\u2026' : 'Opening the safe page\u2026';
-        api('POST', '/safe-ticket', { site: d.site, label: d.label || d.site, mode: 'code', lang: d.lang || '' })
+        link.hidden = true;
+        var tab = window.open('', '_blank');
+        api('/safe-ticket', { method: 'POST', headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ site: d.site, label: d.label || d.site, mode: 'code', lang: d.lang || '' }) })
           .then(function(r){ return r.json(); })
           .then(function(r){
             if (!r || !r.ticket) throw new Error((r && r.error) || 'No ticket for the vault page.');
-            window.open(location.origin + '/safe.html?t=' + encodeURIComponent(r.ticket), '_blank');
-            msg.textContent = L
-              ? 'The page takes the code on its own, and the link stops working in ' + (r.minutes || 10) + ' minutes.'
-              : 'The page takes the code on its own, and the link stops working in ' + (r.minutes || 10) + ' minutes.';
+            var url = location.origin + '/safe.html?t=' + encodeURIComponent(r.ticket);
+            var opened = false;
+            if (tab && !tab.closed){ try { tab.location.href = url; opened = true; } catch (e) { opened = false; } }
+            if (!opened){
+              link.href = url;
+              link.hidden = false;
+              msg.textContent = L ? 'The page is ready. Open it here:' : 'The page is ready. Your browser blocked the new tab, so open it here:';
+            } else {
+              msg.textContent = L
+                ? 'The page takes the code on its own, and the link stops working in ' + (r.minutes || 10) + ' minutes.'
+                : 'The page takes the code on its own, and the link stops working in ' + (r.minutes || 10) + ' minutes.';
+            }
             open.disabled = false;
           })
-          .catch(function(e){ open.disabled = false; msg.textContent = String((e && e.message) || e); });
+          .catch(function(e){
+            if (tab && !tab.closed){ try { tab.close(); } catch (err) {} }
+            open.disabled = false;
+            msg.textContent = String((e && e.message) || e);
+          });
       });
     }
     if (d.phase === 'code' && d.site){
@@ -2214,6 +2259,6 @@
   }).catch(function(){ hideGate(); });
 })();
 </script>
-<script src="nufena-add.js?v=20261213d"></script>
+<script src="nufena-add.js?v=20261213e"></script>
 </body>
 </html>
