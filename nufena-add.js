@@ -573,7 +573,32 @@
     document.head.appendChild(s);
   }
 
-  function start() { injectStyle(); addNav(); }
+  // The page's sign-in card offers Google only, and it is painted over everything, so a person who
+  // signs out has no way back to the one sign-in that works without a mail sender. This puts the
+  // panel's own sign-in inside that card, under the page's own link, and leaves the card's design
+  // alone otherwise.
+  function offerPanelInGate() {
+    var gate = document.getElementById('gate');
+    if (!gate) return;
+    var card = gate.querySelector('.gate-in');
+    if (!card || card.querySelector('[data-nf-panel]')) return;
+    var b = el('button', null, 'Sign in with email and password');
+    b.type = 'button';
+    b.className = 'primary';
+    b.setAttribute('data-nf-panel', '1');
+    b.style.width = '100%';
+    b.style.marginTop = '10px';
+    b.onclick = function () { showSignIn('in'); };
+    card.appendChild(b);
+  }
+
+  function start() {
+    injectStyle(); addNav(); offerPanelInGate();
+    var gate = document.getElementById('gate');
+    if (gate && typeof MutationObserver === 'function') {
+      new MutationObserver(offerPanelInGate).observe(gate, { attributes: true, attributeFilter: ['hidden'] });
+    }
+  }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
   else start();
