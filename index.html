@@ -550,7 +550,12 @@
   var TOKEN_KEY = 'nufena.token';
   function token(){ try { return localStorage.getItem(TOKEN_KEY) || ''; } catch (e) { return ''; } }
   function setToken(v){ try { localStorage.setItem(TOKEN_KEY, v); } catch (e) {} }
-  function dropToken(){ try { localStorage.removeItem(TOKEN_KEY); } catch (e) {} }
+  // Dropping the session drops the conversation it was pointing at: after signing out the id is
+  // either another account's or nothing the next session can continue, and leaving it behind is
+  // what left a person stuck on a conversation the server no longer had.
+  function dropToken(){
+    try { localStorage.removeItem(TOKEN_KEY); localStorage.removeItem(CONV_KEY); } catch (e) {}
+  }
   // The address a person signed in with, so the account control can say who they are. It is a
   // label, not a credential: the token is the credential.
   function email(){ try { return localStorage.getItem('nufena.email') || ''; } catch (e) { return ''; } }
@@ -676,6 +681,12 @@
   // Which saved conversation this page has open. The run is told, so the messages and the files it
   // leaves behind belong to that conversation and come back when it is opened again.
   var CONV_KEY = 'nufena.conversation';
+  // The server's own words when it cannot find the conversation this page is continuing. It comes
+  // back as an ordinary answer with no conversation event, so the id has to be dropped here: keep
+  // it and every later message asks for the same missing conversation and gets the same sentence.
+  // Only this exact refusal clears the id. Any other failure leaves the thread alone, because a
+  // transient error must not lose a conversation that still exists on the server.
+  var LOST_CONVERSATION = /could not find the conversation you are continuing/i;
   var currentConv = '';
   try { currentConv = localStorage.getItem(CONV_KEY) || ''; } catch (e) {}
   function setConv(id){
@@ -1203,6 +1214,8 @@
       showInlineImages(t, ex.images);
       showRunBlocks(t, t.ran);
       scrollDown();
+      // The next message starts a new conversation instead of asking again for a missing one.
+      if (LOST_CONVERSATION.test(ex.clean)) setConv('');
     }
     else if (ev === 'vault'){ vaultBox(t, data); }
     else if (ev === 'live'){ liveBox(t, data); }
