@@ -1,0 +1,458 @@
+/* Added capability for the live Nufena page. It does not restyle anything: every control below is
+   built from the page's own classes and its own CSS variables, and the only new rules are scoped to
+   #panelBody. The session it writes is the page's own session (localStorage['nufena.token']), so
+   signing in here also signs the page in. */
+(function () {
+  'use strict';
+
+  var API = (typeof API_BASE === 'string' && API_BASE) || 'https://nufena-agent.kodeai.workers.dev';
+  var TOKEN_KEY = 'nufena.token';
+
+  function tok() { try { return localStorage.getItem(TOKEN_KEY) || ''; } catch (e) { return ''; } }
+  function setTok(v) { try { if (v) localStorage.setItem(TOKEN_KEY, v); else localStorage.removeItem(TOKEN_KEY); } catch (e) {} }
+  function mail() { try { return localStorage.getItem('nufena.email') || ''; } catch (e) { return ''; } }
+  function setMail(v) { try { if (v) localStorage.setItem('nufena.email', v); else localStorage.removeItem('nufena.email'); } catch (e) {} }
+
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined && text !== null) n.textContent = text;
+    return n;
+  }
+
+  // One place that talks to the server, with the page's session.
+  function call(path, opts) {
+    var o = opts || {};
+    var headers = o.body ? { 'content-type': 'application/json' } : {};
+    if (tok()) headers.authorization = 'Bearer ' + tok();
+    return fetch(API + path, { method: o.method || 'GET', headers: headers, body: o.body ? JSON.stringify(o.body) : undefined })
+      .then(function (res) {
+        return res.text().then(function (txt) {
+          var data = null;
+          try { data = txt ? JSON.parse(txt) : null; } catch (e) { data = { error: txt }; }
+          if (!res.ok) {
+            var err = new Error((data && (data.error || data.message)) || ('HTTP ' + res.status));
+            err.status = res.status;
+            err.data = data || {};
+            throw err;
+          }
+          return data;
+        });
+      });
+  }
+
+  function body() { return document.getElementById('panelBody'); }
+  function open(title) {
+    var p = document.getElementById('panel');
+    document.getElementById('panelTitle').textContent = title;
+    var b = document.getElementById('panelBody');
+    b.innerHTML = '';
+    if (p) p.hidden = false;
+    return b;
+  }
+  // The page's own script is wrapped in an IIFE, so none of its helpers are reachable from here.
+  // Everything below goes through the DOM it already rendered.
+  function shutDrawer() {
+    var d = document.getElementById('drawerWrap');
+    if (d) d.hidden = true;
+  }
+  // The same two things the page's own account control shows: the first letter of the address, and
+  // its local part. Written from the session this module just stored, in the page's own elements.
+  function repaint() {
+    var address = mail();
+    var signed = signedIn();
+    var mark = address ? address.charAt(0).toUpperCase() : (signed ? '\u2713' : '?');
+    var word = signed ? (address ? address.split('@')[0].slice(0, 12) : 'Signed in') : 'Sign in';
+    var who = document.getElementById('tbWho');
+    var lbl = document.getElementById('tbWhoLabel');
+    if (who) who.textContent = mark;
+    if (lbl) lbl.textContent = word;
+    var dwho = document.getElementById('drawerWho');
+    var dname = document.getElementById('drawerName');
+    if (dwho) dwho.textContent = mark;
+    if (dname) dname.textContent = signed ? (address || 'Signed in') : 'Sign in';
+  }
+  function signedIn() { return !!tok(); }
+
+  function primary(label) { var b = el('button', 'primary', label); b.type = 'button'; return b; }
+  function field(labelText, type, placeholder) {
+    var wrap = el('div');
+    wrap.style.margin = '10px 0';
+    wrap.appendChild(el('div', 'lbl', labelText));
+    var i = document.createElement('input');
+    i.type = type;
+    i.placeholder = placeholder || '';
+    i.autocomplete = type === 'password' ? 'current-password' : 'email';
+    i.style.width = '100%';
+    i.style.marginTop = '5px';
+    wrap.appendChild(i);
+    return { wrap: wrap, input: i };
+  }
+
+  // ---------------------------------------------------------------- sign in / create account
+  function showSignIn(mode) {
+    var b = open(mode === 'up' ? 'Create an account' : 'Sign in');
+    var seg = el('div', 'seg');
+    var si = el('button', null, 'Sign in');
+    var su = el('button', null, 'Create account');
+    si.type = su.type = 'button';
+    si.setAttribute('aria-selected', String(mode !== 'up'));
+    su.setAttribute('aria-selected', String(mode === 'up'));
+    si.onclick = function () { showSignIn('in'); };
+    su.onclick = function () { showSignIn('up'); };
+    seg.appendChild(si); seg.appendChild(su);
+    b.appendChild(seg);
+
+    if (signedIn()) {
+      b.appendChild(el('p', 'muted', 'Signed in as ' + (mail() || 'this browser') + '.'));
+      var out = el('button', null, 'Sign out');
+      out.onclick = function () {
+        setTok(''); setMail('');
+        repaint();
+        showSignIn('in');
+      };
+      b.appendChild(out);
+      return;
+    }
+
+    var em = field('Email', 'email', 'you@example.com');
+    var pw = field('Password', 'password', mode === 'up' ? 'At least 10 characters' : '');
+    b.appendChild(em.wrap);
+    b.appendChild(pw.wrap);
+    if (mode === 'up') {
+      var note = el('div', 'note');
+      note.appendChild(el('b', null, 'Two things to know before you sign up.'));
+      note.appendChild(document.createTextNode(' The address is not verified: this deployment has no mail sender, so nothing is sent to you, and nothing important should sit behind this account.'));
+      note.appendChild(document.createTextNode(' There is no password reset: if you forget the password, the account cannot be recovered.'));
+      b.appendChild(note);
+    }
+    var go = primary(mode === 'up' ? 'Create account' : 'Sign in');
+    go.style.marginTop = '14px';
+    var msg = el('div', 'gate-err');
+    msg.hidden = true;
+    b.appendChild(go);
+    b.appendChild(msg);
+
+    function fail(text) { msg.hidden = false; msg.textContent = text; go.disabled = false; go.textContent = mode === 'up' ? 'Create account' : 'Sign in'; }
+    function submit() {
+      var address = String(em.input.value || '').trim();
+      var pass = String(pw.input.value || '');
+      if (!address || address.indexOf('@') < 0) { fail('Type your email address.'); return; }
+      if (pass.length < 10) { fail('The password needs at least 10 characters.'); return; }
+      go.disabled = true;
+      go.textContent = 'One moment…';
+      call(mode === 'up' ? '/auth/signup' : '/auth/login', { method: 'POST', body: { email: address, password: pass } })
+        .then(function (r) {
+          setTok(r.token);
+          setMail(r.email || address);
+          repaint();
+          showKeys();
+        })
+        .catch(function (e) { fail(e.status === 0 ? 'Could not reach the server.' : (e.message || 'That did not work.')); });
+    }
+    go.onclick = submit;
+    pw.input.addEventListener('keydown', function (e) { if (e.key === 'Enter') submit(); });
+    em.input.addEventListener('keydown', function (e) { if (e.key === 'Enter') submit(); });
+  }
+
+  // ---------------------------------------------------------------- API keys
+  function showKeys() {
+    var b = open('API keys');
+    if (!signedIn()) {
+      b.appendChild(el('p', 'muted', 'Sign in first. Keys belong to an account, and nothing is stored until you have one.'));
+      var inb = primary('Sign in');
+      inb.onclick = function () { showSignIn('in'); };
+      b.appendChild(inb);
+      return;
+    }
+
+    b.appendChild(el('p', 'muted', 'A key lets a program use Nufena through the API. It is shown once, when it is created, and the server keeps no copy of it.'));
+
+    // The page has no way out of a session once you are in one, and a person testing their own
+    // password needs one. It is here, in the panel that only exists while signed in.
+    var who = el('div', 'row');
+    who.style.margin = '0 0 10px';
+    var wm = el('div', 'nm', mail() || 'Signed in');
+    wm.style.fontFamily = 'var(--sans)';
+    var so = el('button', null, 'Sign out');
+    so.onclick = function () {
+      setTok(''); setMail('');
+      try { localStorage.removeItem('nufena.apikey'); } catch (e) {}
+      repaint();
+      showSignIn('in');
+    };
+    who.appendChild(wm); who.appendChild(so);
+    b.appendChild(who);
+
+    // usage, read with the key this browser holds
+    var usageBox = el('div');
+    b.appendChild(usageBox);
+    var held = null;
+    try { held = JSON.parse(localStorage.getItem('nufena.apikey') || 'null'); } catch (e) { held = null; }
+    if (held && held.key) {
+      call('/v1/usage', { headers: { authorization: 'Bearer ' + held.key } }).catch(function () { return null; });
+      fetch(API + '/v1/usage', { headers: { authorization: 'Bearer ' + held.key } })
+        .then(function (r) { return r.json(); })
+        .then(function (u) {
+          var stats = el('div', 'stats');
+          var s1 = el('div', 'stat'); s1.appendChild(el('b', null, String(u.calls))); s1.appendChild(el('span', null, 'calls today'));
+          var s2 = el('div', 'stat'); s2.appendChild(el('b', null, String(u.total_tokens))); s2.appendChild(el('span', null, 'tokens today'));
+          stats.appendChild(s1); stats.appendChild(s2);
+          usageBox.appendChild(stats);
+          usageBox.appendChild(el('div', 'note', 'Read with the key this browser holds, counted for the whole account, not per key. ' + (u.day || '')));
+        })
+        .catch(function () {});
+    } else {
+      usageBox.appendChild(el('div', 'note', 'Usage is read with a key and counted for the whole account, not per key. Create a key here and the figures appear.'));
+    }
+
+    // create
+    var nameRow = field('Key name', 'text', 'e.g. laptop');
+    nameRow.input.autocomplete = 'off';
+    b.appendChild(nameRow.wrap);
+    var make = primary('Create a key');
+    b.appendChild(make);
+    var out = el('div');
+    b.appendChild(out);
+    make.onclick = function () {
+      make.disabled = true;
+      make.textContent = 'One moment…';
+      call('/keys', { method: 'POST', body: { label: String(nameRow.input.value || '').trim() || 'key' } })
+        .then(function (r) {
+          try { localStorage.setItem('nufena.apikey', JSON.stringify({ key: r.key, label: r.label, last4: r.last4 })); } catch (e) {}
+          out.innerHTML = '';
+          var warn = el('div', 'once');
+          warn.appendChild(el('b', null, 'This key will never be shown again.'));
+          warn.appendChild(document.createTextNode(' Copy it into the program that will use it. The server does not keep it, so it cannot be recovered.'));
+          out.appendChild(warn);
+          var code = el('div', 'keycode', r.key);
+          out.appendChild(code);
+          var cp = el('button', null, 'Copy');
+          cp.style.marginTop = '8px';
+          cp.onclick = function () {
+            var done = function () { cp.textContent = 'Copied'; setTimeout(function () { cp.textContent = 'Copy'; }, 1600); };
+            if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(r.key).then(done, done);
+            else done();
+          };
+          out.appendChild(cp);
+          listKeys(list);
+        })
+        .catch(function (e) { out.innerHTML = ''; out.appendChild(el('div', 'gate-err', e.message || 'That did not work.')); })
+        .then(function () { make.disabled = false; make.textContent = 'Create a key'; });
+    };
+
+    // list
+    var list = el('div');
+    list.style.marginTop = '14px';
+    b.appendChild(list);
+    listKeys(list);
+
+    function listKeys(host) {
+      host.innerHTML = '';
+      host.appendChild(el('div', 'note', 'Loading…'));
+      call('/keys').then(function (r) {
+        host.innerHTML = '';
+        var keys = (r && r.keys) || [];
+        if (!keys.length) { host.appendChild(el('div', 'note', 'No keys yet.')); return; }
+        keys.forEach(function (k) {
+          var row = el('div', 'row');
+          row.style.borderTop = '1px solid var(--line)';
+          row.style.padding = '9px 0';
+          var nm = el('div', 'nm');
+          nm.appendChild(document.createTextNode((k.label || 'key') + ' ···· ' + (k.last4 || '')));
+          var when = el('span', 'sz', (k.last_used ? 'used ' + String(k.last_used).slice(0, 10) : 'never used'));
+          var del = el('button', null, 'Revoke');
+          del.onclick = function () {
+            del.disabled = true;
+            call('/keys?id=' + encodeURIComponent(k.id), { method: 'DELETE' })
+              .then(function () {
+                try {
+                  var cur = JSON.parse(localStorage.getItem('nufena.apikey') || 'null');
+                  if (cur && cur.last4 === k.last4) localStorage.removeItem('nufena.apikey');
+                } catch (e) {}
+                listKeys(host);
+              })
+              .catch(function () { del.disabled = false; });
+          };
+          row.appendChild(nm); row.appendChild(when); row.appendChild(del);
+          host.appendChild(row);
+        });
+      }).catch(function (e) {
+        host.innerHTML = '';
+        host.appendChild(el('div', 'gate-err', e.message || 'Could not read the keys.'));
+      });
+    }
+  }
+
+  // ---------------------------------------------------------------- Unlimited Use
+  function showUnlimited() {
+    var b = open('Unlimited Use');
+    b.appendChild(el('p', 'muted', 'Unlimited means your own key. Without one, free daily use on ours.'));
+
+    var shared = el('span', 'tag', '—');
+    b.appendChild(shared);
+
+    function step(n, title, why, done) {
+      var s = el('div', 'step' + (done ? ' done' : ''));
+      var num = el('div', 'n', done ? '✓' : String(n));
+      var bd = el('div', 'body');
+      bd.appendChild(el('h3', null, title));
+      bd.appendChild(el('p', null, why));
+      s.appendChild(num); s.appendChild(bd);
+      b.appendChild(s);
+      return bd;
+    }
+
+    var s1 = step(1, 'Sign in', 'Your account is what the setup is stored on.', signedIn());
+    if (signedIn()) s1.querySelector('p').textContent = (mail() || 'Signed in') + '.';
+    else { var sb = el('button', null, 'Sign in'); sb.onclick = function () { showSignIn('in'); }; s1.appendChild(sb); }
+
+    var s2 = step(2, 'Add your own free key (optional)', 'A free key from Google AI Studio or Groq. It stays on your account, and with it there is no daily limit.', false);
+    var row = el('div', 'gate-row');
+    row.style.marginTop = '8px';
+    var kin = document.createElement('input');
+    kin.type = 'password';
+    kin.placeholder = 'AIza… / gsk_…';
+    kin.autocomplete = 'off';
+    var kbtn = el('button', null, 'Save');
+    row.appendChild(kin); row.appendChild(kbtn);
+    var kmsg = el('div', 'note', '');
+    s2.appendChild(row); s2.appendChild(kmsg);
+    kbtn.onclick = function () {
+      if (!signedIn()) { kmsg.textContent = 'Sign in first. Nothing is stored until you do.'; return; }
+      kbtn.disabled = true;
+      kmsg.textContent = 'Checking the key…';
+      call('/provision/key', { method: 'POST', body: { key: String(kin.value || '').trim() } })
+        .then(function () { kin.value = ''; kmsg.textContent = 'Saved. Your key is used first from now on.'; })
+        .catch(function (e) { kmsg.textContent = e.status === 401 ? 'Sign in first.' : (e.message || 'That key did not work.'); })
+        .then(function () { kbtn.disabled = false; });
+    };
+
+    var s3 = step(3, 'Authorise GitHub (optional)', 'Lets this site run GitHub Actions on your own account, the legitimate way. No account is created for you.', false);
+    var gmsg = el('div', 'note', '');
+    s3.appendChild(gmsg);
+
+    var s4 = step(4, 'Start the automatic setup', 'This is the button that would hand the run to the server. It will not start one today, and the reason is right below.', false);
+    var start = el('button', null, 'Start');
+    start.disabled = true;
+    s4.appendChild(start);
+    var why = el('div', 'note');
+    why.appendChild(el('b', null, 'Not built yet.'));
+    why.appendChild(document.createTextNode(' The run would not go anywhere: the server can queue the job, but nothing takes it off the queue and executes it, there is no browser stream, and the GitHub App does not exist yet. So the button is disabled rather than starting a run nobody would finish.'));
+    s4.appendChild(why);
+
+    // live state, where it is available
+    call('/provision/state').then(function (st) {
+      if (!st) return;
+      if (st.shared) shared.textContent = st.shared.left + ' of ' + st.shared.per_day + ' messages left today';
+      if (st.own_key) { kmsg.textContent = 'Using ' + st.own_key; }
+      if (st.github && st.github.configured) {
+        var gb = el('button', null, 'Authorise on GitHub');
+        gb.onclick = function () {
+          call('/provision/github').then(function (r) { if (r && r.install_url) location.href = r.install_url; }).catch(function () {});
+        };
+        s3.appendChild(gb);
+      } else {
+        gmsg.textContent = 'GitHub is not configured on this deployment yet.';
+      }
+    }).catch(function () {
+      shared.textContent = 'Free daily use';
+      gmsg.textContent = 'GitHub is not configured on this deployment yet.';
+    });
+  }
+
+  // ---------------------------------------------------------------- wiring
+  function addNav() {
+    // the drawer: after Settings, before the footer
+    var drawer = document.getElementById('drawer');
+    var foot = drawer ? drawer.querySelector('.drawer-foot') : null;
+    if (drawer && !document.getElementById('dKeys')) {
+      var sep = el('div', 'drawer-sep');
+      drawer.insertBefore(sep, foot);
+      var keys = el('button', null, '');
+      keys.type = 'button'; keys.id = 'dKeys';
+      keys.innerHTML = '<svg class="icon" viewBox="0 0 24 24"><circle cx="8" cy="12" r="4.2"/><path d="M12.2 12H21m-3 0v3.4M15.6 12v2.4"/></svg>API keys';
+      keys.addEventListener('click', function () { shutDrawer(); showKeys(); });
+      drawer.insertBefore(keys, foot);
+      var unl = el('button', null, '');
+      unl.type = 'button'; unl.id = 'dUnl';
+      unl.innerHTML = '<svg class="icon" viewBox="0 0 24 24"><path d="M8.4 15.6C6 15.6 4 12 4 12s2-3.6 4.4-3.6c3.4 0 6.8 7.2 10.2 7.2C20 15.6 22 14 22 12s-2-3.6-3.4-3.6c-3.4 0-6.8 7.2-10.2 7.2z"/></svg>Unlimited Use';
+      unl.addEventListener('click', function () { shutDrawer(); showUnlimited(); });
+      drawer.insertBefore(unl, foot);
+    }
+
+    // the desktop rail: the same two, above the grow spacer
+    var rail = document.getElementById('rail');
+    var grow = rail ? rail.querySelector('.grow') : null;
+    if (rail && !document.getElementById('rKeys')) {
+      var rk = el('button', null, '');
+      rk.type = 'button'; rk.id = 'rKeys'; rk.title = 'API keys';
+      rk.innerHTML = '<svg class="icon" viewBox="0 0 24 24"><circle cx="8" cy="12" r="4.2"/><path d="M12.2 12H21m-3 0v3.4M15.6 12v2.4"/></svg><span class="label">API keys</span>';
+      rk.addEventListener('click', function () { showKeys(); });
+      rail.insertBefore(rk, grow);
+      var ru = el('button', null, '');
+      ru.type = 'button'; ru.id = 'rUnl'; ru.title = 'Unlimited Use';
+      ru.innerHTML = '<svg class="icon" viewBox="0 0 24 24"><path d="M8.4 15.6C6 15.6 4 12 4 12s2-3.6 4.4-3.6c3.4 0 6.8 7.2 10.2 7.2C20 15.6 22 14 22 12s-2-3.6-3.4-3.6c-3.4 0-6.8 7.2-10.2 7.2z"/></svg><span class="label">Unlimited Use</span>';
+      ru.addEventListener('click', function () { showUnlimited(); });
+      rail.insertBefore(ru, grow);
+    }
+
+    // The page's own sign-in affordance: the account row at the top of the drawer. Today it opens a
+    // dialog whose only content is "New sign-in is paused", because the email-code path needs a mail
+    // sender. It now opens the email and password form instead, in the same panel the page already
+    // uses for Settings and Files.
+    var acctRow = document.getElementById('drawerAcct');
+    if (acctRow && !acctRow.dataset.nfBound) {
+      acctRow.dataset.nfBound = '1';
+      acctRow.addEventListener('click', function (e) {
+        if (signedIn()) return;                    // signed in: the page's own account panel is right
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        shutDrawer();
+        showSignIn('in');
+      }, true);
+    }
+  }
+
+  function injectStyle() {
+    if (document.getElementById('nfAddStyle')) return;
+    var s = document.createElement('style');
+    s.id = 'nfAddStyle';
+    // Every rule is scoped to the panel body and uses the page's own tokens, so the page's design
+    // cannot drift: these are the same colours, radii and sizes the page already uses.
+    s.textContent = [
+      '#panelBody .seg{display:flex;gap:4px;background:var(--pill);border-radius:999px;padding:4px;margin:0 0 12px}',
+      '#panelBody .seg button{flex:1;border:0;background:transparent;color:var(--ink-2);font:inherit;font-size:13px;padding:7px;border-radius:999px;cursor:pointer}',
+      '#panelBody .seg button[aria-selected="true"]{background:var(--bg);color:var(--ink);font-weight:560}',
+      '#panelBody .primary{width:100%;border:0;border-radius:12px;background:var(--accent);color:#fff;font:inherit;font-size:13.5px;font-weight:560;padding:10px 16px;cursor:pointer;margin-top:10px}',
+      '#panelBody .primary:disabled{opacity:.5;cursor:default}',
+      '#panelBody .keycode{background:var(--pill);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-family:var(--mono);font-size:12px;line-height:19px;word-break:break-all;color:var(--ink)}',
+      '#panelBody .once{background:var(--accent-soft);color:var(--accent);border-radius:10px;padding:10px 12px;font-size:12.5px;line-height:1.55;margin:10px 0}',
+      '#panelBody .once b{display:block;font-weight:600;margin-bottom:2px}',
+      '#panelBody .stats{display:flex;gap:8px;margin:10px 0}',
+      '#panelBody .stat{flex:1;background:var(--pill);border-radius:10px;padding:10px 12px}',
+      '#panelBody .stat b{display:block;font-size:18px;line-height:1.25;color:var(--ink)}',
+      '#panelBody .stat span{font-size:11.5px;color:var(--ink-3)}',
+      '#panelBody .step{display:flex;gap:10px;padding:12px 0;border-top:1px solid var(--line)}',
+      '#panelBody .step .n{width:22px;height:22px;flex:0 0 22px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;font-size:11.5px;color:var(--ink-3)}',
+      '#panelBody .step.done .n{background:var(--accent-soft);border-color:transparent;color:var(--accent)}',
+      '#panelBody .step .body{flex:1;min-width:0}',
+      '#panelBody .step h3{margin:0 0 3px;font-size:13.5px;font-weight:600;color:var(--ink)}',
+      '#panelBody .step p{margin:0;font-size:12.5px;line-height:1.55;color:var(--ink-3)}',
+      '#panelBody .step .note{margin-top:8px}',
+      '#panelBody .gate-err{margin-top:10px;font-size:12.5px;color:var(--fail)}',
+      '#panelBody .gate-err[hidden]{display:none}',
+      '#panelBody .row .sz{margin-left:8px}',
+      '#panelBody .lbl{font-size:12.5px;color:var(--ink-3);margin:0 0 5px}',
+      '#panelBody input{width:100%;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink);font:inherit;font-size:13px;padding:9px 11px}',
+      '#panelBody input:focus{outline:none;border-color:var(--accent)}',
+      '#panelBody .gate-row input{flex:1;width:auto}'
+    ].join('\n');
+    document.head.appendChild(s);
+  }
+
+  function start() { injectStyle(); addNav(); }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
+  else start();
+})();
