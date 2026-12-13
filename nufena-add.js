@@ -11,6 +11,10 @@
   function tok() { try { return localStorage.getItem(TOKEN_KEY) || ''; } catch (e) { return ''; } }
   function setTok(v) { try { if (v) localStorage.setItem(TOKEN_KEY, v); else localStorage.removeItem(TOKEN_KEY); } catch (e) {} }
   function mail() { try { return localStorage.getItem('nufena.email') || ''; } catch (e) { return ''; } }
+  // The page keeps the conversation it has open in nufena.conversation, and it belongs to whichever
+  // account was signed in when it was made. Signing out leaves it behind otherwise, and the next
+  // message asks the server to continue a conversation that is not this account's.
+  function dropConversation() { try { localStorage.removeItem('nufena.conversation'); } catch (e) {} }
   function setMail(v) { try { if (v) localStorage.setItem('nufena.email', v); else localStorage.removeItem('nufena.email'); } catch (e) {} }
 
   function el(tag, cls, text) {
@@ -107,7 +111,7 @@
       b.appendChild(el('p', 'muted', 'Signed in as ' + (mail() || 'this browser') + '.'));
       var out = el('button', null, 'Sign out');
       out.onclick = function () {
-        setTok(''); setMail('');
+        setTok(''); setMail(''); dropConversation();
         repaint();
         showSignIn('in');
       };
@@ -145,6 +149,10 @@
         .then(function (r) {
           setTok(r.token);
           setMail(r.email || address);
+          // The page's sign-in card is painted over the app and does not watch this token, so it is
+          // taken down here. Without it a person who signs in through this panel sits behind it.
+          var g = document.getElementById('gate');
+          if (g) g.hidden = true;
           repaint();
           showKeys();
         })
@@ -176,7 +184,7 @@
     wm.style.fontFamily = 'var(--sans)';
     var so = el('button', null, 'Sign out');
     so.onclick = function () {
-      setTok(''); setMail('');
+      setTok(''); setMail(''); dropConversation();
       try { localStorage.removeItem('nufena.apikey'); } catch (e) {}
       repaint();
       showSignIn('in');
