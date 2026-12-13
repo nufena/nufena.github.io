@@ -342,12 +342,13 @@
         .then(function () { kbtn.disabled = false; });
     };
 
-    var s3 = step(3, 'Authorise GitHub (optional)', 'Lets this site run GitHub Actions on your own account, the legitimate way. No account is created for you.', false);
-    var gmsg = el('div', 'note', '');
-    s3.appendChild(gmsg);
-
-    var s4 = step(4, 'Start the automatic setup',
-      'Opens a real Google window on our side and builds a free key for you in it. Your password goes to Google, never to this site.', false);
+    // No GitHub step: /provision/github answers configured:false on this deployment, and a numbered
+    // step that cannot be taken is the thing this panel is being fixed for. It comes back the day
+    // the server says configured:true.
+    var s4 = el('div', 'runblock');
+    s4.appendChild(el('h3', null, 'Start the automatic setup'));
+    s4.appendChild(el('p', null, 'Opens a real Google window on our side and builds a free key for you in it. Your password goes to Google, never to this site.'));
+    b.appendChild(s4);
     var startBtn = el('button', null, 'Start');
     startBtn.disabled = true;
     var status = el('div', 'note', 'Checking whether the setup can start…');
@@ -442,17 +443,6 @@
       if (!st) return;
       if (st.shared) shared.textContent = st.shared.left + ' of ' + st.shared.per_day + ' messages left today';
       if (st.own_key) kmsg.textContent = 'Using ' + st.own_key;
-      if (!s3.querySelector('button')) {
-        if (st.github && st.github.configured) {
-          var gb = el('button', null, 'Authorise on GitHub');
-          gb.onclick = function () {
-            call('/provision/github').then(function (r) { if (r && r.install_url) location.href = r.install_url; }).catch(function () {});
-          };
-          s3.appendChild(gb);
-        } else {
-          gmsg.textContent = 'GitHub is not configured on this deployment yet.';
-        }
-      }
       // The server decides when the window may open. It says so in `wait` today and said it in
       // can_start/why_not an hour ago; follow whichever is present rather than assume one.
       var wait = st.wait || null;
@@ -565,6 +555,9 @@
       '#panelBody .gate-err{margin-top:10px;font-size:12.5px;color:var(--fail)}',
       '#panelBody .gate-err[hidden]{display:none}',
       '#panelBody .row .sz{margin-left:8px}',
+      '#panelBody .runblock{margin-top:6px;padding-top:14px;border-top:1px solid var(--line)}',
+      '#panelBody .runblock h3{margin:0 0 3px;font-size:13.5px;font-weight:600;color:var(--ink)}',
+      '#panelBody .runblock p{margin:0 0 10px;font-size:12.5px;line-height:1.55;color:var(--ink-3)}',
       '#panelBody .lbl{font-size:12.5px;color:var(--ink-3);margin:0 0 5px}',
       '#panelBody input{width:100%;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink);font:inherit;font-size:13px;padding:9px 11px}',
       '#panelBody input:focus{outline:none;border-color:var(--accent)}',
