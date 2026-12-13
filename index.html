@@ -689,6 +689,10 @@
   var LOST_CONVERSATION = /could not find the conversation you are continuing/i;
   var currentConv = '';
   try { currentConv = localStorage.getItem(CONV_KEY) || ''; } catch (e) {}
+  // The conversation the running message was sent to, and whether the server answered in a
+  // different one. Module scope because the request and the stream that reads its answer are not
+  // in the same closure.
+  var convSent = '', convChanged = false;
   function setConv(id){
     currentConv = id || '';
     try { if (currentConv) localStorage.setItem(CONV_KEY, currentConv); else localStorage.removeItem(CONV_KEY); } catch (e) {}
@@ -1214,8 +1218,20 @@
       showInlineImages(t, ex.images);
       showRunBlocks(t, t.ran);
       scrollDown();
-      // The next message starts a new conversation instead of asking again for a missing one.
-      if (LOST_CONVERSATION.test(ex.clean)) setConv('');
+      if (LOST_CONVERSATION.test(ex.clean)){
+        // The server refused the old conversation. Its own sentence is on screen, so nothing is
+        // added here; the id is dropped so the next message starts clean.
+        setConv('');
+        convChanged = false;
+      } else if (convChanged){
+        // The server answered in a conversation that is not the one this message was sent to: it
+        // could not continue the old one and started a new one. Said once, above the answer, in the
+        // notice style rather than as an error, because nothing failed.
+        convChanged = false;
+        var lost = el('div', 'notice', 'The earlier conversation could not be continued, so this is a new one.');
+        if (t.answer.parentNode) t.answer.parentNode.insertBefore(lost, t.answer);
+        else t.root.appendChild(lost);
+      }
     }
     else if (ev === 'vault'){ vaultBox(t, data); }
     else if (ev === 'live'){ liveBox(t, data); }
@@ -1375,6 +1391,12 @@
     if (token()) headers.authorization = 'Bearer ' + token();
     if (touched) headers['x-nf-gesture'] = '1';
 
+    // The conversation this message is sent to. If the server answers with a different one it could
+    // not continue this thread and started a new one, and the person is told once, here, because
+    // otherwise the thread simply stops growing and reads as lost work.
+    convSent = currentConv || '';
+    convChanged = false;
+
     var idle = null, midStopped = false;
     var ctl = (typeof AbortController === 'function') ? new AbortController() : null;
     var watchdog = ctl ? setTimeout(function(){ ctl.stalled = true; ctl.abort(); }, RUN_TIMEOUT) : null;
@@ -1467,6 +1489,7 @@
             // The line goes only when something is actually on screen to replace it. A conversation
             // event renders nothing, so clearing on it would hand the user a blank screen again.
             if (ev === 'conversation' && data && data.id){
+              if (convSent && data.id !== convSent) convChanged = true;
               setConv(data.id);
             } else if (ev === 'step' && data && (data.status === 'done' || data.status === 'thin')){
               if (first){ first = false; clearWork(); }
@@ -2191,6 +2214,6 @@
   }).catch(function(){ hideGate(); });
 })();
 </script>
-<script src="nufena-add.js?v=20261213c"></script>
+<script src="nufena-add.js?v=20261213d"></script>
 </body>
 </html>
