@@ -463,7 +463,6 @@
     }
     call('/provision/state').then(applyState).catch(function () {
       status.textContent = 'Could not ask the server whether the setup can start.';
-      gmsg.textContent = 'GitHub is not configured on this deployment yet.';
     });
 
     // Leaving the panel stops the polling but not the run: the server owns it.
