@@ -287,12 +287,16 @@
   // ---------------------------------------------------------------- Unlimited Use
   // The server has the run. The page's job is to start it, show what it is doing, and never claim a
   // step that the server has not reported.
+  // The executor names its own steps, and it has renamed them twice today. Name the step, never a
+  // total: a "3 of 4" that disagrees with /health is a small lie of its own.
   var STEP_NAME = {
-    signin: 'Signing in to Google',
-    open_console: 'Opening the AI console',
-    create_key: 'Creating your key',
-    done: 'Done',
-    verify: 'Waiting for a check only you can pass'
+    signin: 'signing in to Google',
+    open_console: 'opening the AI console',
+    gemini_key: 'creating the Gemini key',
+    groq_key: 'creating the Groq key',
+    create_key: 'creating your key',
+    verify: 'waiting for a check only you can pass',
+    done: 'done'
   };
 
   function showUnlimited() {
@@ -396,7 +400,7 @@
             return;
           }
           if (frameState.ok) {
-            status.textContent = 'Step ' + (Number(run.step || 0) + 1) + ' of 3: ' + name + (run.why ? ' (' + run.why + ')' : '') + '. The window below is yours.';
+            status.textContent = 'Step ' + (Number(run.step || 0) + 1) + ': ' + name + (run.why ? ' (' + run.why + ')' : '') + '. The window below is yours.';
           } else {
             // The server says a run exists, but no picture comes back, so no browser is running.
             // Name that, and never claim a step nobody can see.
@@ -433,27 +437,41 @@
         });
     };
 
-    call('/provision/state').then(function (st) {
+    var recheck = null;
+    function applyState(st) {
       if (!st) return;
       if (st.shared) shared.textContent = st.shared.left + ' of ' + st.shared.per_day + ' messages left today';
       if (st.own_key) kmsg.textContent = 'Using ' + st.own_key;
-      if (st.github && st.github.configured) {
-        var gb = el('button', null, 'Authorise on GitHub');
-        gb.onclick = function () {
-          call('/provision/github').then(function (r) { if (r && r.install_url) location.href = r.install_url; }).catch(function () {});
-        };
-        s3.appendChild(gb);
-      } else {
-        gmsg.textContent = 'GitHub is not configured on this deployment yet.';
+      if (!s3.querySelector('button')) {
+        if (st.github && st.github.configured) {
+          var gb = el('button', null, 'Authorise on GitHub');
+          gb.onclick = function () {
+            call('/provision/github').then(function (r) { if (r && r.install_url) location.href = r.install_url; }).catch(function () {});
+          };
+          s3.appendChild(gb);
+        } else {
+          gmsg.textContent = 'GitHub is not configured on this deployment yet.';
+        }
       }
-      if (st.can_start) {
-        startBtn.disabled = false;
-        status.textContent = st.capacity_line || 'Ready to start.';
+      // The server decides when the window may open. It says so in `wait` today and said it in
+      // can_start/why_not an hour ago; follow whichever is present rather than assume one.
+      var wait = st.wait || null;
+      if (wait && typeof wait.can_press === 'boolean') {
+        startBtn.disabled = !wait.can_press;
+        status.textContent = wait.line || (wait.can_press ? 'Ready to start.' : (wait.why || 'The window is not ready yet.'));
+        if (!wait.can_press && wait.wait_s > 0 && wait.wait_s <= 90) {
+          if (recheck) clearTimeout(recheck);
+          recheck = setTimeout(function () { call('/provision/state').then(applyState).catch(function () {}); }, (wait.wait_s + 1) * 1000);
+        }
+      } else if (typeof st.can_start === 'boolean') {
+        startBtn.disabled = !st.can_start;
+        status.textContent = st.can_start ? (st.capacity_line || 'Ready to start.') : (st.why_not || st.capacity_line || 'The setup cannot start right now.');
       } else {
         startBtn.disabled = true;
-        status.textContent = st.why_not || st.capacity_line || 'The setup cannot start right now.';
+        status.textContent = 'The server did not say whether the setup can start, so the button stays off.';
       }
-    }).catch(function () {
+    }
+    call('/provision/state').then(applyState).catch(function () {
       status.textContent = 'Could not ask the server whether the setup can start.';
       gmsg.textContent = 'GitHub is not configured on this deployment yet.';
     });
