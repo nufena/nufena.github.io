@@ -285,6 +285,16 @@
   }
 
   // ---------------------------------------------------------------- Unlimited Use
+  // The server has the run. The page's job is to start it, show what it is doing, and never claim a
+  // step that the server has not reported.
+  var STEP_NAME = {
+    signin: 'Signing in to Google',
+    open_console: 'Opening the AI console',
+    create_key: 'Creating your key',
+    done: 'Done',
+    verify: 'Waiting for a check only you can pass'
+  };
+
   function showUnlimited() {
     var b = open('Unlimited Use');
     b.appendChild(el('p', 'muted', 'Unlimited means your own key. Without one, free daily use on ours.'));
@@ -294,7 +304,7 @@
 
     function step(n, title, why, done) {
       var s = el('div', 'step' + (done ? ' done' : ''));
-      var num = el('div', 'n', done ? '✓' : String(n));
+      var num = el('div', 'n', done ? '\u2713' : String(n));
       var bd = el('div', 'body');
       bd.appendChild(el('h3', null, title));
       bd.appendChild(el('p', null, why));
@@ -332,20 +342,101 @@
     var gmsg = el('div', 'note', '');
     s3.appendChild(gmsg);
 
-    var s4 = step(4, 'Start the automatic setup', 'This is the button that would hand the run to the server. It will not start one today, and the reason is right below.', false);
-    var start = el('button', null, 'Start');
-    start.disabled = true;
-    s4.appendChild(start);
-    var why = el('div', 'note');
-    why.appendChild(el('b', null, 'Not built yet.'));
-    why.appendChild(document.createTextNode(' The run would not go anywhere: the server can queue the job, but nothing takes it off the queue and executes it, there is no browser stream, and the GitHub App does not exist yet. So the button is disabled rather than starting a run nobody would finish.'));
-    s4.appendChild(why);
+    var s4 = step(4, 'Start the automatic setup',
+      'Opens a real Google window on our side and builds a free key for you in it. Your password goes to Google, never to this site.', false);
+    var startBtn = el('button', null, 'Start');
+    startBtn.disabled = true;
+    var status = el('div', 'note', 'Checking whether the setup can start…');
+    var frameBox = el('div');
+    frameBox.style.marginTop = '10px';
+    s4.appendChild(startBtn);
+    s4.appendChild(status);
+    s4.appendChild(frameBox);
 
-    // live state, where it is available
+    var polling = null;
+    function stopPolling() { if (polling) { clearInterval(polling); polling = null; } }
+
+    // The picture is the only proof that a browser is really there. If it does not come back, the
+    // panel says so instead of naming a step that nothing is running.
+    var frameState = { ok: false, code: 0 };
+    function paintFrame() {
+      return fetch(API + '/provision/frame?t=' + Date.now(), { headers: tok() ? { authorization: 'Bearer ' + tok() } : {} })
+        .then(function (r) {
+          frameState.code = r.status;
+          if (!r.ok) { frameState.ok = false; return null; }
+          frameState.ok = true;
+          return r.blob();
+        })
+        .then(function (blob) {
+          if (!blob) return;
+          var img = frameBox.querySelector('img');
+          var url = URL.createObjectURL(blob);
+          if (!img) {
+            img = document.createElement('img');
+            img.style.cssText = 'display:block;width:100%;border:1px solid var(--line);border-radius:12px;margin-top:4px';
+            img.alt = 'The browser the setup is running in';
+            frameBox.appendChild(img);
+          }
+          var old = img.src;
+          img.src = url;
+          if (old && old.indexOf('blob:') === 0) URL.revokeObjectURL(old);
+        })
+        .catch(function () { frameState.ok = false; });
+    }
+
+    function poll() {
+      call('/provision/run').then(function (r) {
+        var run = (r && r.run) || null;
+        if (!run) return;
+        var name = STEP_NAME[run.state] || run.state;
+        paintFrame().then(function () {
+          if (run.state === 'done') {
+            status.textContent = 'Done. Your key is saved on your account and used first from now on.';
+            stopPolling();
+            return;
+          }
+          if (frameState.ok) {
+            status.textContent = 'Step ' + (Number(run.step || 0) + 1) + ' of 3: ' + name + (run.why ? ' (' + run.why + ')' : '') + '. The window below is yours.';
+          } else {
+            // The server says a run exists, but no picture comes back, so no browser is running.
+            // Name that, and never claim a step nobody can see.
+            status.textContent = 'The server accepted the setup, but the browser picture is not coming back'
+              + (frameState.code ? ' (the frame service answered ' + frameState.code + ')' : '')
+              + '. Nothing is visible yet, so there is nothing to sign in to. This line changes by itself the moment the picture arrives.';
+          }
+        });
+      }).catch(function () {});
+    }
+
+    startBtn.onclick = function () {
+      startBtn.disabled = true;
+      status.textContent = 'Starting…';
+      call('/provision/run', { method: 'POST', body: {} })
+        .then(function (r) {
+          var refused = r && typeof r.dispatched === 'string' && r.dispatched && !/^ok/i.test(r.dispatched);
+          if (!r || !r.ok || refused) {
+            // The server accepted the request and could not start the run. Say that, in those words,
+            // and do not repeat the server's "a window is open" line: no window is open.
+            var why = refused ? String(r.dispatched) : ((r && r.error) || 'no reason given');
+            status.textContent = 'The setup could not start. The server said: "' + why + '". Nothing is running, and nothing was used up.';
+            startBtn.disabled = false;
+            return;
+          }
+          status.textContent = 'Started. Waiting for the browser picture…';
+          stopPolling();
+          polling = setInterval(poll, 2500);
+          poll();
+        })
+        .catch(function (e) {
+          status.textContent = 'The setup could not start: ' + (e.status === 401 ? 'you are not signed in on the server.' : (e.message || 'the server refused it')) + ' Nothing is running.';
+          startBtn.disabled = false;
+        });
+    };
+
     call('/provision/state').then(function (st) {
       if (!st) return;
       if (st.shared) shared.textContent = st.shared.left + ' of ' + st.shared.per_day + ' messages left today';
-      if (st.own_key) { kmsg.textContent = 'Using ' + st.own_key; }
+      if (st.own_key) kmsg.textContent = 'Using ' + st.own_key;
       if (st.github && st.github.configured) {
         var gb = el('button', null, 'Authorise on GitHub');
         gb.onclick = function () {
@@ -355,10 +446,23 @@
       } else {
         gmsg.textContent = 'GitHub is not configured on this deployment yet.';
       }
+      if (st.can_start) {
+        startBtn.disabled = false;
+        status.textContent = st.capacity_line || 'Ready to start.';
+      } else {
+        startBtn.disabled = true;
+        status.textContent = st.why_not || st.capacity_line || 'The setup cannot start right now.';
+      }
     }).catch(function () {
-      shared.textContent = 'Free daily use';
+      status.textContent = 'Could not ask the server whether the setup can start.';
       gmsg.textContent = 'GitHub is not configured on this deployment yet.';
     });
+
+    // Leaving the panel stops the polling but not the run: the server owns it.
+    var observer = new MutationObserver(function () {
+      if (document.getElementById('panel').hidden) { stopPolling(); observer.disconnect(); }
+    });
+    observer.observe(document.getElementById('panel'), { attributes: true, attributeFilter: ['hidden'] });
   }
 
   // ---------------------------------------------------------------- wiring
