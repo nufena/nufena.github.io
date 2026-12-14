@@ -1865,6 +1865,14 @@ if (!MASRI.on) {
     var b = openPanel('Files');
     b.appendChild(el('p', 'muted', 'Your files stay here for next time. The machine does not: every run gets a new machine, so what a run writes stays, but nothing keeps running between messages.'));
     if (said) b.appendChild(el('p', 'muted', said));
+    // The route that works, said where a person looks for what a run left behind: the drawing tool
+    // answers a frame request with one picture or a slideshow, while a program that saves the frames
+    // gives a set this panel can record. Measured: 24 frames in 4.7 s, 260 in 11 s.
+    b.appendChild(el('p', 'muted', 'Making a video? Ask for a program that draws and saves the frames: one picture per frame, with the number in the name. The drawing tool on its own gives you one picture or a slideshow.'));
+    var hintAr = el('p', 'muted', 'عايز فيديو؟ اطلب برنامج يرسم ويحفظ الفريمات: صورة لكل فريم والرقم في الاسم. أداة الرسم لوحدها بتطلع صورة واحدة أو سلايدشو.');
+    hintAr.setAttribute('dir', 'rtl');
+    hintAr.setAttribute('lang', 'ar');
+    b.appendChild(hintAr);
     // One store. The panel lists what GET /files?name=X serves, so a row that disappears here is a
     // name the fetch route no longer has. Listing the conversation's copy instead left a person
     // looking at a file they could not delete: it left the panel and stayed in the workspace.
