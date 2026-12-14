@@ -100,6 +100,84 @@
     return { wrap: wrap, input: i };
   }
 
+  // ---------------------------------------------------------------- the account, and leaving it
+  // Until tonight nobody could create an account from this page. Now they can, in about twenty
+  // seconds, which means there are real accounts here and each one needs a way out. The delete is
+  // here, in the panel that only exists while signed in, and it says what goes before it goes.
+  function showAccount() {
+    var b = open('Account');
+    var who = el('div', 'row');
+    who.style.margin = '0 0 12px';
+    var wm = el('div', 'nm', mail() ? maskMail(mail()) : 'Signed in');
+    wm.style.fontFamily = 'var(--sans)';
+    var so = el('button', null, 'Sign out');
+    so.type = 'button';
+    so.onclick = function () {
+      setTok(''); setMail(''); dropConversation();
+      try { localStorage.removeItem('nufena.apikey'); } catch (e) {}
+      repaint();
+      showSignIn('in');
+    };
+    who.appendChild(wm); who.appendChild(so);
+    b.appendChild(who);
+
+    var d = el('div');
+    d.style.borderTop = '1px solid var(--line)';
+    d.style.marginTop = '6px';
+    d.style.paddingTop = '12px';
+    d.appendChild(el('h3', null, 'Delete this account'));
+    d.querySelector('h3').style.cssText = 'margin:0 0 6px;font-size:13.5px;font-weight:600;color:var(--ink)';
+    d.appendChild(el('p', 'muted', 'Deleting removes your account and password, the address you signed in with, every conversation Nufena kept for you, the files it kept for you, your saved memory rules and your API keys. Any session that is open now stops working, including on other devices.'));
+    var kept = el('p', 'muted', 'What stays: files a run wrote sit in a store that keeps them for a day and then drops them on its own; the links to them are deleted with everything else. The per-day usage counters, which are not about you as a person, are left alone. It cannot be undone: signing in with this address afterwards creates a new, empty account.');
+    kept.style.marginTop = '6px';
+    d.appendChild(kept);
+
+    var conf = field('Type ' + (mail() || 'your address') + ' to confirm', 'email', mail() || 'you@example.com');
+    d.appendChild(conf.wrap);
+    var go = primary('Delete my account');
+    go.disabled = true;
+    var msg = el('p', 'muted', '');
+    msg.hidden = true;
+    conf.input.addEventListener('input', function () {
+      go.disabled = conf.input.value.trim().toLowerCase() !== String(mail() || '').toLowerCase();
+    });
+    go.onclick = function () {
+      go.disabled = true;
+      go.textContent = 'Deleting...';
+      fetch(API + '/auth/account/delete', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', authorization: 'Bearer ' + tok() },
+        body: JSON.stringify({ confirm: conf.input.value.trim() }),
+      }).then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, j: j }; }); })
+        .then(function (res) {
+          if (!res.ok) {
+            msg.hidden = false;
+            msg.textContent = res.j.error || 'The account was not deleted.';
+            go.disabled = false;
+            go.textContent = 'Delete my account';
+            return;
+          }
+          setTok(''); setMail(''); dropConversation();
+          try { localStorage.removeItem('nufena.apikey'); } catch (e) {}
+          repaint();
+          var done = open('Account deleted');
+          done.appendChild(el('p', null, 'Your account is deleted, and the session that was open is closed. Signing in with this address now creates a new account with nothing in it.'));
+          var again = primary('Create a new account');
+          again.onclick = function () { showSignIn('up'); };
+          done.appendChild(again);
+        })
+        .catch(function () {
+          msg.hidden = false;
+          msg.textContent = 'The page could not reach the server, so nothing was deleted.';
+          go.disabled = false;
+          go.textContent = 'Delete my account';
+        });
+    };
+    d.appendChild(go);
+    d.appendChild(msg);
+    b.appendChild(d);
+  }
+
   // ---------------------------------------------------------------- sign in / create account
   function showSignIn(mode) {
     var b = open(mode === 'up' ? 'Create an account' : 'Sign in');
@@ -583,11 +661,12 @@
     if (acctRow && !acctRow.dataset.nfBound) {
       acctRow.dataset.nfBound = '1';
       acctRow.addEventListener('click', function (e) {
-        if (signedIn()) return;                    // signed in: the page's own account panel is right
+        // Signed in, this opens the account panel that has the way out of the account in it. Signed
+        // out, it opens the form that gets you in.
         e.preventDefault();
         e.stopImmediatePropagation();
         shutDrawer();
-        showSignIn('in');
+        if (signedIn()) showAccount(); else showSignIn('in');
       }, true);
     }
   }
