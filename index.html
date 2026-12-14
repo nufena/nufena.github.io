@@ -1651,6 +1651,31 @@
     var m = (e && e.message) ? String(e.message) : '';
     return 'That was not deleted' + (m ? ': ' + m : '.') + ' Nothing changed. Try again.';
   }
+  function nfmt(n){
+    return String(n == null ? 0 : n).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  }
+  // The cap cuts a long file when it is saved, and the listing says which ones were cut. A row that
+  // printed only the stored size made a cut picture and a whole one look identical.
+  function sizeLine(f){
+    if (!f) return '';
+    var stored = (typeof f.chars === 'number') ? f.chars : f.bytes;
+    if (f.truncated){
+      var had = (typeof f.of === 'number') ? f.of : null;
+      return (had ? (nfmt(stored) + ' of ' + nfmt(had)) : nfmt(f.bytes) + ' bytes') + ', cut when it was saved';
+    }
+    return nfmt(f.bytes) + ' bytes';
+  }
+  // The worker answers a delete with what actually left, by name. Passing that on is the difference
+  // between a row blinking out and a person knowing it worked.
+  function saidDeleted(j, asked){
+    var names = (j && j.names) || [];
+    var n = (j && typeof j.deleted === 'number') ? j.deleted : (names.length || 0);
+    if (n > 0 && names.length === 1) return 'Deleted ' + names[0] + '.';
+    if (n > 0 && names.length > 1) return 'Deleted ' + n + ' files: ' + names.slice(0, 4).join(', ') + (names.length > 4 ? ', and more' : '') + '.';
+    if (n > 0) return 'Deleted ' + n + ' files.';
+    if (asked) return 'Nothing was deleted: the server did not have ' + asked + '.';
+    return 'Nothing was deleted: the server had no files to remove.';
+  }
 
   function openPanel(title){
     panelTitle.textContent = title;
@@ -1719,9 +1744,10 @@
   document.getElementById('filesBtn').addEventListener('click', function(){ showFiles(); });
   document.getElementById('settingsBtn').addEventListener('click', function(){ showSettings(); });
 
-  function showFiles(){
+  function showFiles(said){
     var b = openPanel('Files');
     b.appendChild(el('p', 'muted', 'Your files stay here for next time. The machine does not: every run gets a new machine, so what a run writes stays, but nothing keeps running between messages.'));
+    if (said) b.appendChild(el('p', 'muted', said));
     var listUrl = currentConv ? ('/conversation-files?id=' + encodeURIComponent(currentConv)) : '/files';
     // Deleting has to reach both places a file can sit in: the workspace the next run restores, and
     // the saved conversation it was written in. Asking only one of them left the row on screen.
@@ -1734,12 +1760,14 @@
         : '';
       return api(ws, { method: 'DELETE' }).then(function(r){
         if (!r.ok) return whyNot(r).then(function(m){ throw new Error(m); });
-        return conv ? api(conv, { method: 'DELETE' }).then(function(r2){
-          if (!r2.ok) return whyNot(r2).then(function(m){
-            throw new Error('the file left the workspace, but its copy in this chat did not: ' + m);
-          });
-          return null;
-        }) : null;
+        return r.json().catch(function(){ return null; }).then(function(j){
+          return conv ? api(conv, { method: 'DELETE' }).then(function(r2){
+            if (!r2.ok) return whyNot(r2).then(function(m){
+              throw new Error('the file left the workspace, but its copy in this chat did not: ' + m);
+            });
+            return j;
+          }) : j;
+        });
       });
     };
     api(listUrl).then(function(r){
@@ -1758,13 +1786,13 @@
       files.forEach(function(f){
         var row = el('div', 'row');
         row.appendChild(el('span', 'nm', f.name));
-        row.appendChild(el('span', 'sz', (f.bytes || 0) + ' bytes'));
+        row.appendChild(el('span', 'sz', sizeLine(f)));
         var del = el('button', null, 'Delete');
         var rowMsg = el('span', 'sz bad', '');
         del.addEventListener('click', function(){
           del.disabled = true;
           rowMsg.textContent = '';
-          delOne(f.name).then(function(){ showFiles(); }).catch(function(e){
+          delOne(f.name).then(function(j){ showFiles(saidDeleted(j, f.name)); }).catch(function(e){
             del.disabled = false;
             rowMsg.textContent = notDone(e);
           });
@@ -1778,7 +1806,7 @@
       all.addEventListener('click', function(){
         all.disabled = true;
         allNote.textContent = '';
-        delOne('').then(function(){ showFiles(); }).catch(function(e){
+        delOne('').then(function(j){ showFiles(saidDeleted(j, '')); }).catch(function(e){
           all.disabled = false;
           allNote.textContent = notDone(e);
         });
