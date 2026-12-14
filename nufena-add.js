@@ -180,15 +180,24 @@
     var bodyEl = document.getElementById('panelBody');
     var titleEl = document.getElementById('panelTitle');
     if (!panel || !bodyEl || !titleEl || !window.MutationObserver) return;
-    var add = function () {
+    var add = function (retries) {
       if (!signedIn()) return;
       if (String(titleEl.textContent || '').trim() !== 'Account') return;
       if (document.getElementById('nfDeleteBlock')) return;
-      if (!bodyEl.textContent) return;
+      // The panel is filled in after its title changes, so an early look finds an empty body. Rather
+      // than guess the timing, look again a couple of times: a missing delete button is the one
+      // failure that leaves a person with no way out.
+      if (!bodyEl.textContent || !bodyEl.children.length) {
+        if (retries !== false) {
+          setTimeout(function () { add(false); }, 250);
+          setTimeout(function () { add(false); }, 800);
+        }
+        return;
+      }
       bodyEl.appendChild(deleteBlock());
     };
-    new MutationObserver(add).observe(panel, { childList: true, subtree: true, characterData: true });
-    new MutationObserver(add).observe(titleEl, { childList: true, characterData: true, subtree: true });
+    new MutationObserver(function () { add(); }).observe(panel, { childList: true, subtree: true, characterData: true });
+    new MutationObserver(function () { add(); }).observe(titleEl, { childList: true, characterData: true, subtree: true });
   }
 
   // ---------------------------------------------------------------- sign in / create account
