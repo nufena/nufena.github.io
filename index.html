@@ -773,10 +773,12 @@
       showGate(String((e && e.message) || e));
     });
   }
-  sendCodeBtn.addEventListener('click', sendCode);
-  signInBtn.addEventListener('click', signIn);
-  emailIn.addEventListener('keydown', function(e){ if (e.key === 'Enter'){ e.preventDefault(); sendCode(); } });
-  codeIn.addEventListener('keydown', function(e){ if (e.key === 'Enter'){ e.preventDefault(); signIn(); } });
+  // The code route's controls only exist while a sender does. A page that assumes them throws here
+  // and takes every listener wired after it with it, which is how the password form went dead.
+  if (sendCodeBtn) sendCodeBtn.addEventListener('click', sendCode);
+  if (signInBtn) signInBtn.addEventListener('click', signIn);
+  if (emailIn) emailIn.addEventListener('keydown', function(e){ if (e.key === 'Enter'){ e.preventDefault(); if (sendCodeBtn) sendCode(); } });
+  if (codeIn) codeIn.addEventListener('keydown', function(e){ if (e.key === 'Enter'){ e.preventDefault(); if (signInBtn) signIn(); } });
 
   // Which saved conversation this page has open. The run is told, so the messages and the files it
   // leaves behind belong to that conversation and come back when it is opened again.
@@ -2772,6 +2774,6 @@
   }).catch(function(){ hideGate(); });
 })();
 </script>
-<script src="nufena-add.js?v=20261214j"></script>
+<script src="nufena-add.js?v=20261214k"></script>
 </body>
 </html>
