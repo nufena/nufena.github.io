@@ -1473,6 +1473,8 @@
 
     var headers = { 'content-type': 'application/json' };
     if (token()) headers.authorization = 'Bearer ' + token();
+    var vid = visitorId();
+    if (vid) headers['x-nufena-visitor'] = vid;
     if (touched) headers['x-nf-gesture'] = '1';
 
     // The conversation this message is sent to. If the server answers with a different one it could
@@ -1749,10 +1751,30 @@
     };
   }
 
+  // A visitor who has not signed in still gets one message, and the worker can only give it to a
+  // visitor it can recognise. This is a random string made once and kept in local storage: no
+  // fingerprinting, no device hints, nothing about the person in it. Clearing storage makes a new
+  // id, which is why the worker also counts the free message against the network the request came
+  // from, so a new id from the same place does not refill it.
+  function visitorId(){
+    try {
+      var k = 'nufena.vid';
+      var v = localStorage.getItem(k);
+      if (!v) {
+        var bytes = new Uint8Array(16);
+        if (window.crypto && crypto.getRandomValues) crypto.getRandomValues(bytes); else for (var i = 0; i < 16; i += 1) bytes[i] = Math.floor(Math.random() * 256);
+        v = Array.prototype.map.call(bytes, function(b){ return ('0' + b.toString(16)).slice(-2); }).join('');
+        localStorage.setItem(k, v);
+      }
+      return v;
+    } catch (e) { return ''; }
+  }
   function api(path, opts){
     var o = opts || {};
     o.headers = o.headers || {};
     if (token()) o.headers.authorization = 'Bearer ' + token();
+    var vid = visitorId();
+    if (vid) o.headers['x-nufena-visitor'] = vid;
     return fetch((API_BASE || '') + path, o);
   }
   // A request can fail in two ways that look the same to the person: the browser can refuse it
@@ -2637,6 +2659,6 @@
   }).catch(function(){ hideGate(); });
 })();
 </script>
-<script src="nufena-add.js?v=20261214g"></script>
+<script src="nufena-add.js?v=20261214h"></script>
 </body>
 </html>
