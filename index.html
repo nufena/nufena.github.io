@@ -394,7 +394,7 @@
       <h1 id="greet">Hello</h1>
       <p class="lede">Ask anything: work out numbers, draw a picture, or put a file together. Free.</p>
       <div class="chips">
-        <button class="chip" dir="rtl" lang="ar" data-prompt="ارسملي صورة لنهر النيل بقارب شراعي">ارسملي صورة</button>
+        <button class="chip" data-prompt="Draw a sailboat on the Nile at sunset, then tell me what you drew.">Draw a picture</button>
         <button class="chip" data-prompt="Write a Python script that prints the first 10 primes after 1000, then check the list with a second script.">Run a program</button>
         <button class="chip" data-prompt="What weekday was 2031-03-14? Prove it with code, then tell me in one line.">Work out a date</button>
         <button class="chip" data-prompt="Write the first 20 Fibonacci numbers to a file, then read the file back and print only the even ones.">Make me a file</button>
@@ -409,15 +409,15 @@
 
   <div class="composer-wrap">
     <div class="composer">
-      <textarea id="input" rows="1" placeholder="Type here" autofocus dir="auto"></textarea>
+      <textarea id="input" rows="1" placeholder="Draw a fox in the snow, or work out what weekday 14 March 2031 is" autofocus dir="auto"></textarea>
       <button class="round" id="send" title="Send">
         <svg class="icon" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg>
       </button>
     </div>
     <div class="under">
-      <span id="masriLine" dir="rtl" lang="ar">اكتب سؤالك بالعربي وهرد عليك بالمصري</span>
+      <span id="masriLine" dir="auto">Ask in English or Arabic. The answer comes in the language you ask in.</span>
       <span id="footNote" dir="auto">The program runs in a public test environment, so do not share passwords or private files.</span>
-      <span id="modelLine" dir="auto">Nufena runs on Cebalrai &middot; <span dir="rtl" lang="ar">نُفِنا شغّالة على Cebalrai</span></span>
+      <span id="modelLine" dir="auto">Nufena runs on Cebalrai</span>
       <button type="button" id="why" class="why" aria-label="What it costs">?</button>
       <span class="build" id="build" hidden>b12101706</span>
       <a class="aboutlink" id="aboutLink" href="about.html" hidden>About Nufena</a>
@@ -1442,18 +1442,17 @@ if (!MASRI.on) {
       paintTag();
     }
 
-    // The browser's own failure sentences arrive in English. They are mapped, never pasted inside
-    // an Arabic sentence as they are.
-    // A dropped connection and a run that stopped are different things, and the person reads the
-    // answer in Arabic, so both sentences are Arabic and neither is the browser's English. When the
-    // page cannot tell them apart it says that instead of picking one.
+    // The browser's own failure sentences arrive in English and are never pasted through as they
+    // are: each one is mapped to a sentence that says what happened and what to do about it.
+    // A dropped connection and a run that stopped are different things. When the page cannot tell
+    // them apart it says that instead of picking one.
     function errText(e){
       var m = String((e && e.message) || e || '');
       if (/failed to fetch|networkerror|load failed|network request failed|fetch failed/i.test(m))
-        return 'الاتصال قطع قبل ما الرد يخلص. مش باين إذا كان الشغل خلص ولا لأ، فابعت تاني لو محتاج النتيجة.';
+        return 'The connection dropped before the answer finished. It is not clear whether the work completed, so send it again if you need the result.';
       if (/abort/i.test(m))
-        return 'الطلب أخد وقت أطول من اللي الصفحة بتستناه، فالصفحة لغته من عندها. ابعت تاني.';
-      return 'حصل خطأ والصفحة مش عارفة إذا كان الاتصال قطع ولا الشغل وقف. التفاصيل في العنوان اللي على الرسالة.';
+        return 'The request took longer than this page waits, so the page stopped listening. Send it again.';
+      return 'Something went wrong, and the page cannot tell whether the connection dropped or the work stopped. The details are in the title on the message.';
     }
 
     // The server's refusals are English too. The ones this app actually produces get an Arabic
@@ -1533,7 +1532,7 @@ if (!MASRI.on) {
       function stallOut(){
         var box = el('div', 'working stopped');
         box.setAttribute('role', 'status');
-        box.appendChild(el('span', 'label', 'الرد بدأ وبعدين سكت خالص، فالصفحة وقفت تستنى. اللي وصل فوق زي ما هو.'));
+        box.appendChild(el('span', 'label', 'The answer started and then went quiet, so the page stopped waiting. What arrived is above, unchanged.'));
         var again = el('button', 'retry', 'Try again');
         again.type = 'button';
         // The half answer stays where it is and is marked as stopped. The second attempt is a new
@@ -1614,7 +1613,7 @@ if (!MASRI.on) {
         clearTimeout(slow);
         if (dot.parentNode) dot.parentNode.removeChild(dot);
         work.className = 'working stopped';
-        label.textContent = 'الرد بدأ وبعدين وقف في النص، فمكمّلش. اللي وصل فوق زي ما هو، وابعت تاني لو محتاج الباقي.';
+        label.textContent = 'The answer stopped halfway and never finished. What arrived is above; send it again if you need the rest.';
         var again = el('button', 'retry', 'Try again');
         again.type = 'button';
         again.addEventListener('click', function(){
@@ -1887,10 +1886,6 @@ if (!MASRI.on) {
     // answers a frame request with one picture or a slideshow, while a program that saves the frames
     // gives a set this panel can record. Measured: 24 frames in 4.7 s, 260 in 11 s.
     b.appendChild(el('p', 'muted', 'Making a video? Ask for a program that draws and saves the frames: one picture per frame, with the number in the name. The drawing tool on its own gives you one picture or a slideshow.'));
-    var hintAr = el('p', 'muted', 'عايز فيديو؟ اطلب برنامج يرسم ويحفظ الفريمات: صورة لكل فريم والرقم في الاسم. أداة الرسم لوحدها بتطلع صورة واحدة أو سلايدشو.');
-    hintAr.setAttribute('dir', 'rtl');
-    hintAr.setAttribute('lang', 'ar');
-    b.appendChild(hintAr);
     // One store. The panel lists what GET /files?name=X serves, so a row that disappears here is a
     // name the fetch route no longer has. Listing the conversation's copy instead left a person
     // looking at a file they could not delete: it left the panel and stayed in the workspace.
@@ -2557,6 +2552,6 @@ if (!MASRI.on) {
   }).catch(function(){ hideGate(); });
 })();
 </script>
-<script src="nufena-add.js?v=20261214c"></script>
+<script src="nufena-add.js?v=20261214d"></script>
 </body>
 </html>
