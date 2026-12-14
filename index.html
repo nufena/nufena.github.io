@@ -2610,6 +2610,30 @@
   // Google sign-in is a full-page redirect with PKCE. There is no iframe, no popup and no
   // third-party cookie in the path, because the GSI endpoint renders blank when it is loaded as a
   // page or when cookies are blocked, and that is what a person on a phone hits.
+  // What sign-in can actually do here, asked of the worker rather than assumed by the page. A door
+  // that cannot open is worse than no door: it takes the person's address and answers with a
+  // sentence about a missing sender.
+  (function askMethods(){
+    var emailRow = document.getElementById('emailIn');
+    var sendRow = document.getElementById('sendCode');
+    var show = function (m) {
+      var google = !!(m && m.google);
+      var email = !!(m && m.email);
+      var gB = document.getElementById('googleBlock');
+      if (gB) gB.hidden = !google;
+      if (emailRow) emailRow.hidden = !email;
+      if (sendRow) sendRow.hidden = !email;
+      if (!email && !google) {
+        var err = document.getElementById('gateErr');
+        if (err) { err.textContent = 'Sign-in is not available right now. Nothing on this page can open a session until it is.'; err.hidden = false; }
+      }
+    };
+    fetch((API_BASE || '') + '/auth/methods', { headers: { accept: 'application/json' } })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (m) { if (m) show(m); })
+      .catch(function () {});
+  })();
+
   var gBlock = document.getElementById('googleBlock');
   if (gBlock) gBlock.hidden = !GOOGLE_READY;
   var gsiLink = document.getElementById('gsi');
@@ -2659,6 +2683,6 @@
   }).catch(function(){ hideGate(); });
 })();
 </script>
-<script src="nufena-add.js?v=20261214h"></script>
+<script src="nufena-add.js?v=20261214i"></script>
 </body>
 </html>
