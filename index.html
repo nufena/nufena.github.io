@@ -1677,6 +1677,100 @@
     return 'Nothing was deleted: the server had no files to remove.';
   }
 
+  // ---- a frame set in the workspace becomes a real mp4, in this page ----
+  // A run can leave one picture per frame, named in order. The page fetches those pictures by name
+  // from the same store the Files panel lists, draws them onto a canvas and records it. Chrome
+  // records mp4 itself, so there is no library and no server step. The numbers printed afterwards
+  // are read back from the file that was produced, not from what the recorder was asked for.
+  function frameSet(files){
+    var groups = {};
+    files.forEach(function(f){
+      var m = String(f.name).match(/^(.*?)(\d+)\.(png|jpe?g|webp)$/i);
+      if (!m) return;
+      var key = m[1] + '|' + m[3].toLowerCase();
+      (groups[key] = groups[key] || []).push({ n: Number(m[2]), name: f.name });
+    });
+    var best = null;
+    Object.keys(groups).forEach(function(k){
+      var g = groups[k];
+      if (g.length >= 2 && (!best || g.length > best.length)) best = g;
+    });
+    if (!best) return null;
+    best.sort(function(a, b){ return a.n - b.n; });
+    return best.map(function(x){ return x.name; });
+  }
+
+  function mp4Here(){
+    return typeof MediaRecorder !== 'undefined' && typeof MediaRecorder.isTypeSupported === 'function' &&
+      MediaRecorder.isTypeSupported('video/mp4;codecs=avc1.42001f');
+  }
+
+  function decodeFrameBytes(buf, type){
+    if (typeof ImageDecoder !== 'undefined'){
+      var dec = new ImageDecoder({ data: buf, type: type });
+      return dec.tracks.ready.then(function(){ return dec.decode({ frameIndex: 0 }); }).then(function(d){ return d.image; });
+    }
+    return createImageBitmap(new Blob([buf], { type: type }));
+  }
+
+  // The clip runs at the rate the frames are drawn at. If the browser cannot keep that rate, the
+  // file comes out slower and the caller prints the rate measured from the file, never the wish.
+  function makeVideo(names, fps, progress){
+    var W = 480, H = 270;
+    return new Promise(function(resolve, reject){
+      var frames = [], i = 0;
+      function pull(){
+        if (i >= names.length) return record();
+        progress('Fetching frame ' + (i + 1) + ' of ' + names.length + '\u2026');
+        api('/files?name=' + encodeURIComponent(names[i])).then(function(r){
+          if (!r.ok) throw new Error('frame ' + names[i] + ': the server answered ' + r.status);
+          var type = (r.headers.get('content-type') || 'image/png').split(';')[0];
+          return r.arrayBuffer().then(function(buf){ return decodeFrameBytes(buf, type); });
+        }).then(function(img){ frames.push(img); i++; pull(); }).catch(reject);
+      }
+      function record(){
+        if (!mp4Here()) return reject(new Error('this browser cannot record mp4'));
+        var cv = document.createElement('canvas');
+        cv.width = W; cv.height = H;
+        var ctx = cv.getContext('2d');
+        var rec = new MediaRecorder(cv.captureStream(fps), { mimeType: 'video/mp4;codecs=avc1.42001f', videoBitsPerSecond: 800000 });
+        var chunks = [];
+        rec.ondataavailable = function(e){ if (e.data && e.data.size) chunks.push(e.data); };
+        rec.onstop = function(){
+          var blob = new Blob(chunks, { type: 'video/mp4' });
+          var url = URL.createObjectURL(blob);
+          var v = document.createElement('video');
+          v.src = url; v.muted = true; v.playsInline = true;
+          v.onerror = function(){ URL.revokeObjectURL(url); reject(new Error('the mp4 did not load back')); };
+          v.onloadedmetadata = function(){
+            var played = 0;
+            if (v.requestVideoFrameCallback){
+              var cb = function(){ played++; v.requestVideoFrameCallback(cb); };
+              v.requestVideoFrameCallback(cb);
+            }
+            v.onended = function(){
+              URL.revokeObjectURL(url);
+              resolve({ blob: blob, bytes: blob.size, duration: v.duration, width: v.videoWidth,
+                height: v.videoHeight, frames: played || frames.length, drawn: frames.length, fps: fps });
+            };
+            v.play().catch(function(){});
+            setTimeout(function(){ if (v.onended) v.onended(); }, 20000);
+          };
+        };
+        rec.start();
+        var k = 0;
+        (function draw(){
+          if (k >= frames.length){ rec.stop(); return; }
+          ctx.drawImage(frames[k], 0, 0, W, H);
+          k++;
+          progress('Recording frame ' + k + ' of ' + frames.length + '\u2026');
+          setTimeout(draw, 1000 / fps);
+        })();
+      }
+      pull();
+    });
+  }
+
   function openPanel(title){
     panelTitle.textContent = title;
     panelBody.innerHTML = '';
@@ -1837,6 +1931,41 @@
       });
       b.appendChild(allNote);
       b.appendChild(all);
+      var set = frameSet(files);
+      if (set){
+        var vNote = el('div', 'note', '');
+        var vGo = el('button', null, 'Make a video from ' + set.length + ' frames');
+        var vOut = el('div', '');
+        vGo.addEventListener('click', function(){
+          vGo.disabled = true;
+          vNote.textContent = 'Fetching ' + set.length + ' frames\u2026';
+          var fps = Math.min(24, Math.max(1, Math.round(set.length / 6)));
+          makeVideo(set, fps, function(line){ vNote.textContent = line; }).then(function(res){
+            vGo.disabled = false;
+            vGo.textContent = 'Make the video again';
+            var rate = res.duration > 0 ? (res.frames / res.duration) : 0;
+            vNote.textContent = res.frames + ' frames, ' + res.duration.toFixed(2) + ' s, ' +
+              res.width + 'x' + res.height + ', ' + (rate ? rate.toFixed(1) : '?') + ' fps as the file plays, ' +
+              nfmt(res.bytes) + ' bytes.';
+            vOut.innerHTML = '';
+            var url = URL.createObjectURL(res.blob);
+            var vid = document.createElement('video');
+            vid.controls = true; vid.src = url; vid.playsInline = true;
+            vid.style.width = '100%'; vid.style.marginTop = '8px';
+            vOut.appendChild(vid);
+            var dl = el('a', 'vault-link', 'Download the mp4');
+            dl.href = url;
+            dl.download = 'nufena.mp4';
+            vOut.appendChild(dl);
+          }).catch(function(e){
+            vGo.disabled = false;
+            vNote.textContent = 'The video did not come out: ' + ((e && e.message) || e) + ' Nothing was recorded.';
+          });
+        });
+        b.appendChild(vNote);
+        b.appendChild(vGo);
+        b.appendChild(vOut);
+      }
       // The workspace lands after the answer, so a list drawn while a reply is still settling is
       // missing the files that reply is about to leave behind. Watch the listing quietly for half a
       // minute and redraw once, only when the set of names actually changes.
