@@ -365,14 +365,24 @@
     // the server says configured:true.
     var s4 = el('div', 'runblock');
     s4.appendChild(el('h3', null, 'Start the automatic setup'));
-    s4.appendChild(el('p', null, 'Opens a real Google window on our side and builds a free key for you in it. Your password goes to Google, never to this site.'));
+    s4.appendChild(el('p', null, 'This opens a browser window on our server. You will see it here, and so can we. Only Google receives what you type. If you close this page the window stays open for about five minutes, so press Stop when you are done.'));
     b.appendChild(s4);
+    var runRow = el('div', 'gate-row');
     var startBtn = el('button', null, 'Start');
     startBtn.disabled = true;
+    // The control exists before the route does, so nobody has to guess whether closing the page
+    // ends the window. It says what it cannot do rather than doing nothing quietly.
+    var stopBtn = el('button', null, 'Stop');
+    stopBtn.disabled = true;
+    stopBtn.title = 'Stopping is not built yet.';
+    runRow.appendChild(startBtn);
+    runRow.appendChild(stopBtn);
+    var stopNote = el('div', 'note', 'Stopping is not built yet. Until it is, the window closes by itself about five minutes after it opens.');
     var status = el('div', 'note', 'Checking whether the setup can start…');
     var frameBox = el('div');
     frameBox.style.marginTop = '10px';
-    s4.appendChild(startBtn);
+    s4.appendChild(runRow);
+    s4.appendChild(stopNote);
     s4.appendChild(status);
     s4.appendChild(frameBox);
 
@@ -431,28 +441,38 @@
       }).catch(function () {});
     }
 
+    // A reply the page cannot read is not a refusal. On 14 Dec this branch said "Nothing is running,
+    // and nothing was used up" while a real browser was open on the server and the shared counter was
+    // dropping: the server had started the run and answered with a word the page did not know. A page
+    // that cannot tell must not assert, so it says what it does not know and points at the picture,
+    // which is the only proof either way. The polling below corrects the line the moment a run reports.
     startBtn.onclick = function () {
       startBtn.disabled = true;
       status.textContent = 'Starting…';
+      stopPolling();
+      function look() { polling = setInterval(poll, 2500); poll(); }
       call('/provision/run', { method: 'POST', body: {} })
         .then(function (r) {
-          var refused = r && typeof r.dispatched === 'string' && r.dispatched && !/^ok/i.test(r.dispatched);
-          if (!r || !r.ok || refused) {
-            // The server accepted the request and could not start the run. Say that, in those words,
-            // and do not repeat the server's "a window is open" line: no window is open.
-            var why = refused ? String(r.dispatched) : ((r && r.error) || 'no reason given');
-            status.textContent = 'The setup could not start. The server said: "' + why + '". Nothing is running, and nothing was used up.';
-            startBtn.disabled = false;
+          var d = r && r.dispatched;
+          var unknown = typeof d === 'string' && d && !/^ok/i.test(d);
+          if (unknown) {
+            status.textContent = 'The server answered in a form this page does not recognise ("' + String(d) + '"), so this page cannot tell you whether the setup started. The window below is the proof: if a picture appears, it is running and this line will name the step. If no picture appears within a minute, close this panel and open it again to ask the server again.';
+            look();
+            return;
+          }
+          if (!r || !r.ok) {
+            var why = (r && (r.error || r.why)) || 'no reason given';
+            status.textContent = 'The server refused the setup: "' + String(why) + '". If a picture appears below anyway, then a window is open despite the refusal, and the picture is the truth.';
+            look();
             return;
           }
           status.textContent = 'Started. Waiting for the browser picture…';
-          stopPolling();
-          polling = setInterval(poll, 2500);
-          poll();
+          look();
         })
         .catch(function (e) {
-          status.textContent = 'The setup could not start: ' + (e.status === 401 ? 'you are not signed in on the server.' : (e.message || 'the server refused it')) + ' Nothing is running.';
-          startBtn.disabled = false;
+          var why = e && e.status === 401 ? 'you are not signed in on the server' : ((e && e.message) || 'the request did not arrive');
+          status.textContent = 'The request to start got no reply: ' + why + '. This page cannot tell whether a setup started, so look at the window below, or close this panel and open it again to ask the server.';
+          look();
         });
     };
 
