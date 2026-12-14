@@ -250,6 +250,10 @@
     };
 
     // list
+    // A revoke that the browser or the server refused used to hand the button back in silence.
+    // The line above the list says what happened, so a key that is still there is not a mystery.
+    var said = el('div', 'note', '');
+    b.appendChild(said);
     var list = el('div');
     list.style.marginTop = '14px';
     b.appendChild(list);
@@ -270,19 +274,25 @@
           nm.appendChild(document.createTextNode((k.label || 'key') + ' ···· ' + (k.last4 || '')));
           var when = el('span', 'sz', (k.last_used ? 'used ' + String(k.last_used).slice(0, 10) : 'never used'));
           var del = el('button', null, 'Revoke');
+          var why = el('span', 'sz bad', '');
           del.onclick = function () {
             del.disabled = true;
+            why.textContent = '';
             call('/keys?id=' + encodeURIComponent(k.id), { method: 'DELETE' })
               .then(function () {
                 try {
                   var cur = JSON.parse(localStorage.getItem('nufena.apikey') || 'null');
                   if (cur && cur.last4 === k.last4) localStorage.removeItem('nufena.apikey');
                 } catch (e) {}
+                said.textContent = 'Revoked that key.';
                 listKeys(host);
               })
-              .catch(function () { del.disabled = false; });
+              .catch(function (e) {
+                del.disabled = false;
+                why.textContent = 'That was not revoked' + (e && e.message ? ': ' + e.message : '.') + ' Nothing changed. Try again.';
+              });
           };
-          row.appendChild(nm); row.appendChild(when); row.appendChild(del);
+          row.appendChild(nm); row.appendChild(when); row.appendChild(del); row.appendChild(why);
           host.appendChild(row);
         });
       }).catch(function (e) {
