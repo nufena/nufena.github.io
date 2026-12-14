@@ -2625,7 +2625,7 @@
       if (sendRow) sendRow.hidden = !email;
       if (!email && !google) {
         var err = document.getElementById('gateErr');
-        if (err) { err.textContent = 'Sign-in is not available right now. Nothing on this page can open a session until it is.'; err.hidden = false; }
+        if (err) { err.textContent = 'Sign-in is not open on this deployment yet, so there is no way in from this page at the moment. Everything else here works without it.'; err.hidden = false; }
       }
     };
     fetch((API_BASE || '') + '/auth/methods', { headers: { accept: 'application/json' } })
