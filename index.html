@@ -1637,6 +1637,20 @@
     if (token()) o.headers.authorization = 'Bearer ' + token();
     return fetch((API_BASE || '') + path, o);
   }
+  // A request can fail in two ways that look the same to the person: the browser can refuse it
+  // before it is sent (a blocked preflight rejects with no status and no bytes, so the server never
+  // sees it), or the server can answer and say no. Both have to reach the screen in words.
+  function whyNot(r){
+    return r.text().then(function(txt){
+      var m = '';
+      try { var j = JSON.parse(txt); if (j && j.error) m = j.error; } catch (e) {}
+      return m || ('The server answered ' + r.status + '.');
+    });
+  }
+  function notDone(e){
+    var m = (e && e.message) ? String(e.message) : '';
+    return 'That was not deleted' + (m ? ': ' + m : '.') + ' Nothing changed. Try again.';
+  }
 
   function openPanel(title){
     panelTitle.textContent = title;
@@ -1711,13 +1725,21 @@
     var listUrl = currentConv ? ('/conversation-files?id=' + encodeURIComponent(currentConv)) : '/files';
     // Deleting has to reach both places a file can sit in: the workspace the next run restores, and
     // the saved conversation it was written in. Asking only one of them left the row on screen.
+    // A refusal is not a delete. The old chain went straight on to redraw the list, so a request
+    // the browser blocked looked like it worked, and a request the server refused looked the same.
     var delOne = function(name){
       var ws = '/files' + (name ? '?name=' + encodeURIComponent(name) : '');
       var conv = currentConv
         ? '/conversation-files?id=' + encodeURIComponent(currentConv) + (name ? '&name=' + encodeURIComponent(name) : '')
         : '';
-      return api(ws, { method: 'DELETE' }).then(function(){
-        return conv ? api(conv, { method: 'DELETE' }) : null;
+      return api(ws, { method: 'DELETE' }).then(function(r){
+        if (!r.ok) return whyNot(r).then(function(m){ throw new Error(m); });
+        return conv ? api(conv, { method: 'DELETE' }).then(function(r2){
+          if (!r2.ok) return whyNot(r2).then(function(m){
+            throw new Error('the file left the workspace, but its copy in this chat did not: ' + m);
+          });
+          return null;
+        }) : null;
       });
     };
     api(listUrl).then(function(r){
@@ -1738,19 +1760,30 @@
         row.appendChild(el('span', 'nm', f.name));
         row.appendChild(el('span', 'sz', (f.bytes || 0) + ' bytes'));
         var del = el('button', null, 'Delete');
+        var rowMsg = el('span', 'sz bad', '');
         del.addEventListener('click', function(){
           del.disabled = true;
-          delOne(f.name).then(function(){ showFiles(); });
+          rowMsg.textContent = '';
+          delOne(f.name).then(function(){ showFiles(); }).catch(function(e){
+            del.disabled = false;
+            rowMsg.textContent = notDone(e);
+          });
         });
         row.appendChild(del);
+        row.appendChild(rowMsg);
         b.appendChild(row);
       });
+      var allNote = el('div', 'note', '');
       var all = el('button', null, 'Delete all my files');
       all.addEventListener('click', function(){
         all.disabled = true;
-        delOne('').then(function(){ showFiles(); });
+        allNote.textContent = '';
+        delOne('').then(function(){ showFiles(); }).catch(function(e){
+          all.disabled = false;
+          allNote.textContent = notDone(e);
+        });
       });
-      b.appendChild(el('div', 'note', ''));
+      b.appendChild(allNote);
       b.appendChild(all);
     }).catch(function(){
       b.appendChild(el('p', 'muted', 'Your files did not load just now.'));
