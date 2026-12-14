@@ -30,7 +30,7 @@
     --line:#e3e3e3; --pill:#f0f4f9; --pill-2:#e9eef6; --accent:#A15C00; --accent-soft:#FDF1DC;
     --ok:#1f8a55; --warn:#a97400; --fail:#b3261e; --fail-soft:#fce8e6;
     --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
-    --sans:"Google Sans Text",system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Arabic","Noto Naskh Arabic","Geeza Pro","Droid Arabic Naskh",Tahoma,Arial,sans-serif;
+    --sans:"Noto Sans Arabic","Google Sans Text",system-ui,-apple-system,"Segoe UI",Roboto,"Geeza Pro","Droid Arabic Naskh",Tahoma,Arial,sans-serif;
   }
   @media (prefers-color-scheme: dark){
     :root{ --bg:#131314; --rail:#1e1f20; --ink:#e3e3e3; --ink-2:#c4c7c5; --ink-3:#9aa0a6;
@@ -340,6 +340,21 @@
     .hero{padding-top:18vh}
     .hero h1{font-size:28px;line-height:36px}
   }
+</style>
+<style>
+/* Arabic has to be there on every device, not borrowed from whatever font the phone happens to have.
+   The Latin face is Google Sans Text, which ships no Arabic at all, and a phone whose system font is
+   also Latin-only has nothing left to fall back to: the letters stayed in the DOM and never became
+   pixels. This face is the Arabic subset of Noto Sans Arabic, served from this repo, and its
+   unicode-range keeps it out of the Latin text entirely. */
+@font-face{
+  font-family:"Noto Sans Arabic";
+  src:url("fonts/noto-sans-arabic.woff2") format("woff2");
+  font-weight:100 900;
+  font-style:normal;
+  font-display:swap;
+  unicode-range:U+0600-06FF,U+0750-077F,U+08A0-08FF,U+FB50-FDFF,U+FE70-FEFF,U+200C-200E,U+204F,U+2E41,U+061F,U+0640;
+}
 </style>
 </head>
 <body>
@@ -2790,6 +2805,6 @@
   }).catch(function(){ hideGate(); });
 })();
 </script>
-<script src="nufena-add.js?v=20261214s"></script>
+<script src="nufena-add.js?v=20261214t"></script>
 </body>
 </html>
