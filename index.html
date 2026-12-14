@@ -1603,9 +1603,14 @@
       method: 'POST',
       headers: headers,
       signal: ctl ? ctl.signal : undefined,
-      body: JSON.stringify({ request: text, conversation: currentConv || '' })
+      // The file travels with the question. Without this id the upload succeeded and the answer
+      // never saw it, which is the defect the old ?attach=1 gate was hiding.
+      body: JSON.stringify({ request: text, conversation: currentConv || '', attach: attached ? attached.id : '' })
     }).then(function(res){
       stopWatchdog();
+      // The file went with the question, so the chip has done its job. Clearing it here means the
+      // next message is not sent with a file the person already used.
+      if (attached){ attached = null; paintAttach(); }
       if (res.status === 401){
         clearWork();
         dropToken();
@@ -1791,8 +1796,12 @@
    * product spent the day removing. It goes on for everyone in the same commit that makes the answer
    * read what arrived.
    */
-  var ATTACH_ON = false;
-  try { ATTACH_ON = new URLSearchParams(location.search).get('attach') === '1'; } catch (e) {}
+  // On for everyone. It was behind ?attach=1 because the answer did not read an attachment, and a
+  // control whose file is ignored is a lie. Two things changed together: the worker reads the file
+  // (attachmentTurn, keyed by the id this page now sends with the request), and the chip shows the
+  // file before it goes. A paperclip that does nothing when pressed is the same lie in a quieter
+  // form - he pressed it and nothing happened at all.
+  var ATTACH_ON = true;
   var attached = null;
   function bytesLabel(n){
     var b = Number(n || 0);
@@ -2822,6 +2831,6 @@
   }).catch(function(){ hideGate(); });
 })();
 </script>
-<script src="nufena-add.js?v=20261214v"></script>
+<script src="nufena-add.js?v=20261214w"></script>
 </body>
 </html>
