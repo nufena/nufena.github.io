@@ -1828,9 +1828,10 @@
       d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
   }
 
-  function showChats(){
+  function showChats(said){
     var b = openPanel('Chats');
     b.appendChild(el('p', 'muted', 'Every chat keeps its messages and the files its runs left behind, and it belongs to this account, not to the browser.'));
+    if (said) b.appendChild(el('p', 'muted', said));
     api('/conversations').then(function(r){
       if (r.status === 401) return { locked: true };
       return r.json();
@@ -1857,14 +1858,21 @@
         row.appendChild(nm);
         row.appendChild(el('span', 'sz', whenText(c.updated)));
         var del = el('button', null, 'Delete');
+        var rowMsg = el('span', 'sz bad', '');
         del.addEventListener('click', function(){
           del.disabled = true;
-          api('/conversation?id=' + encodeURIComponent(c.id), { method: 'DELETE' }).then(function(){
+          rowMsg.textContent = '';
+          api('/conversation?id=' + encodeURIComponent(c.id), { method: 'DELETE' }).then(function(r){
+            if (!r.ok) return whyNot(r).then(function(m){ throw new Error(m); });
             if (c.id === currentConv) setConv('');
-            showChats();
+            showChats('Deleted the chat.');
+          }).catch(function(e){
+            del.disabled = false;
+            rowMsg.textContent = notDone(e);
           });
         });
         row.appendChild(del);
+        row.appendChild(rowMsg);
         b.appendChild(row);
       });
     }).catch(function(){
@@ -2163,9 +2171,10 @@
     load();
   }
 
-  function showSettings(){
+  function showSettings(said){
     var b = openPanel('Settings');
     b.appendChild(el('p', 'muted', 'Your own key is used first, and the quota it spends is yours. It is stored on the server, is never shown to you again, a new save replaces it, and Delete removes it. With no key, answers come from the free service and count against the Nufena address, not yours.'));
+    if (said) b.appendChild(el('p', 'muted', said));
     var row = el('div', 'row');
     var inp = document.createElement('input');
     inp.type = 'password';
@@ -2234,11 +2243,20 @@
         var row = el('div', 'row');
         row.appendChild(el('span', 'nm', (k.label || 'Key') + ' \u2026' + (k.last4 || '')));
         var del = el('button', null, 'Revoke');
+        var rowMsg = el('span', 'sz bad', '');
         del.addEventListener('click', function(){
           del.disabled = true;
-          api('/keys?id=' + encodeURIComponent(k.id), { method: 'DELETE' }).then(function(){ showSettings(); });
+          rowMsg.textContent = '';
+          api('/keys?id=' + encodeURIComponent(k.id), { method: 'DELETE' }).then(function(r){
+            if (!r.ok) return whyNot(r).then(function(m){ throw new Error(m); });
+            showSettings('Revoked that key.');
+          }).catch(function(e){
+            del.disabled = false;
+            rowMsg.textContent = notDone(e);
+          });
         });
         row.appendChild(del);
+        row.appendChild(rowMsg);
         keyList.appendChild(row);
       });
     }).catch(function(){});
