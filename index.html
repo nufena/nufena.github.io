@@ -147,6 +147,7 @@
   .round.ghost{background:transparent;color:var(--ink-2)}
   .round:disabled{opacity:.4;cursor:default}
   .under{text-align:center;margin-top:8px;padding:0 6px;font-size:11px;line-height:16px;color:#747775}
+  .under #masriLine{display:block;font-size:13px;color:#5f6368;margin-bottom:5px}
   .under .build{display:block;font-family:var(--mono);font-size:10px;opacity:.75;margin-top:2px}
   .aboutlink[hidden]{display:none!important}
   .aboutlink{font-size:11px;color:#5f6368;text-decoration:none;border-bottom:1px solid #dadce0;margin:0 6px}
@@ -392,10 +393,10 @@
       <h1 id="greet">Hello</h1>
       <p class="lede">Ask anything: work out numbers, draw a picture, or put a file together. Free.</p>
       <div class="chips">
+        <button class="chip" dir="rtl" lang="ar" data-prompt="ارسملي صورة لنهر النيل بقارب شراعي">ارسملي صورة</button>
         <button class="chip" data-prompt="Write a Python script that prints the first 10 primes after 1000, then check the list with a second script.">Run a program</button>
         <button class="chip" data-prompt="What weekday was 2031-03-14? Prove it with code, then tell me in one line.">Work out a date</button>
         <button class="chip" data-prompt="Write the first 20 Fibonacci numbers to a file, then read the file back and print only the even ones.">Make me a file</button>
-        <button class="chip" data-prompt="Draw a picture of a sunrise over the Nile with a small sailboat on the water.">Draw me a picture</button>
       </div>
       <div class="gate-invite" id="gateInvite" hidden>
         <button type="button" class="gsi-link" id="openGate">Sign in to keep this chat</button>
@@ -413,6 +414,7 @@
       </button>
     </div>
     <div class="under">
+      <span id="masriLine" dir="rtl" lang="ar">اكتب سؤالك بالعربي وهرد عليك بالمصري</span>
       <span id="footNote" dir="auto">The program runs in a public test environment, so do not share passwords or private files.</span>
       <button type="button" id="why" class="why" aria-label="What it costs">?</button>
       <span class="build" id="build" hidden>b12101706</span>
@@ -488,6 +490,22 @@
   </div>
 </div>
 
+<script>
+// Arabic starter: one Arabic chip first in the row, and one line above the prompt box.
+// Off without touching the page: ?masri=0 on the link, or localStorage.masri = "0".
+var MASRI = { on: true };
+try {
+  var q = new URLSearchParams(location.search);
+  if (q.get("masri") === "0") MASRI.on = false;
+  if (localStorage.getItem("masri") === "0") MASRI.on = false;
+} catch (e) {}
+if (!MASRI.on) {
+  document.addEventListener("DOMContentLoaded", function () {
+    var c = document.querySelector('.chip[lang="ar"]'); if (c) c.remove();
+    var l = document.getElementById("masriLine"); if (l) l.remove();
+  });
+}
+</script>
 <script>
 (function(){
   var input = document.getElementById('input');
