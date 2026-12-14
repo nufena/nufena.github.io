@@ -565,6 +565,15 @@
   // The address a person signed in with, so the account control can say who they are. It is a
   // label, not a credential: the token is the credential.
   function email(){ try { return localStorage.getItem('nufena.email') || ''; } catch (e) { return ''; } }
+  // The address is on screen in a room that may be recorded, so only enough of it to recognise the
+  // account is shown: the first character, three dots, the domain. "d•••@nufena.dev" tells its
+  // owner which account this is and tells a viewer nothing they can use.
+  function maskMail(v){
+    var s = String(v || '');
+    var at = s.indexOf('@');
+    if (at < 1) return s;
+    return s.charAt(0) + '\u2022\u2022\u2022' + s.slice(at);
+  }
   function personName(){ try { return localStorage.getItem('nufena.name') || ''; } catch (e) { return ''; } }
   function setPerson(name, mail){
     try {
@@ -2120,7 +2129,7 @@
   function paintGreeting(){
     var h = document.getElementById('greet');
     if (!h) return;
-    var mine = personName() || (email() ? email().split('@')[0] : '');
+    var mine = personName();
     // The greeting is the first thing a visitor reads.
     h.textContent = (token() && mine) ? ('Hello ' + mine) : 'Hello';
   }
@@ -2132,7 +2141,7 @@
     var e = email();
     var signed = !!token();
     var mark = e ? e.charAt(0).toUpperCase() : (signed ? '\u2713' : '?');
-    var word = signed ? (e ? e.split('@')[0].slice(0, 12) : 'Signed in') : 'Sign in';
+    var word = signed ? (e ? maskMail(e) : 'Signed in') : 'Sign in';
     who.textContent = mark;
     // A founder number rides beside the name, small enough to ignore: it is a thank-you, not a rank.
     lbl.textContent = word;
@@ -2169,7 +2178,7 @@
     var b = openPanel('Account');
     if (token()){
       b.appendChild(el('p', 'muted', email()
-        ? 'Signed in as ' + email() + '. Your chats, files and quota follow this account.'
+        ? 'Signed in as ' + maskMail(email()) + '. Your chats, files and quota follow this account.'
         : (sessionVia === 'google'
           ? 'Signed in with Google on this browser. Your chats, files and quota follow this account.'
           : 'Signed in with your email on this browser.')));
@@ -2538,6 +2547,6 @@
   }).catch(function(){ hideGate(); });
 })();
 </script>
-<script src="nufena-add.js?v=20261214e"></script>
+<script src="nufena-add.js?v=20261214f"></script>
 </body>
 </html>

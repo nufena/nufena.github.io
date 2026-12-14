@@ -11,6 +11,13 @@
   function tok() { try { return localStorage.getItem(TOKEN_KEY) || ''; } catch (e) { return ''; } }
   function setTok(v) { try { if (v) localStorage.setItem(TOKEN_KEY, v); else localStorage.removeItem(TOKEN_KEY); } catch (e) {} }
   function mail() { try { return localStorage.getItem('nufena.email') || ''; } catch (e) { return ''; } }
+  // Shown on screen, so only enough to recognise the account: first character, three dots, domain.
+  function maskMail(v) {
+    var t = String(v || '');
+    var at = t.indexOf('@');
+    if (at < 1) return t;
+    return t.charAt(0) + '\u2022\u2022\u2022' + t.slice(at);
+  }
   // The page keeps the conversation it has open in nufena.conversation, and it belongs to whichever
   // account was signed in when it was made. Signing out leaves it behind otherwise, and the next
   // message asks the server to continue a conversation that is not this account's.
@@ -66,7 +73,7 @@
     var address = mail();
     var signed = signedIn();
     var mark = address ? address.charAt(0).toUpperCase() : (signed ? '\u2713' : '?');
-    var word = signed ? (address ? address.split('@')[0].slice(0, 12) : 'Signed in') : 'Sign in';
+    var word = signed ? (address ? maskMail(address) : 'Signed in') : 'Sign in';
     var who = document.getElementById('tbWho');
     var lbl = document.getElementById('tbWhoLabel');
     if (who) who.textContent = mark;
@@ -108,7 +115,7 @@
     b.appendChild(seg);
 
     if (signedIn()) {
-      b.appendChild(el('p', 'muted', 'Signed in as ' + (mail() || 'this browser') + '.'));
+      b.appendChild(el('p', 'muted', 'Signed in as ' + (mail() ? maskMail(mail()) : 'this browser') + '.'));
       var out = el('button', null, 'Sign out');
       out.onclick = function () {
         setTok(''); setMail(''); dropConversation();
@@ -180,7 +187,7 @@
     // password needs one. It is here, in the panel that only exists while signed in.
     var who = el('div', 'row');
     who.style.margin = '0 0 10px';
-    var wm = el('div', 'nm', mail() || 'Signed in');
+    var wm = el('div', 'nm', mail() ? maskMail(mail()) : 'Signed in');
     wm.style.fontFamily = 'var(--sans)';
     var so = el('button', null, 'Sign out');
     so.onclick = function () {
@@ -336,7 +343,7 @@
     }
 
     var s1 = step(1, 'Sign in', 'Your account is what the setup is stored on.', signedIn());
-    if (signedIn()) s1.querySelector('p').textContent = (mail() || 'Signed in') + '.';
+    if (signedIn()) s1.querySelector('p').textContent = (mail() ? maskMail(mail()) : 'Signed in') + '.';
     else { var sb = el('button', null, 'Sign in'); sb.onclick = function () { showSignIn('in'); }; s1.appendChild(sb); }
 
     var s2 = step(2, 'Add your own free key (optional)', 'A free key from Google AI Studio or Groq. It stays on your account, and with it there is no daily limit.', false);
