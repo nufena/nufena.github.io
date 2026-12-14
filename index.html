@@ -2260,6 +2260,12 @@
         return;
       }
       var rows = (j && j.conversations) || [];
+      // The chat a person is looking at is the one row they expect to find here. The server saves a
+      // conversation on its first message, so a chat that is open and not yet saved was missing from
+      // its own list. It is added at the top, marked as the one on screen.
+      if (currentConv && !rows.some(function(c){ return c && c.id === currentConv; })){
+        rows = [{ id: currentConv, title: (input && input.value ? String(input.value).slice(0, 60) : 'This chat'), updated: new Date().toISOString(), here: true }].concat(rows);
+      }
       if (!rows.length){
         b.appendChild(el('p', 'muted', 'Nothing saved yet. The first thing you send is saved here as your first chat.'));
         return;
@@ -2275,7 +2281,7 @@
         nm.style.cursor = 'pointer';
         nm.addEventListener('click', function(){ openConversation(c.id); });
         row.appendChild(nm);
-        row.appendChild(el('span', 'sz', whenText(c.updated)));
+        row.appendChild(el('span', 'sz', c.here ? 'open now' : whenText(c.updated)));
         var del = el('button', null, 'Delete');
         var rowMsg = el('span', 'sz bad', '');
         del.addEventListener('click', function(){
@@ -2805,6 +2811,6 @@
   }).catch(function(){ hideGate(); });
 })();
 </script>
-<script src="nufena-add.js?v=20261214t"></script>
+<script src="nufena-add.js?v=20261214u"></script>
 </body>
 </html>

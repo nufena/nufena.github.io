@@ -366,10 +366,27 @@
     b.appendChild(list);
     listKeys(list);
 
+    // A list that says "Loading…" forever is the page claiming to be doing something it is not. The
+    // request gets a deadline and the surface gets an end state: the keys, or a sentence that it could
+    // not read them and a button that tries again. Nothing sits on a spinner with no way out.
     function listKeys(host) {
       host.innerHTML = '';
-      host.appendChild(el('div', 'note', 'Loading…'));
+      var wait = el('div', 'note', 'Loading…');
+      host.appendChild(wait);
+      var done = false;
+      var timer = setTimeout(function () {
+        if (done) return;
+        done = true;
+        host.innerHTML = '';
+        host.appendChild(el('div', 'note', 'The keys did not come back in time. Nothing was changed.'));
+        var again = el('button', null, 'Try again');
+        again.onclick = function () { listKeys(host); };
+        host.appendChild(again);
+      }, 12000);
       call('/keys').then(function (r) {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
         host.innerHTML = '';
         var keys = (r && r.keys) || [];
         if (!keys.length) { host.appendChild(el('div', 'note', 'No keys yet.')); return; }
@@ -403,8 +420,14 @@
           host.appendChild(row);
         });
       }).catch(function (e) {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
         host.innerHTML = '';
         host.appendChild(el('div', 'gate-err', e.message || 'Could not read the keys.'));
+        var retry = el('button', null, 'Try again');
+        retry.onclick = function () { listKeys(host); };
+        host.appendChild(retry);
       });
     }
   }
