@@ -529,12 +529,16 @@
   var gateErr = document.getElementById('gateErr');
   var rail = document.getElementById('rail');
   var busy = false;
-  // Google sign-in is built (full-page redirect) but cannot complete until its redirect address is
-  // registered on the OAuth client. Until then no button leads to it. Flip to true on that day.
-  var GOOGLE_READY = true;
+  // Google sign-in is built (full-page redirect) but cannot complete without a client secret on the
+  // worker. A door that cannot open is worse than no door: on 14 Dec the button was drawn from this
+  // constant while /auth/methods said google:false, a stranger pressed it, and the page answered
+  // with "exchange-400". It starts closed and only /auth/methods opens it.
+  var GOOGLE_READY = false;
   var EMAIL_READY = false;
   document.getElementById('emailSignIn').hidden = !EMAIL_READY; var gateOr=document.querySelector('.gate-or'); if(gateOr) gateOr.hidden = !EMAIL_READY;
-  document.getElementById('signinUnavailable').hidden = EMAIL_READY || GOOGLE_READY;
+  // The password door exists whether or not a mail sender or a Google client does, so the "sign-in
+  // is not open" note starts hidden and is shown only if /auth/methods reports no door at all.
+  document.getElementById('signinUnavailable').hidden = true;
   var gateInvite = document.getElementById('gateInvite');
   var openGateBtn = document.getElementById('openGate');
   if (openGateBtn) openGateBtn.addEventListener('click', function(){ showGate(''); });
@@ -2717,6 +2721,8 @@
       if (gB) gB.hidden = !google;
       if (emailRow) emailRow.hidden = !email;
       if (sendRow) sendRow.hidden = !email;
+      var un = document.getElementById('signinUnavailable');
+      if (un) un.hidden = !(!email && !google && !pw);
       if (!email && !google && !pw) {
         var err = document.getElementById('gateErr');
         if (err) { err.textContent = 'Sign-in is not open on this deployment yet, so there is no way in from this page at the moment. Everything else here works without it.'; err.hidden = false; }
@@ -2742,7 +2748,9 @@
     var m = location.hash.match(/[#&]t=([^&]+)/);
     var bad = (location.search.match(/[?&]signin=([^&]+)/) || [])[1];
     if (bad){
-      googleMessage('Google sign-in did not finish (' + decodeURIComponent(bad) + '). Try again, or use your email and the code.');
+      // The email-code route needs a mail sender this deployment does not have, so the old sentence
+      // offered a second door that could not open either. It points at the one that works.
+      googleMessage('Google sign-in is not available on this deployment. Sign in with your email and password.');
       history.replaceState(null, '', location.pathname);
     }
     if (!m) return;
@@ -2777,6 +2785,6 @@
   }).catch(function(){ hideGate(); });
 })();
 </script>
-<script src="nufena-add.js?v=20261214q"></script>
+<script src="nufena-add.js?v=20261214r"></script>
 </body>
 </html>
