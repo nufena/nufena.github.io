@@ -1744,11 +1744,14 @@
   document.getElementById('filesBtn').addEventListener('click', function(){ showFiles(); });
   document.getElementById('settingsBtn').addEventListener('click', function(){ showSettings(); });
 
-  function showFiles(said){
+  function showFiles(said, tries){
     var b = openPanel('Files');
     b.appendChild(el('p', 'muted', 'Your files stay here for next time. The machine does not: every run gets a new machine, so what a run writes stays, but nothing keeps running between messages.'));
     if (said) b.appendChild(el('p', 'muted', said));
-    var listUrl = currentConv ? ('/conversation-files?id=' + encodeURIComponent(currentConv)) : '/files';
+    // One store. The panel lists what GET /files?name=X serves, so a row that disappears here is a
+    // name the fetch route no longer has. Listing the conversation's copy instead left a person
+    // looking at a file they could not delete: it left the panel and stayed in the workspace.
+    var listUrl = '/files';
     // Deleting has to reach both places a file can sit in: the workspace the next run restores, and
     // the saved conversation it was written in. Asking only one of them left the row on screen.
     // A refusal is not a delete. The old chain went straight on to redraw the list, so a request
@@ -1780,13 +1783,34 @@
       }
       var files = (j && j.files) || [];
       if (!files.length){
+        // The workspace arrives after the answer is sent, so a list read straight after a reply can
+        // be empty while the files are still on their way. Ask again before telling anyone there is
+        // nothing, and stop the moment the panel is closed or replaced.
+        var waited = tries || 0;
+        if (waited < 12){
+          b.appendChild(el('p', 'muted', 'Waiting for the files from the last answer\u2026'));
+          setTimeout(function(){
+            if (panelTitle.textContent === 'Files' && !panel.hidden) showFiles(said, waited + 1);
+          }, 5000);
+          return;
+        }
         b.appendChild(el('p', 'muted', 'Nothing saved yet. Any file a run writes is saved here for your next message.'));
         return;
       }
       files.forEach(function(f){
         var row = el('div', 'row');
         row.appendChild(el('span', 'nm', f.name));
-        row.appendChild(el('span', 'sz', sizeLine(f)));
+        var sz = el('span', 'sz', sizeLine(f));
+        row.appendChild(sz);
+        // A picture is kept as base64, four characters for every three bytes, so the store's number
+        // is not the size the fetch route serves. The served size is the honest one, and a picture
+        // is small enough to ask for it.
+        if (/^img:/.test(f.name) && !f.truncated){
+          api('/files?name=' + encodeURIComponent(f.name)).then(function(r){
+            var n = r.ok ? r.headers.get('content-length') : '';
+            if (n) sz.textContent = nfmt(Number(n)) + ' bytes';
+          }).catch(function(){});
+        }
         var del = el('button', null, 'Delete');
         var rowMsg = el('span', 'sz bad', '');
         del.addEventListener('click', function(){
