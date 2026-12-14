@@ -104,24 +104,12 @@
   // Until tonight nobody could create an account from this page. Now they can, in about twenty
   // seconds, which means there are real accounts here and each one needs a way out. The delete is
   // here, in the panel that only exists while signed in, and it says what goes before it goes.
-  function showAccount() {
-    var b = open('Account');
-    var who = el('div', 'row');
-    who.style.margin = '0 0 12px';
-    var wm = el('div', 'nm', mail() ? maskMail(mail()) : 'Signed in');
-    wm.style.fontFamily = 'var(--sans)';
-    var so = el('button', null, 'Sign out');
-    so.type = 'button';
-    so.onclick = function () {
-      setTok(''); setMail(''); dropConversation();
-      try { localStorage.removeItem('nufena.apikey'); } catch (e) {}
-      repaint();
-      showSignIn('in');
-    };
-    who.appendChild(wm); who.appendChild(so);
-    b.appendChild(who);
-
+  // The page builds its own account panel, and it holds things this file knows nothing about (the
+  // owner's machine screen, among others). So the delete is added INTO that panel rather than
+  // replacing it: the block below is appended whenever the panel titled Account appears.
+  function deleteBlock() {
     var d = el('div');
+    d.id = 'nfDeleteBlock';
     d.style.borderTop = '1px solid var(--line)';
     d.style.marginTop = '6px';
     d.style.paddingTop = '12px';
@@ -175,7 +163,26 @@
     };
     d.appendChild(go);
     d.appendChild(msg);
-    b.appendChild(d);
+    return d;
+  }
+
+  // The account panel is opened by the page itself, so its contents arrive after the click. Watching
+  // the panel body means the delete sits inside the real account panel, under whatever the page put
+  // there, and nothing the page shows is lost.
+  function watchAccountPanel() {
+    var panel = document.getElementById('panel');
+    var bodyEl = document.getElementById('panelBody');
+    var titleEl = document.getElementById('panelTitle');
+    if (!panel || !bodyEl || !titleEl || !window.MutationObserver) return;
+    var add = function () {
+      if (!signedIn()) return;
+      if (String(titleEl.textContent || '').trim() !== 'Account') return;
+      if (document.getElementById('nfDeleteBlock')) return;
+      if (!bodyEl.textContent) return;
+      bodyEl.appendChild(deleteBlock());
+    };
+    new MutationObserver(add).observe(panel, { childList: true, subtree: true, characterData: true });
+    new MutationObserver(add).observe(titleEl, { childList: true, characterData: true, subtree: true });
   }
 
   // ---------------------------------------------------------------- sign in / create account
@@ -661,15 +668,16 @@
     if (acctRow && !acctRow.dataset.nfBound) {
       acctRow.dataset.nfBound = '1';
       acctRow.addEventListener('click', function (e) {
-        // Signed in, this opens the account panel that has the way out of the account in it. Signed
-        // out, it opens the form that gets you in.
+        if (signedIn()) return;                    // signed in: the page's own account panel is right
         e.preventDefault();
         e.stopImmediatePropagation();
         shutDrawer();
-        if (signedIn()) showAccount(); else showSignIn('in');
+        showSignIn('in');
       }, true);
     }
   }
+
+  function startAccountWatch() { watchAccountPanel(); }
 
   function injectStyle() {
     if (document.getElementById('nfAddStyle')) return;
@@ -731,7 +739,7 @@
   }
 
   function start() {
-    injectStyle(); addNav(); offerPanelInGate();
+    injectStyle(); addNav(); offerPanelInGate(); startAccountWatch();
     var gate = document.getElementById('gate');
     if (gate && typeof MutationObserver === 'function') {
       new MutationObserver(offerPanelInGate).observe(gate, { attributes: true, attributeFilter: ['hidden'] });
