@@ -30,7 +30,7 @@
     --line:#e3e3e3; --pill:#f0f4f9; --pill-2:#e9eef6; --accent:#A15C00; --accent-soft:#FDF1DC;
     --ok:#1f8a55; --warn:#a97400; --fail:#b3261e; --fail-soft:#fce8e6;
     --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
-    --sans:"Google Sans Text",system-ui,-apple-system,"Segoe UI",Roboto,Tahoma,Arial,sans-serif;
+    --sans:"Google Sans Text",system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Arabic","Noto Naskh Arabic","Geeza Pro","Droid Arabic Naskh",Tahoma,Arial,sans-serif;
   }
   @media (prefers-color-scheme: dark){
     :root{ --bg:#131314; --rail:#1e1f20; --ink:#e3e3e3; --ink-2:#c4c7c5; --ink-3:#9aa0a6;
@@ -923,7 +923,12 @@
       for (var j = 0; j < lines.length; j++){
         var line = lines[j].replace(/^\s*[*\u2022-]\s+/, '\u2022 ');
         // numbers, versions, paths and Latin fragments keep their own direction inside right-to-left text
-        line = line.replace(/([A-Za-z][A-Za-z0-9._\/:@#%+\-]*|[0-9][0-9._\/:]*)/g, '<bdi dir="ltr">$1</bdi>');
+        // The text was escaped above, so "<module>" is now "&lt;module&gt;". The pattern must step over
+        // those entities: matching the "lt" inside "&lt;" wrapped it in a tag and the person read
+        // "&lt;module&gt;" in their own traceback.
+        line = line.replace(/(&(?:amp|lt|gt);)|([A-Za-z][A-Za-z0-9._\/:@#%+\-]*|[0-9][0-9._\/:]*)/g, function(m, ent, frag){
+          return ent ? ent : '<bdi dir="ltr">' + frag + '</bdi>';
+        });
         line = line.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
         line = line.replace(/`([^`]+)`/g, '<code>$1</code>');
         html += line + (j === lines.length - 1 ? '' : '\n');
@@ -2785,6 +2790,6 @@
   }).catch(function(){ hideGate(); });
 })();
 </script>
-<script src="nufena-add.js?v=20261214r"></script>
+<script src="nufena-add.js?v=20261214s"></script>
 </body>
 </html>
