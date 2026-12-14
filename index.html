@@ -137,6 +137,12 @@
 
   /* ---- the composer ---- */
   .composer-wrap{padding:6px 20px 14px;max-width:50rem;margin:0 auto;width:100%}
+  .attach-row{display:flex;gap:8px;flex-wrap:wrap;padding:0 2px 6px}
+  .attach-chip{display:flex;align-items:center;gap:6px;font:inherit;font-size:12px;color:#3c4043;background:#f1f3f4;border:1px solid #dadce0;border-radius:14px;padding:3px 8px}
+  .attach-chip b{font-weight:500}
+  .attach-chip button{border:0;background:none;font:inherit;font-size:14px;line-height:1;color:#5f6368;cursor:pointer;padding:0 0 0 2px}
+  .attach-err{font-size:12px;color:#b3261e;padding:0 2px 6px}
+  .composer .round.attach{background:none;color:#5f6368;border:0}
   .composer{display:flex;align-items:flex-end;gap:8px;background:var(--bg);border:1px solid #dadce0;border-radius:22px;min-height:44px;
     border-radius:26px;padding:7px 8px 7px 14px}
   .composer:focus-within{background:var(--bg);border-color:var(--line);box-shadow:0 1px 6px rgba(0,0,0,.08)}
@@ -408,7 +414,12 @@
   </div>
 
   <div class="composer-wrap">
+    <div id="attachRow" class="attach-row" hidden></div>
     <div class="composer">
+      <button class="round attach" id="attachBtn" type="button" title="Send a file" aria-label="Send a file" hidden>
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 12.5l-8.5 8.5a5 5 0 0 1-7-7l8-8a3.3 3.3 0 0 1 4.7 4.7l-8 8a1.7 1.7 0 0 1-2.4-2.4l7.4-7.4"/></svg>
+      </button>
+      <input id="attachInput" type="file" accept="image/*,.txt,.md,.csv,.json,.log,.py,.js,.ts,.html,.css,.xml,.yml,.yaml" hidden>
       <textarea id="input" rows="1" placeholder="Draw a fox in the snow, or work out what weekday 14 March 2031 is" autofocus dir="auto"></textarea>
       <button class="round" id="send" title="Send">
         <svg class="icon" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg>
@@ -1661,6 +1672,83 @@
   document.getElementById('panelClose').addEventListener('click', function(){ panel.hidden = true; panelBody.innerHTML = ''; });
   panel.addEventListener('click', function(e){ if (e.target === panel){ panel.hidden = true; panelBody.innerHTML = ''; } });
 
+  /* ---------------- sending a file ----------------
+   * Off unless the link says ?attach=1, because the turn that answers does not read an attachment
+   * yet: the upload works, and offering a control whose file is then ignored is the exact defect this
+   * product spent the day removing. It goes on for everyone in the same commit that makes the answer
+   * read what arrived.
+   */
+  var ATTACH_ON = false;
+  try { ATTACH_ON = new URLSearchParams(location.search).get('attach') === '1'; } catch (e) {}
+  var attached = null;
+  function bytesLabel(n){
+    var b = Number(n || 0);
+    if (b >= 1048576) return (Math.round(b / 104857.6) / 10) + ' MB';
+    if (b >= 1024) return Math.round(b / 1024) + ' KB';
+    return b + ' B';
+  }
+  function paintAttach(){
+    var row = document.getElementById('attachRow');
+    if (!row) return;
+    row.innerHTML = '';
+    row.hidden = !attached;
+    if (!attached) return;
+    var chip = document.createElement('span');
+    chip.className = 'attach-chip';
+    var nm = document.createElement('b'); nm.textContent = attached.name;
+    chip.appendChild(nm);
+    chip.appendChild(document.createTextNode(bytesLabel(attached.bytes) + (attached.kind === 'image' ? ' · picture' : ' · text')));
+    var x = document.createElement('button');
+    x.type = 'button'; x.textContent = '\u00d7'; x.setAttribute('aria-label', 'Remove the file');
+    x.onclick = function(){ attached = null; paintAttach(); };
+    chip.appendChild(x);
+    row.appendChild(chip);
+  }
+  function attachError(text){
+    var row = document.getElementById('attachRow');
+    if (!row) return;
+    row.hidden = false;
+    row.innerHTML = '';
+    var p = document.createElement('span');
+    p.className = 'attach-err';
+    p.textContent = text;
+    row.appendChild(p);
+  }
+  function wireAttach(){
+    var btn = document.getElementById('attachBtn');
+    var inp = document.getElementById('attachInput');
+    if (!btn || !inp || !ATTACH_ON) return;
+    btn.hidden = false;
+    btn.onclick = function(){ inp.click(); };
+    inp.onchange = function(){
+      var f = inp.files && inp.files[0];
+      inp.value = '';
+      if (!f) return;
+      if (!token()) { attachError('Sign in first, then the file has somewhere to go.'); return; }
+      var fr = new FileReader();
+      fr.onload = function(){
+        var b64 = String(fr.result || '').split(',')[1] || '';
+        api('/attach', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ name: f.name, mime: f.type || '', b64: b64 })
+        }).then(function(r){
+          return r.json().then(function(j){ return { ok: r.ok, j: j }; });
+        }).then(function(g){
+          if (!g.ok || !g.j || !g.j.ok) {
+            attachError((g.j && g.j.error) ? g.j.error : 'The file could not be sent.');
+            return;
+          }
+          attached = g.j;
+          paintAttach();
+        }).catch(function(){
+          attachError('The connection dropped before the file arrived.');
+        });
+      };
+      fr.readAsDataURL(f);
+    };
+  }
+
   function api(path, opts){
     var o = opts || {};
     o.headers = o.headers || {};
@@ -2126,6 +2214,8 @@
 
   // The greeting is the account's, or nobody's. A signed-out visitor gets a plain hello, and a
   // signed-in one gets their own name; no name is written into this page anywhere.
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wireAttach); else wireAttach();
+
   function paintGreeting(){
     var h = document.getElementById('greet');
     if (!h) return;
@@ -2547,6 +2637,6 @@
   }).catch(function(){ hideGate(); });
 })();
 </script>
-<script src="nufena-add.js?v=20261214f"></script>
+<script src="nufena-add.js?v=20261214g"></script>
 </body>
 </html>
