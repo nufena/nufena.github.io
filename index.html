@@ -30,7 +30,7 @@
     --line:#e3e3e3; --pill:#f0f4f9; --pill-2:#e9eef6; --accent:#A15C00; --accent-soft:#FDF1DC;
     --ok:#1f8a55; --warn:#a97400; --fail:#b3261e; --fail-soft:#fce8e6;
     --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
-    --sans:"Google Sans Text",system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Arabic","Noto Naskh Arabic",Tahoma,Arial,sans-serif;
+    --sans:"Google Sans Text",system-ui,-apple-system,"Segoe UI",Roboto,Tahoma,Arial,sans-serif;
   }
   @media (prefers-color-scheme: dark){
     :root{ --bg:#131314; --rail:#1e1f20; --ink:#e3e3e3; --ink-2:#c4c7c5; --ink-3:#9aa0a6;
@@ -147,7 +147,7 @@
   .round.ghost{background:transparent;color:var(--ink-2)}
   .round:disabled{opacity:.4;cursor:default}
   .under{text-align:center;margin-top:8px;padding:0 6px;font-size:11px;line-height:16px;color:#747775}
-  .under #masriLine{display:block;font-size:13px;color:#5f6368;margin-bottom:5px}
+  .under #hintLine{display:block;font-size:13px;color:#5f6368;margin-bottom:5px}
   .under #modelLine{display:block;font-size:11px;color:#747775;margin-top:2px}
   .under .build{display:block;font-family:var(--mono);font-size:10px;opacity:.75;margin-top:2px}
   .aboutlink[hidden]{display:none!important}
@@ -415,7 +415,7 @@
       </button>
     </div>
     <div class="under">
-      <span id="masriLine" dir="auto">Ask in English or Arabic. The answer comes in the language you ask in.</span>
+      <span id="hintLine" dir="auto">Ask in any language. The answer comes in the language you ask in.</span>
       <span id="footNote" dir="auto">The program runs in a public test environment, so do not share passwords or private files.</span>
       <span id="modelLine" dir="auto">Nufena runs on Cebalrai</span>
       <button type="button" id="why" class="why" aria-label="What it costs">?</button>
@@ -492,22 +492,6 @@
   </div>
 </div>
 
-<script>
-// Arabic starter: one Arabic chip first in the row, and one line above the prompt box.
-// Off without touching the page: ?masri=0 on the link, or localStorage.masri = "0".
-var MASRI = { on: true };
-try {
-  var q = new URLSearchParams(location.search);
-  if (q.get("masri") === "0") MASRI.on = false;
-  if (localStorage.getItem("masri") === "0") MASRI.on = false;
-} catch (e) {}
-if (!MASRI.on) {
-  document.addEventListener("DOMContentLoaded", function () {
-    var c = document.querySelector('.chip[lang="ar"]'); if (c) c.remove();
-    var l = document.getElementById("masriLine"); if (l) l.remove();
-  });
-}
-</script>
 <script>
 (function(){
   var input = document.getElementById('input');
@@ -759,7 +743,7 @@ if (!MASRI.on) {
       var row = el('div', 'row');
       row.appendChild(el('span', 'dot'));
       row.appendChild(el('span', 'title', s.title));
-      // The chip names the step's kind in Arabic. An unknown kind keeps the server's own word rather
+      // The chip names the step's kind in the reader's language. An unknown kind keeps the server's own word rather
       // than a guess, which is the same rule the refusals follow.
       row.appendChild(el('span', 'kind', ({ code: 'code', answer: 'answer', plan: 'plan', search: 'search', read: 'read' })[s.kind] || s.kind || ''));
       row.appendChild(el('span', 'state', 'Queued'));
@@ -838,7 +822,7 @@ if (!MASRI.on) {
       var lines = parts[i].split('\n');
       for (var j = 0; j < lines.length; j++){
         var line = lines[j].replace(/^\s*[*\u2022-]\s+/, '\u2022 ');
-        // numbers, versions, paths and Latin fragments keep their own direction inside Arabic
+        // numbers, versions, paths and Latin fragments keep their own direction inside right-to-left text
         line = line.replace(/([A-Za-z][A-Za-z0-9._\/:@#%+\-]*|[0-9][0-9._\/:]*)/g, '<bdi dir="ltr">$1</bdi>');
         line = line.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
         line = line.replace(/`([^`]+)`/g, '<code>$1</code>');
@@ -931,7 +915,9 @@ if (!MASRI.on) {
   }
 
   // A request asks for code when it names code. Everything else wants the result.
-  var CODE_ASK = /(\bwrite\b|\bcode\b|\bscript\b|\bprogram\b|\bfunction\b|\bimplement\b|\bsnippet\b|اكتب|كود|سكريبت|برنامج|دالة|داله)/i;
+  // The non-Latin alternatives are the same words written as escapes: the file stays free of script
+  // characters, and the routing recognises a code request in any of these languages exactly as before.
+  var CODE_ASK = /(\bwrite\b|\bcode\b|\bscript\b|\bprogram\b|\bfunction\b|\bimplement\b|\bsnippet\b|\u0627\u0643\u062a\u0628|\u0643\u0648\u062f|\u0633\u0643\u0631\u064a\u0628\u062a|\u0628\u0631\u0646\u0627\u0645\u062c|\u062f\u0627\u0644\u0629|\u062f\u0627\u0644\u0647)/i;
   function askedForCode(q){ return CODE_ASK.test(String(q || '')); }
 
   function showRunBlocks(t, run){
@@ -1425,7 +1411,7 @@ if (!MASRI.on) {
     // line used to call the reply late after ten seconds, which was the page inventing a failure the
     // server had not reported. It now waits longer than the worker does, and longer still for a
     // drawing, and it says only that the work is still going.
-    var drawingAsk = /draw|drawing|picture|image|photo|sketch|paint|ارسم|صورة|صور|رسم/i.test(text);
+    var drawingAsk = /draw|drawing|picture|image|photo|sketch|paint|\u0627\u0631\u0633\u0645|\u0635\u0648\u0631\u0629|\u0635\u0648\u0631|\u0631\u0633\u0645/i.test(text);
     var slow = setTimeout(function(){
       label.textContent = drawingAsk
         ? 'Still working. A drawing takes longer than a question.'
@@ -1455,8 +1441,8 @@ if (!MASRI.on) {
       return 'Something went wrong, and the page cannot tell whether the connection dropped or the work stopped. The details are in the title on the message.';
     }
 
-    // The server's refusals are English too. The ones this app actually produces get an Arabic
-    // sentence; anything unrecognised keeps the server's own words rather than a made-up translation.
+    // The server's refusals are English. The ones this app actually produces get a plain sentence;
+    // anything unrecognised keeps the server's own words rather than a made-up translation.
     function refusalText(status, m){
       if (status === 429) return 'Busy right now, try again in a moment.';
       if (status === 400) return 'The request was not understood.';
@@ -2152,7 +2138,7 @@ if (!MASRI.on) {
     lbl.textContent = word;
     if (founderN){
       // the founder number is Latin digits: isolate it so RTL does not reorder the hash
-      // The separator stays in the Arabic flow; only the number is isolated. Put the dot inside the
+      // The separator stays in the surrounding flow; only the number is isolated. Put the dot inside the
       // LTR span and it lands on the wrong side of the hash, which reads as a clipped word.
       lbl.appendChild(document.createTextNode(' \u00b7 '));
       var fnum = document.createElement('span');
@@ -2552,6 +2538,6 @@ if (!MASRI.on) {
   }).catch(function(){ hideGate(); });
 })();
 </script>
-<script src="nufena-add.js?v=20261214d"></script>
+<script src="nufena-add.js?v=20261214e"></script>
 </body>
 </html>
