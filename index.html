@@ -895,6 +895,17 @@
     }
     if (extra && extra.code) addCode(li, extra.lang, extra.code);
     if (extra && extra.error) li.appendChild(el('div', 'err', extra.error));
+    // The machine's own words: the traceback, not a restatement of the answer. textContent, so a
+    // traceback's <module> and & stay the characters Python printed.
+    if (extra && extra.output) {
+      var outBox = el('pre', 'err-out', extra.output);
+      outBox.style.whiteSpace = 'pre-wrap';
+      outBox.style.wordBreak = 'break-word';
+      outBox.style.margin = '6px 0 0 16px';
+      outBox.style.fontFamily = 'var(--mono)';
+      outBox.style.fontSize = '12px';
+      li.appendChild(outBox);
+    }
     scrollDown();
   }
 
@@ -2811,6 +2822,6 @@
   }).catch(function(){ hideGate(); });
 })();
 </script>
-<script src="nufena-add.js?v=20261214u"></script>
+<script src="nufena-add.js?v=20261214v"></script>
 </body>
 </html>
