@@ -1419,7 +1419,16 @@ if (!MASRI.on) {
     scrollDown();
 
     // Past ten seconds the same word stops being information. It changes once, and stays changed.
-    var slow = setTimeout(function(){ label.textContent = 'Still waiting for the reply, it is running late'; }, 10000);
+    // A drawing is slower than a question: the run has to make the picture before it can answer. The
+    // line used to call the reply late after ten seconds, which was the page inventing a failure the
+    // server had not reported. It now waits longer than the worker does, and longer still for a
+    // drawing, and it says only that the work is still going.
+    var drawingAsk = /draw|drawing|picture|image|photo|sketch|paint|ارسم|صورة|صور|رسم/i.test(text);
+    var slow = setTimeout(function(){
+      label.textContent = drawingAsk
+        ? 'Still working. A drawing takes longer than a question.'
+        : 'Still working.';
+    }, drawingAsk ? 60000 : 30000);
 
     // The stopped line is the last thing the turn says, so finish() must not sweep it away with the
     // working line. Only the working state is disposable.
@@ -1433,11 +1442,16 @@ if (!MASRI.on) {
 
     // The browser's own failure sentences arrive in English. They are mapped, never pasted inside
     // an Arabic sentence as they are.
+    // A dropped connection and a run that stopped are different things, and the person reads the
+    // answer in Arabic, so both sentences are Arabic and neither is the browser's English. When the
+    // page cannot tell them apart it says that instead of picking one.
     function errText(e){
       var m = String((e && e.message) || e || '');
-      if (/failed to fetch|networkerror|load failed|network request failed|fetch failed/i.test(m)) return 'Stopped: the connection to the server dropped.';
-      if (/abort/i.test(m)) return 'Stopped: the request was cancelled.';
-      return 'Stopped: ' + (m || 'an unknown error happened');
+      if (/failed to fetch|networkerror|load failed|network request failed|fetch failed/i.test(m))
+        return 'الاتصال قطع قبل ما الرد يخلص. مش باين إذا كان الشغل خلص ولا لأ، فابعت تاني لو محتاج النتيجة.';
+      if (/abort/i.test(m))
+        return 'الطلب أخد وقت أطول من اللي الصفحة بتستناه، فالصفحة لغته من عندها. ابعت تاني.';
+      return 'حصل خطأ والصفحة مش عارفة إذا كان الاتصال قطع ولا الشغل وقف. التفاصيل في العنوان اللي على الرسالة.';
     }
 
     // The server's refusals are English too. The ones this app actually produces get an Arabic
@@ -1517,7 +1531,7 @@ if (!MASRI.on) {
       function stallOut(){
         var box = el('div', 'working stopped');
         box.setAttribute('role', 'status');
-        box.appendChild(el('span', 'label', 'The answer started, then stopped halfway.'));
+        box.appendChild(el('span', 'label', 'الرد بدأ وبعدين سكت خالص، فالصفحة وقفت تستنى. اللي وصل فوق زي ما هو.'));
         var again = el('button', 'retry', 'Try again');
         again.type = 'button';
         // The half answer stays where it is and is marked as stopped. The second attempt is a new
@@ -1598,7 +1612,7 @@ if (!MASRI.on) {
         clearTimeout(slow);
         if (dot.parentNode) dot.parentNode.removeChild(dot);
         work.className = 'working stopped';
-        label.textContent = 'No reply is coming; the request stopped.';
+        label.textContent = 'الرد بدأ وبعدين وقف في النص، فمكمّلش. اللي وصل فوق زي ما هو، وابعت تاني لو محتاج الباقي.';
         var again = el('button', 'retry', 'Try again');
         again.type = 'button';
         again.addEventListener('click', function(){
@@ -1609,7 +1623,9 @@ if (!MASRI.on) {
         scrollDown();
       } else {
         clearWork();
-        t.root.appendChild(el('div', 'err', errText(e)));
+        var whyBox = el('div', 'err', errText(e));
+        if (e && e.message) whyBox.title = String(e.message);
+        t.root.appendChild(whyBox);
       }
       finish();
     });
