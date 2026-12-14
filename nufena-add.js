@@ -83,6 +83,11 @@
     if (dwho) dwho.textContent = mark;
     // Masked here for the same reason the panel masks it: the drawer is the screen a demo shows.
     if (dname) dname.textContent = signed ? (address ? maskMail(address) : 'Signed in') : 'Sign in';
+    // The tooltips are another place the address is rendered, and they were still saying "Sign in"
+    // to a signed-in person after this file painted the row. Masked, and kept in step.
+    var tip = signed ? ('Signed in as ' + (address ? maskMail(address) : 'this account')) : 'Sign in';
+    var t1 = document.getElementById('drawerAcct'); if (t1) t1.title = tip;
+    var t2 = document.getElementById('who'); if (t2) t2.title = tip;
   }
   function signedIn() { return !!tok(); }
 
