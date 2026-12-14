@@ -1715,7 +1715,12 @@ if (!MASRI.on) {
     });
     if (!best) return null;
     best.sort(function(a, b){ return a.n - b.n; });
-    return best.map(function(x){ return x.name; });
+    // A run can write more frames than the store keeps, and what it loses is not the tail: measured
+    // on 260 written against a 200 ceiling, 60 were dropped from the middle and the answer still
+    // said it wrote 260. Count the holes so the clip is never silently shorter than the run claims.
+    var missing = 0;
+    for (var i = 1; i < best.length; i++) missing += Math.max(0, best[i].n - best[i - 1].n - 1);
+    return { names: best.map(function(x){ return x.name; }), missing: missing, first: best[0].n };
   }
 
   function mp4Here(){
@@ -1951,20 +1956,23 @@ if (!MASRI.on) {
       b.appendChild(all);
       var set = frameSet(files);
       if (set){
-        var vNote = el('div', 'note', '');
-        var vGo = el('button', null, 'Make a video from ' + set.length + ' frames');
+        var vNote = el('div', 'note', set.missing
+          ? 'These frames have ' + set.missing + ' numbers missing, so the clip will be shorter than the run said it wrote.'
+          : '');
+        var vGo = el('button', null, 'Make a video from ' + set.names.length + ' frames');
         var vOut = el('div', '');
         vGo.addEventListener('click', function(){
           vGo.disabled = true;
-          vNote.textContent = 'Fetching ' + set.length + ' frames\u2026';
-          var fps = Math.min(24, Math.max(1, Math.round(set.length / 6)));
-          makeVideo(set, fps, function(line){ vNote.textContent = line; }).then(function(res){
+          vNote.textContent = 'Fetching ' + set.names.length + ' frames\u2026';
+          var fps = Math.min(24, Math.max(1, Math.round(set.names.length / 6)));
+          makeVideo(set.names, fps, function(line){ vNote.textContent = line; }).then(function(res){
             vGo.disabled = false;
             vGo.textContent = 'Make the video again';
             var rate = res.duration > 0 ? (res.frames / res.duration) : 0;
             vNote.textContent = res.frames + ' frames, ' + res.duration.toFixed(2) + ' s, ' +
               res.width + 'x' + res.height + ', ' + (rate ? rate.toFixed(1) : '?') + ' fps as the file plays, ' +
-              nfmt(res.bytes) + ' bytes.';
+              nfmt(res.bytes) + ' bytes.' +
+              (set.missing ? ' The run left ' + set.missing + ' frame numbers missing.' : '');
             vOut.innerHTML = '';
             var url = URL.createObjectURL(res.blob);
             var vid = document.createElement('video');
