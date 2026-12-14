@@ -137,6 +137,7 @@
 
   /* ---- the composer ---- */
   .composer-wrap{padding:6px 20px 14px;max-width:50rem;margin:0 auto;width:100%}
+  .gate-hint{font-size:12px;color:#5f6368;margin:4px 2px 0}
   .attach-row{display:flex;gap:8px;flex-wrap:wrap;padding:0 2px 6px}
   .attach-chip{display:flex;align-items:center;gap:6px;font:inherit;font-size:12px;color:#3c4043;background:#f1f3f4;border:1px solid #dadce0;border-radius:14px;padding:3px 8px}
   .attach-chip b{font-weight:500}
@@ -487,11 +488,19 @@
     <p>Type your email and we send you a six-digit code. The code signs you in and creates your account, and your chats and files stay with it.</p>
     <div class="gate-row">
       <input id="emailIn" dir="auto" type="email" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" placeholder="you@gmail.com">
-      <button id="sendCode">Send the code</button>
+    </div>
+    <div class="gate-row" style="margin-top:8px">
+      <input id="pwIn" dir="auto" type="password" autocomplete="current-password" placeholder="Your password" aria-describedby="pwHint">
+      <button id="pwShow" type="button" aria-label="Show the password">Show</button>
+    </div>
+    <div class="gate-hint" id="pwHint">At least 10 characters. Not all numbers, and not a word everyone uses.</div>
+    <div class="gate-row" style="margin-top:8px">
+      <button id="pwGo">Sign in</button>
+      <button id="pwSwitch" type="button" class="gsi-link" style="background:none;border:0;text-decoration:underline;cursor:pointer">Create an account</button>
     </div>
     <div class="gate-row" id="codeRow" hidden style="margin-top:8px">
       <input id="codeIn" dir="auto" type="text" autocomplete="one-time-code" inputmode="numeric" maxlength="6" placeholder="6-digit code">
-      <button id="signIn">Sign in</button>
+      <button id="sendCode">Send the code</button>
     </div>
     <div class="gate-err" id="gateErr" hidden></div>
     </div>
@@ -673,6 +682,71 @@
       sendCodeBtn.disabled = false;
       showGate(String((e && e.message) || e));
     });
+  }
+
+  /* ---------------- the door that needs nothing ----------------
+   * Email and password, both routes already on the worker. Sign-up creates the account and lands the
+   * person signed in; there is no sender on this deployment, so the copy says the account works now
+   * and that no message is coming, rather than implying one is on its way.
+   */
+  var pwMode = 'in';
+  function pwPaint(){
+    var go = document.getElementById('pwGo');
+    var sw = document.getElementById('pwSwitch');
+    var hint = document.getElementById('pwHint');
+    var pw = document.getElementById('pwIn');
+    if (!go || !sw) return;
+    go.textContent = pwMode === 'in' ? 'Sign in' : 'Create account';
+    sw.textContent = pwMode === 'in' ? 'Create an account' : 'I already have one';
+    if (hint) hint.hidden = pwMode === 'in';
+    if (pw) pw.setAttribute('autocomplete', pwMode === 'in' ? 'current-password' : 'new-password');
+  }
+  function pwSay(text){
+    var err = document.getElementById('gateErr');
+    if (!err) return;
+    err.textContent = text || '';
+    err.hidden = !text;
+  }
+  function pwSubmit(){
+    var em = document.getElementById('emailIn');
+    var pw = document.getElementById('pwIn');
+    var go = document.getElementById('pwGo');
+    var email = (em && em.value || '').trim();
+    var pass = (pw && pw.value) || '';
+    if (!email || email.indexOf('@') < 0) { pwSay('Type your email address.'); return; }
+    if (pwMode === 'up' && pass.length < 10) { pwSay('The password needs at least 10 characters.'); return; }
+    if (!pass) { pwSay('Type your password.'); return; }
+    if (go) go.disabled = true;
+    fetch((API_BASE || '') + (pwMode === 'in' ? '/auth/login' : '/auth/signup'), {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ email: email, password: pass })
+    }).then(function(r){
+      return r.json().then(function(j){ return { ok: r.ok, status: r.status, j: j || {} }; });
+    }).then(function(g){
+      if (go) go.disabled = false;
+      if (!g.ok || !g.j.token) {
+        var msg = g.j.error || 'That did not work. Try again.';
+        if (g.status === 409) msg = 'That address already has an account. Sign in instead.';
+        pwSay(msg);
+        return;
+      }
+      setToken(g.j.token);
+      setPerson('', email);
+      pwSay('');
+      hideGate();
+      paintAccount();
+      paintGreeting();
+      if (pwMode === 'up' && g.j.verified === false) {
+        var t = document.getElementById('thread');
+        if (t) {
+          var n = document.createElement('div');
+          n.className = 'notice';
+          n.textContent = 'Your account works now. We cannot send email yet, so there is no confirmation message and nothing to wait for.';
+          t.appendChild(n);
+        }
+      }
+    }).catch(function(){ if (go) go.disabled = false; pwSay('The connection dropped before the answer came back.'); });
   }
 
   function signIn(){
@@ -2237,6 +2311,21 @@
   // The greeting is the account's, or nobody's. A signed-out visitor gets a plain hello, and a
   // signed-in one gets their own name; no name is written into this page anywhere.
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wireAttach); else wireAttach();
+  (function wirePw(){
+    var go = document.getElementById('pwGo');
+    var sw = document.getElementById('pwSwitch');
+    var show = document.getElementById('pwShow');
+    var pw = document.getElementById('pwIn');
+    if (go) go.addEventListener('click', pwSubmit);
+    if (sw) sw.addEventListener('click', function(){ pwMode = pwMode === 'in' ? 'up' : 'in'; pwSay(''); pwPaint(); });
+    if (show && pw) show.addEventListener('click', function(){
+      var hidden = pw.type === 'password';
+      pw.type = hidden ? 'text' : 'password';
+      show.textContent = hidden ? 'Hide' : 'Show';
+    });
+    if (pw) pw.addEventListener('keydown', function(e){ if (e.key === 'Enter') { e.preventDefault(); pwSubmit(); } });
+    pwPaint();
+  })();
 
   function paintGreeting(){
     var h = document.getElementById('greet');
@@ -2683,6 +2772,6 @@
   }).catch(function(){ hideGate(); });
 })();
 </script>
-<script src="nufena-add.js?v=20261214i"></script>
+<script src="nufena-add.js?v=20261214j"></script>
 </body>
 </html>
