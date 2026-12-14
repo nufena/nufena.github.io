@@ -81,7 +81,8 @@
     var dwho = document.getElementById('drawerWho');
     var dname = document.getElementById('drawerName');
     if (dwho) dwho.textContent = mark;
-    if (dname) dname.textContent = signed ? (address || 'Signed in') : 'Sign in';
+    // Masked here for the same reason the panel masks it: the drawer is the screen a demo shows.
+    if (dname) dname.textContent = signed ? (address ? maskMail(address) : 'Signed in') : 'Sign in';
   }
   function signedIn() { return !!tok(); }
 

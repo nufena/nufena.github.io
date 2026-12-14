@@ -2364,7 +2364,7 @@
     if (railWho) railWho.textContent = mark;
     if (railLbl) railLbl.textContent = word;
     var rw = document.getElementById('who');
-    if (rw) rw.title = e ? ('Signed in as ' + e) : (signed ? 'Signed in' : 'Sign in');
+    if (rw) rw.title = e ? ('Signed in as ' + maskMail(e)) : (signed ? 'Signed in' : 'Sign in');
     // The drawer's account row is a second face of the same session, and it has its own ids because
     // the rail already owns 'who'. Painting only one of them left the drawer saying "Sign in" to a
     // person who was signed in.
@@ -2373,7 +2373,7 @@
     if (dw) dw.textContent = mark;
     if (dl) dl.innerHTML = (lbl && lbl.innerHTML) || word;   // the same words, badge included
     var dacct = document.getElementById('drawerAcct');
-    if (dacct) dacct.title = e ? ('Signed in as ' + e) : (signed ? 'Signed in' : 'Sign in');
+    if (dacct) dacct.title = e ? ('Signed in as ' + maskMail(e)) : (signed ? 'Signed in' : 'Sign in');
   }
 
   function showAccount(){
@@ -2710,11 +2710,14 @@
     var show = function (m) {
       var google = !!(m && m.google);
       var email = !!(m && m.email);
+      // The password door is a door too, and it is the one that works here. Without this the page
+      // told people sign-in was closed while the form beside it signed them in.
+      var pw = !!(m && m.password);
       var gB = document.getElementById('googleBlock');
       if (gB) gB.hidden = !google;
       if (emailRow) emailRow.hidden = !email;
       if (sendRow) sendRow.hidden = !email;
-      if (!email && !google) {
+      if (!email && !google && !pw) {
         var err = document.getElementById('gateErr');
         if (err) { err.textContent = 'Sign-in is not open on this deployment yet, so there is no way in from this page at the moment. Everything else here works without it.'; err.hidden = false; }
       }
@@ -2774,6 +2777,6 @@
   }).catch(function(){ hideGate(); });
 })();
 </script>
-<script src="nufena-add.js?v=20261214m"></script>
+<script src="nufena-add.js?v=20261214n"></script>
 </body>
 </html>
