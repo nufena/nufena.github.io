@@ -310,8 +310,8 @@
   var STEP_NAME = {
     signin: 'signing in to Google',
     open_console: 'opening the AI console',
-    gemini_key: 'creating the Gemini key',
-    groq_key: 'creating the Groq key',
+    gemini_key: 'the console is open - make the key there and paste it below',
+    groq_key: 'the Groq page is open (this step is optional)',
     create_key: 'creating your key',
     verify: 'waiting for a check only you can pass',
     done: 'done'
@@ -340,11 +340,26 @@
     else { var sb = el('button', null, 'Sign in'); sb.onclick = function () { showSignIn('in'); }; s1.appendChild(sb); }
 
     var s2 = step(2, 'Add your own free key (optional)', 'A free key from Google AI Studio or Groq. It stays on your account, and with it there is no daily limit.', false);
+    // The five steps sit beside the field because the setup no longer presses anything on that page:
+    // nobody has seen it signed in, and a wrong click on a real account is worse than an honest wait.
+    // Written from Google's own page (ai.google.dev/gemini-api/docs/api-key, read 14 Dec 2026): a new
+    // account gets a project and a key after the terms, and an account that already has Google Cloud
+    // projects sees an empty page until it imports one.
+    var howto = el('ol', 'note');
+    howto.style.cssText = 'margin:8px 0 0;padding-left:18px;line-height:1.55';
+    [
+      'The window below is AI Studio\'s API keys page (aistudio.google.com/apikey). If it asks you to sign in, sign in there.',
+      'New to AI Studio? Accept the terms. It makes a Google Cloud project and a key for you, and the key appears on that page.',
+      'Already have Google Cloud projects? The page stays empty until you import one: Dashboard, then Projects, then "Import projects".',
+      'Press "Create API key" at the top of the page. If it asks which project, pick the one it offers.',
+      'Copy the key and paste it in the field below. It starts with AIza or AQ.'
+    ].forEach(function (t) { howto.appendChild(el('li', null, t)); });
+    s2.appendChild(howto);
     var row = el('div', 'gate-row');
     row.style.marginTop = '8px';
     var kin = document.createElement('input');
     kin.type = 'password';
-    kin.placeholder = 'AIza… / gsk_…';
+    kin.placeholder = 'AIza… / AQ.… / gsk_…';
     kin.autocomplete = 'off';
     var kbtn = el('button', null, 'Save');
     row.appendChild(kin); row.appendChild(kbtn);
@@ -365,7 +380,7 @@
     // the server says configured:true.
     var s4 = el('div', 'runblock');
     s4.appendChild(el('h3', null, 'Start the automatic setup'));
-    s4.appendChild(el('p', null, 'This opens a browser window on our server. You will see it here, and so can we. Only Google receives what you type. If you close this page the window stays open for about five minutes, so press Stop when you are done.'));
+    s4.appendChild(el('p', null, 'This opens a browser window on our server. You will see it here, and so can we. Only Google receives what you type. The console gets ten minutes once you are signed in, and the clock starts then, not at the press. Stop closes the window now; leaving this page open does not.'));
     b.appendChild(s4);
     var runRow = el('div', 'gate-row');
     var startBtn = el('button', null, 'Start');
@@ -373,11 +388,18 @@
     // The control exists before the route does, so nobody has to guess whether closing the page
     // ends the window. It says what it cannot do rather than doing nothing quietly.
     var stopBtn = el('button', null, 'Stop');
-    stopBtn.disabled = true;
-    stopBtn.title = 'Stopping is not built yet.';
+    stopBtn.title = 'Close the window on the server now.';
+    stopBtn.onclick = function () {
+      stopBtn.disabled = true;
+      status.textContent = 'Closing the window…';
+      call('/provision/stop', { method: 'POST', body: {} })
+        .then(function (r) { status.textContent = (r && (r.why || r.message || r.copy)) || 'The window is closed.'; stopPolling(); })
+        .catch(function (e) { status.textContent = 'Could not close it: ' + ((e && e.message) || 'no reply'); })
+        .then(function () { stopBtn.disabled = false; });
+    };
     runRow.appendChild(startBtn);
     runRow.appendChild(stopBtn);
-    var stopNote = el('div', 'note', 'Stopping is not built yet. Until it is, the window closes by itself about five minutes after it opens.');
+    var stopNote = el('div', 'note', 'The window also closes by itself ten minutes after you sign in.');
     var status = el('div', 'note', 'Checking whether the setup can start…');
     var frameBox = el('div');
     frameBox.style.marginTop = '10px';
@@ -480,7 +502,7 @@
     function applyState(st) {
       if (!st) return;
       if (st.shared) shared.textContent = st.shared.left + ' of ' + st.shared.per_day + ' messages left today';
-      if (st.own_key) kmsg.textContent = 'Using ' + st.own_key;
+      if (st.own_key) kmsg.textContent = 'Using ' + ((st.own_key && st.own_key.label) || st.own_key);
       // The server decides when the window may open. It says so in `wait` today and said it in
       // can_start/why_not an hour ago; follow whichever is present rather than assume one.
       var wait = st.wait || null;
