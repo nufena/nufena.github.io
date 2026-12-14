@@ -1837,6 +1837,20 @@
       });
       b.appendChild(allNote);
       b.appendChild(all);
+      // The workspace lands after the answer, so a list drawn while a reply is still settling is
+      // missing the files that reply is about to leave behind. Watch the listing quietly for half a
+      // minute and redraw once, only when the set of names actually changes.
+      (function watch(left, names){
+        if (left < 1) return;
+        setTimeout(function(){
+          if (panelTitle.textContent !== 'Files' || panel.hidden) return;
+          api('/files').then(function(r){ return r.ok ? r.json() : null; }).then(function(j){
+            var later = ((j && j.files) || []).map(function(f){ return f.name; }).join('|');
+            if (later !== names){ showFiles(said, 0); return; }
+            watch(left - 1, names);
+          }).catch(function(){ watch(left - 1, names); });
+        }, 5000);
+      })(6, files.map(function(f){ return f.name; }).join('|'));
     }).catch(function(){
       b.appendChild(el('p', 'muted', 'Your files did not load just now.'));
     });
