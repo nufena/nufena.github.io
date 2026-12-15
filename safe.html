@@ -87,7 +87,9 @@
             .then(function(out){
               var o = out || {};
               ci.value = '';
-              say(o.note || 'That did not finish.', o.status === 'done' ? 'good' : '');
+              // No note is not a verdict. The status below still decides what the card says; this line
+              // must not speak for a change nobody has confirmed.
+              say(o.note || 'The answer carried no note, so I cannot tell you what happened. Sign in with the old password first.', o.status === 'done' ? 'good' : '');
               var over = (o.status === 'done' || o.status === 'expired' || o.status === 'offline' || o.status === 'failed');
               if (over){ ci.parentNode.removeChild(ci); lc.parentNode.removeChild(lc); cb.parentNode.removeChild(cb); history.replaceState(null, '', location.pathname); }
               else { cb.disabled = false; }
@@ -96,7 +98,9 @@
             // person reads says that and keeps the box usable, rather than printing whatever the
             // browser called the failure - "Failed to fetch" on the one screen that takes a code
             // tells them nothing and reads like the product broke.
-            .catch(function(e){ cb.disabled = false; say('The code did not reach us, so it was not checked and nothing has changed. Press Send the code again.', 'bad'); });
+            // A code that got no answer back may have been checked and may have changed the password,
+            // so this cannot say nothing happened. It says it cannot tell, and what to do about that.
+            .catch(function(e){ cb.disabled = false; say('The code got no answer back, so I cannot tell you whether it was checked or whether the password changed. Sign in with the old password first; if the site refuses it, the change may have gone through. Press Send the code again to ask once more.', 'bad'); });
         });
         return;
       }

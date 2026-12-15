@@ -1234,6 +1234,9 @@
     wrap.appendChild(why);
     var msg = el('div', 'vault-msg', '');
     var asked = false;
+    // Whether the site has said anything about this reset. The note poll and the press both set it, so
+    // the press deadline can tell "no answer yet" from "answered while the press was still waiting".
+    var answered = false;
     // The answer to the code comes back on the safe page. This asks the worker whether it has said
     // anything yet, so the card repeats the same sentence instead of sitting there after the person
     // has done exactly what was asked. The ticket travels with the poll, so a card opened in a browser
@@ -1256,6 +1259,7 @@
           .then(function(o){
             if (!o || !o.note) return;
             stopNote();
+            answered = true;
             msg.textContent = o.note;
             scrollDown();
           })
@@ -1329,26 +1333,50 @@
       var go = el('button', 'vault-save', 'Yes, change it');
       wrap.appendChild(go); wrap.appendChild(msg);
       t.root.appendChild(wrap); scrollDown();
+      // The press does not sit waiting for the worker. That call stays open until the site answers -
+      // measured at 47 seconds, longer than this browser waits - and a fetch rejected at that edge was
+      // printed as "nothing has changed" while the worker was still waiting. So the card says it is
+      // starting, the note poll above carries the answer, and only the deadline may say no answer came.
+      var deadline = null;
+      function stopDeadline(){ if (deadline){ clearTimeout(deadline); deadline = null; } }
       go.addEventListener('click', function(){
         go.disabled = true;
-        msg.textContent = 'Right. I am changing it now.';
+        msg.textContent = 'Starting. Nothing has changed yet; the answer comes here as soon as the site gives one.';
+        scrollDown();
+        stopDeadline();
+        // The worker's own deadline is 45 seconds. This is that plus a margin, counted from the press,
+        // and it speaks only if nothing has answered by then.
+        deadline = setTimeout(function(){
+          if (answered) return;
+          // Sixty seconds with no answer does not prove nothing changed: the job may have reached the
+          // machine and be mid-submit. So this says only what is true - it cannot be confirmed - and
+          // tells the person not to lean on the old password until this page answers.
+          msg.textContent = 'No answer has come back, so I cannot confirm whether the change went through. Do not rely on the old password until this page gives an answer.';
+          go.disabled = false;
+          scrollDown();
+        }, 60000);
         api('/reset-start', { method: 'POST', headers: { 'content-type': 'application/json' },
           body: JSON.stringify({ site: d.site, label: d.label || d.site, lang: d.lang || '' }) })
           .then(function(r){ return r.json(); })
           .then(function(out){
             var o = out || {};
             if (o.status === 'needs_code'){
+              answered = true; stopDeadline();
               if (go.parentNode) go.parentNode.removeChild(go);
               msg.textContent = o.note || '';
               askCode(o.prompt || '', o.shot);
               return;
             }
+            answered = true; stopDeadline();
             go.disabled = false;
-            msg.textContent = o.note || 'That did not finish, and nothing has changed.';
+            // A 200 that carries no note is still not this page's place to say what happened on the site.
+            msg.textContent = o.note || 'That answer carried no note, so I cannot tell you whether anything changed. Press the button again and I will ask the site once more.';
             showShot(o.shot);
             scrollDown();
           })
-          .catch(function(e){ go.disabled = false; msg.textContent = 'The connection dropped before anything started, so nothing has changed. Press the button again.'; });
+          // A rejected fetch is not an answer from the site, so it gets no sentence. The poll keeps
+          // asking and the deadline above is the only thing allowed to say the answer never came.
+          .catch(function(){});
       });
       return;
     }
