@@ -183,7 +183,9 @@
      list. The same for hidden: any rule that gives this element a display would beat the attribute. */
   ol.steps:empty{display:none}
   ol.steps[hidden]{display:none}
-  ol.steps{max-height:40vh;overflow-y:auto;overscroll-behavior:contain}
+  /* The box scrolls only when the list is genuinely long. A three-step run was inside a scroll box
+     that clipped the first line of its own code, which reads as a rendering fault, not a scroll. */
+  ol.steps[data-long]{max-height:40vh;overflow-y:auto;overscroll-behavior:contain}
   ol.steps li{padding:6px 14px}
   .row{display:flex;align-items:baseline;gap:9px}
   .dot{width:7px;height:7px;border-radius:50%;background:var(--line);flex:0 0 auto;transform:translateY(-2px)}
@@ -892,6 +894,13 @@
 
   function setStep(t, i, status, extra){
     var li = t.items[i];
+    try {
+      var listEl = li && li.parentNode;
+      if (listEl && listEl.tagName === 'OL'){
+        var n = listEl.children.length;
+        if (n > 8) listEl.setAttribute('data-long', '1'); else listEl.removeAttribute('data-long');
+      }
+    } catch (e) {}
     if (!li) return;
     li.className = status;
     var st = li.querySelector('.state');
@@ -2888,6 +2897,6 @@
   }).catch(function(){ hideGate(); });
 })();
 </script>
-<script src="nufena-add.js?v=20261214a6"></script>
+<script src="nufena-add.js?v=20261214a7"></script>
 </body>
 </html>
