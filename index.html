@@ -1161,15 +1161,16 @@
   // secret is ever typed in a message, and there is no sentence beside a field reassuring anyone
   // about the field: the button says what it does and where the value goes, once.
   function vaultBox(t, d){
+    var L = d.lang === 'ar' || /[\u0600-\u06FF]/.test(String(d.why || ''));
     var wrap = el('div', 'vault');
     var vtitle = el('div', 'vault-title');
-    vtitle.appendChild(document.createTextNode('Sign in to '));
+    vtitle.appendChild(document.createTextNode(L ? '\u0627\u0644\u062f\u062e\u0648\u0644 \u0639\u0644\u0649 ' : 'Sign in to '));
     var vname = document.createElement('bdi');
     vname.setAttribute('dir', 'ltr');
     vname.textContent = d.label || 'the site';
     vtitle.appendChild(vname);
     wrap.appendChild(vtitle);
-    var open = el('button', 'vault-save', 'Open the vault page');
+    var open = el('button', 'vault-save', L ? '\u0627\u0641\u062a\u062d \u0635\u0641\u062d\u0629 \u0627\u0644\u0635\u0646\u062f\u0648\u0642' : 'Open the vault page');
     var msg = el('div', 'vault-msg', '');
     wrap.appendChild(open);
     wrap.appendChild(msg);
@@ -1178,7 +1179,7 @@
     // The tab is opened inside the click. Opening it after the ticket arrives is a popup by then,
     // and the browser blocks it, so the click would end in silence. If it is blocked anyway, the
     // message carries a link the person can press: there is always a way to the page.
-    var link = el('a', 'vault-link', 'Open the vault page');
+    var link = el('a', 'vault-link', L ? '\u0627\u0641\u062a\u062d \u0635\u0641\u062d\u0629 \u0627\u0644\u0635\u0646\u062f\u0648\u0642' : 'Open the vault page');
     link.setAttribute('target', '_blank');
     link.setAttribute('rel', 'noopener');
     link.hidden = true;
@@ -1189,7 +1190,7 @@
     var ready = String(d.ticket || '');
     open.addEventListener('click', function(){
       open.disabled = true;
-      msg.textContent = 'Opening the vault page\u2026';
+      msg.textContent = L ? '\u0628\u0641\u062a\u062d \u0635\u0641\u062d\u0629 \u0627\u0644\u0635\u0646\u062f\u0648\u0642\u2026' : 'Opening the vault page\u2026';
       link.hidden = true;
       var tab = window.open('', '_blank');
       function openWith(ticket, minutes){
@@ -1199,9 +1200,9 @@
         if (!opened){
           link.href = url;
           link.hidden = false;
-          msg.textContent = 'The vault page is ready. Your browser blocked the new tab, so open it here:';
+          msg.textContent = L ? '\u0635\u0641\u062d\u0629 \u0627\u0644\u0635\u0646\u062f\u0648\u0642 \u062c\u0627\u0647\u0632\u0629. \u0627\u0644\u0645\u062a\u0635\u0641\u062d \u0645\u0646\u0639 \u0627\u0644\u062a\u0627\u0628 \u0627\u0644\u062c\u062f\u064a\u062f\u0629\u060c \u0641\u0627\u0641\u062a\u062d\u0647\u0627 \u0645\u0646 \u0647\u0646\u0627:' : 'The vault page is ready. Your browser blocked the new tab, so open it here:';
         } else {
-          msg.textContent = 'The vault page takes this sign-in for ' + (d.label || d.site) + ' in its own tab. The link stops working in ' + (minutes || 10) + ' minutes.';
+          msg.textContent = L ? ('\u0635\u0641\u062d\u0629 \u0627\u0644\u0635\u0646\u062f\u0648\u0642 \u0628\u062a\u0627\u062e\u062f \u062f\u062e\u0648\u0644 ' + (d.label || d.site) + ' \u0641\u064a \u062a\u0627\u0628 \u0644\u0648\u062d\u062f\u0647\u0627. \u0627\u0644\u0644\u064a\u0646\u0643 \u0628\u064a\u0642\u0641 \u0628\u0639\u062f ' + (minutes || 10) + ' \u062f\u0642\u064a\u0642\u0629.') : 'The vault page takes this sign-in for ' + (d.label || d.site) + ' in its own tab. The link stops working in ' + (minutes || 10) + ' minutes.';
         }
         open.disabled = false;
       }
@@ -1228,10 +1229,10 @@
     var L = d.lang === 'ar';
     var wrap = el('div', 'vault');
     wrap.appendChild(el('div', 'vault-title', L
-      ? (d.label || 'Password') + ' \u00b7 reset'
+      ? (d.label || 'Password') + ' \u00b7 \u062a\u063a\u064a\u064a\u0631'
       : (d.label || 'Password') + ' reset'));
     var why = el('div', 'vault-why', d.phase === 'confirm'
-      ? (L ? 'This changes the password and saves the new one in the vault; you will not see it. Once you agree, I will ask you for the code the site sends.'
+      ? (L ? '\u062f\u0647 \u0647\u064a\u063a\u064a\u0651\u0631 \u0627\u0644\u0628\u0627\u0633\u0648\u0631\u062f \u0648\u064a\u062d\u0641\u0638 \u0627\u0644\u062c\u062f\u064a\u062f \u0641\u064a \u0627\u0644\u0635\u0646\u062f\u0648\u0642\u060c \u0648\u0645\u0634 \u0647\u062a\u0634\u0648\u0641\u0647. \u0644\u0645\u0627 \u062a\u0648\u0627\u0641\u0642\u060c \u0647\u0637\u0644\u0628 \u0645\u0646\u0643 \u0627\u0644\u0643\u0648\u062f \u0627\u0644\u0644\u064a \u0627\u0644\u0645\u0648\u0642\u0639 \u0628\u064a\u0628\u0639\u062a\u0647.'
            : 'This changes the password and saves the new one in the vault; you will not see it. Once you agree, I ask you for the code the site sends.')
       : (d.why || ''));
     why.style.whiteSpace = 'pre-wrap';
@@ -1298,7 +1299,7 @@
       wrap.appendChild(link);
       open.addEventListener('click', function(){
         open.disabled = true;
-        msg.textContent = L ? 'Opening the page\u2026' : 'Opening the safe page\u2026';
+        msg.textContent = L ? '\u0628\u0641\u062a\u062d \u0627\u0644\u0635\u0641\u062d\u0629\u2026' : 'Opening the safe page\u2026';
         link.hidden = true;
         var tab = window.open('', '_blank');
         api('/safe-ticket', { method: 'POST', headers: { 'content-type': 'application/json' },
@@ -1334,12 +1335,12 @@
       return;
     }
     if (d.phase === 'confirm' && d.site){
-      var go = el('button', 'vault-save', L ? 'Yes, change it' : 'Yes, change it');
+      var go = el('button', 'vault-save', L ? '\u0623\u064a\u0648\u0647\u060c \u063a\u064a\u0651\u0631\u0647' : 'Yes, change it');
       wrap.appendChild(go); wrap.appendChild(msg);
       t.root.appendChild(wrap); scrollDown();
       go.addEventListener('click', function(){
         go.disabled = true;
-        msg.textContent = L ? 'Right, changing it now.' : 'Right. I am changing it now.';
+        msg.textContent = L ? '\u062a\u0645\u0627\u0645\u060c \u0628\u063a\u064a\u0651\u0631\u0647 \u062f\u0644\u0648\u0642\u062a\u064a.' : 'Right. I am changing it now.';
         api('/reset-start', { method: 'POST', headers: { 'content-type': 'application/json' },
           body: JSON.stringify({ site: d.site, label: d.label || d.site, lang: d.lang || '' }) })
           .then(function(r){ return r.json(); })
