@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nufena page-action test</title>
+<script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<style>body{font:16px/1.5 system-ui,sans-serif;max-width:34rem;margin:3rem auto;padding:0 1rem}
+input{font:inherit;padding:.5rem;width:100%;box-sizing:border-box}button{font:inherit;padding:.5rem 1rem;margin-top:.75rem}
+code{background:#f2f2f2;padding:.1rem .3rem}</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+(function () {
+  var q = new URLSearchParams(location.search);
+  var step = q.get('step') || '1';
+  if (step === '2') {
+    // The page after the press. It shows what the form carried, so a second request on the same
+    // session can prove it sees the page after the press and not the one before it.
+    document.getElementById('root').innerHTML =
+      '<h1>Step 2</h1><p id="echo">You typed: <code>' + (q.get('v') || '(nothing)').replace(/[<>&]/g, '') + '</code></p>' +
+      '<p>The form was submitted.</p>';
+    return;
+  }
+  var e = React.createElement;
+  function Form() {
+    var s = React.useState('');
+    var value = s[0], setValue = s[1];
+    function submit(ev) {
+      ev.preventDefault();
+      location.href = 'act-test.html?step=2&v=' + encodeURIComponent(value);
+    }
+    return e('form', { onSubmit: submit },
+      e('h1', null, 'Step 1'),
+      e('p', null, 'A React-controlled field. Typing into it only counts if a real input event fires.'),
+      e('input', { id: 'typed', value: value, onChange: function (ev) { setValue(ev.target.value); }, placeholder: 'type here' }),
+      e('button', { id: 'send', type: 'submit' }, 'Send it'),
+      e('p', { id: 'live' }, value ? 'Holding: ' + value : 'Nothing typed yet')
+    );
+  }
+  ReactDOM.createRoot(document.getElementById('root')).render(e(Form));
+})();
+</script>
+</body>
+</html>
