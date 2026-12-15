@@ -877,8 +877,16 @@
     var box = li.querySelector('.out');
     if (!box || box.querySelector('details')) return;
     var det = el('details');
+    // Open, not folded. He asked for the code to be there by itself without being asked for it, and
+    // a collapsed summary line is the same as not showing it.
+    det.open = true;
     det.appendChild(el('summary', null, 'code (' + (lang || 'code') + ')'));
-    det.appendChild(el('pre', null, code));
+    var pre = el('pre', null, code);
+    // Code is always left-to-right, even inside an Arabic step, or the lines come back reversed.
+    pre.setAttribute('dir', 'ltr');
+    pre.style.unicodeBidi = 'isolate';
+    pre.style.textAlign = 'left';
+    det.appendChild(pre);
     box.appendChild(det);
   }
 
@@ -2880,6 +2888,6 @@
   }).catch(function(){ hideGate(); });
 })();
 </script>
-<script src="nufena-add.js?v=20261214a5"></script>
+<script src="nufena-add.js?v=20261214a6"></script>
 </body>
 </html>
