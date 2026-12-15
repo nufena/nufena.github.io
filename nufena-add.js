@@ -498,6 +498,10 @@
     var s2how = el('div');
     s2.appendChild(s2slot);
     s2.appendChild(s2how);
+    // The line under the heading is captured here, so the state branch below can put the asking version
+    // back exactly as built instead of holding a second copy of the sentence that can drift from it.
+    var s2why = s2.querySelector('p');
+    var s2whyAdd = s2why ? s2why.textContent : '';
     // The five steps sit beside the field because the setup no longer presses anything on that page:
     // nobody has seen it signed in, and a wrong click on a real account is worse than an honest wait.
     // Written from Google's own page (ai.google.dev/gemini-api/docs/api-key, read 14 Dec 2026): a new
@@ -747,6 +751,11 @@
       // key is already set up is two answers to the same question in one block.
       var s2h = s2.querySelector('h3');
       if (s2h) s2h.textContent = showSaved ? 'Your own free key' : 'Add your own free key (optional)';
+      // The line under it offers a key where a key is being asked for. With one on file it states what
+      // is true instead of offering the thing the person already has.
+      if (s2why) s2why.textContent = showSaved
+        ? 'It stays on your account, and while it is there nothing is capped.'
+        : s2whyAdd;
       if (showSaved) {
         s5who.textContent = 'Your own key is on file: '
           + ((ownNow && ownNow.label) || (ownNow && ownNow.provider) || 'your key')
