@@ -92,7 +92,11 @@
               if (over){ ci.parentNode.removeChild(ci); lc.parentNode.removeChild(lc); cb.parentNode.removeChild(cb); history.replaceState(null, '', location.pathname); }
               else { cb.disabled = false; }
             })
-            .catch(function(e){ cb.disabled = false; say(String((e && e.message) || e), 'bad'); });
+            // The code did not reach us, so it was not checked and nothing was changed. What the
+            // person reads says that and keeps the box usable, rather than printing whatever the
+            // browser called the failure - "Failed to fetch" on the one screen that takes a code
+            // tells them nothing and reads like the product broke.
+            .catch(function(e){ cb.disabled = false; say('The code did not reach us, so it was not checked and nothing has changed. Press Send the code again.', 'bad'); });
         });
         return;
       }
