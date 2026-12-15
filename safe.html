@@ -61,47 +61,27 @@
     if (status === 400) return 'This link has expired or has already been used, so nothing was saved. Go back to the conversation and press the button again for a fresh one.';
     return 'The login could not be saved just now, so nothing was saved. Go back to the conversation and press the button again.';
   }
-  var AR = (String(navigator.language || '').toLowerCase().indexOf('ar') === 0);
-  // The page speaks the language of the person, not of the ticket: the browser's own before
-  // the link is read, and the ticket's answer after. A page that switches language half way
-  // down, or that stays English on the one screen where a password is typed, is worse than
-  // either language on its own.
-  function applyChrome(){
-    document.documentElement.lang = AR ? 'ar' : 'en';
-    document.documentElement.dir = AR ? 'rtl' : 'ltr';
-    var h1 = document.querySelector('h1');
-    if (h1) h1.textContent = AR ? 'الصندوق' : 'The safe';
-    var foot = document.querySelector('.foot');
-    if (foot) foot.textContent = AR
-      ? 'الصفحة دي للدخول الواحد اللي المحادثة سألت عليه بس. مش بتطلب أي حاجة تانية، واللينك بيقف بعد عشر دقايق.'
-      : 'This page is only for the one login the conversation asked about. It does not ask for anything else, and the link stops working in ten minutes.';
-  }
-  applyChrome();
   function say(text, cls){ var d = document.createElement('div'); d.className = 'msg' + (cls ? ' ' + cls : ''); d.textContent = text; body.appendChild(d); return d; }
 
-  if (!ticket){ sub.textContent = AR
-    ? 'الصفحة دي محتاجة اللينك اللي في المحادثة. افتحها من الرد اللي طلب الدخول، أو اضغط الزرار في المحادثة تاني.'
-    : 'This page needs the link from the conversation. Open it from the reply that asked for the login, or press the button in the conversation again.'; return; }
+  if (!ticket){ sub.textContent = 'This page needs the link from the conversation. Open it from the reply that asked for the login, or press the button in the conversation again.'; return; }
 
   // Nothing is drawn until the server says what the link names. A password page that shows a form
   // before it knows which site it is saving for is the thing this page exists to avoid.
   post('/safe-ticket/read', { ticket: ticket })
     .then(function(info){
-      AR = info.lang === 'ar';
-      applyChrome();
-      sub.textContent = AR ? 'دخول واحد، محفوظ في صندوقك. مفيش حاجة هنا بتتكتب في المحادثة.' : 'One login, saved in your safe. Nothing here is typed into the conversation.';
+      sub.textContent = 'One login, saved in your safe. Nothing here is typed into the conversation.';
       var tag = document.createElement('div'); tag.className = 'site'; tag.textContent = info.label || info.site;
       body.appendChild(tag);
       if (info.mode === 'code'){
-        var lc = document.createElement('label'); lc.textContent = info.lang === 'ar' ? '\u0627\u0644\u0643\u0648\u062f \u0627\u0644\u0644\u064a \u0627\u0644\u0645\u0648\u0642\u0639 \u0628\u0639\u062a\u0647' : 'The code the site sent';
+        var lc = document.createElement('label'); lc.textContent = 'The code the site sent';
         var ci = document.createElement('input'); ci.type = 'text'; ci.autocomplete = 'one-time-code'; ci.inputMode = 'numeric'; ci.maxLength = 6;
-        var cb = document.createElement('button'); cb.textContent = info.lang === 'ar' ? '\u0627\u0628\u0639\u062a \u0627\u0644\u0643\u0648\u062f' : 'Send the code';
+        var cb = document.createElement('button'); cb.textContent = 'Send the code';
         body.appendChild(lc); body.appendChild(ci); body.appendChild(cb);
-        sub.textContent = AR ? 'الكود بيروح لنوفينا من هنا على طول، مش عن طريق المحادثة.' : 'The code goes straight to Nufena from here, not through the conversation.';
+        sub.textContent = 'The code goes straight to Nufena from here, not through the conversation.';
         ci.focus();
         cb.addEventListener('click', function(){
           var v = String(ci.value || '').replace(/\D/g, '');
-          if (!v){ say(info.lang === 'ar' ? '\u0627\u0643\u062a\u0628 \u0627\u0644\u0643\u0648\u062f \u0627\u0644\u0623\u0648\u0644.' : 'Type the code first.', 'bad'); ci.focus(); return; }
+          if (!v){ say('Type the code first.', 'bad'); ci.focus(); return; }
           cb.disabled = true;
           post('/reset-code', { ticket: ticket, code: v, lang: info.lang || '' })
             .then(function(out){
@@ -116,16 +96,16 @@
         });
         return;
       }
-      var lu = document.createElement('label'); lu.textContent = AR ? 'الإيميل أو اسم المستخدم' : 'Email or username'; lu.setAttribute('for','u');
+      var lu = document.createElement('label'); lu.textContent = 'Email or username'; lu.setAttribute('for','u');
       var u = document.createElement('input'); u.id = 'u'; u.type = 'text'; u.autocomplete = 'off'; u.spellcheck = false; u.setAttribute('dir','auto');
-      var lp = document.createElement('label'); lp.textContent = AR ? 'الباسورد' : 'Password'; lp.setAttribute('for','p');
+      var lp = document.createElement('label'); lp.textContent = 'Password'; lp.setAttribute('for','p');
       var p = document.createElement('input'); p.id = 'p'; p.type = 'password'; p.autocomplete = 'new-password';
-      var btn = document.createElement('button'); btn.textContent = AR ? 'احفظه في الصندوق' : 'Save to the safe';
+      var btn = document.createElement('button'); btn.textContent = 'Save to the safe';
       body.appendChild(lu); body.appendChild(u); body.appendChild(lp); body.appendChild(p); body.appendChild(btn);
       u.focus();
       btn.addEventListener('click', function(){
         var pw = String(p.value || '');
-        if (!pw){ say(AR ? 'اكتب الباسورد الأول.' : 'Type the password first.', 'bad'); p.focus(); return; }
+        if (!pw){ say('Type the password first.', 'bad'); p.focus(); return; }
         btn.disabled = true;
         var value = JSON.stringify({ username: String(u.value || '').trim(), password: pw });
         post('/safe', { ticket: ticket, value: value })
