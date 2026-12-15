@@ -579,7 +579,6 @@
     liveLink.style.cssText = 'font-weight:600;text-decoration:underline;text-underline-offset:2px';
     liveRow.appendChild(liveLink);
     liveRow.style.display = 'none';
-    s4.appendChild(liveRow);
     var liveTried = false;
     function paintLive() {
       if (liveTried || liveLink.href) return Promise.resolve();
@@ -592,6 +591,8 @@
 
     var clockLine = el('div', 'note', '');
     s4.appendChild(runRow);
+    // Under the button that opens it, where someone looks for it, rather than above the row.
+    s4.appendChild(liveRow);
     s4.appendChild(stopNote);
     s4.appendChild(clockLine);
     s4.appendChild(status);
@@ -801,21 +802,41 @@
       }
       if (st.shared) shared.textContent = st.shared.left + ' of ' + st.shared.per_day + ' messages left today';
       if (st.own_key) kmsg.textContent = 'Using ' + ((st.own_key && st.own_key.label) || st.own_key);
+      // A live run means a window exists, and the link that gives it a keyboard is painted from the
+      // poll. A reload is exactly when someone needs that link, so the state read starts the poll
+      // itself instead of waiting for a Start press that a live run will not accept.
+      if (liveRun) {
+        paintLive();
+        if (!polling) { poll(); polling = setInterval(poll, 2500); }
+      }
       // The server decides when the window may open. It says so in `wait` today and said it in
       // can_start/why_not an hour ago; follow whichever is present rather than assume one.
       var wait = st.wait || null;
       if (wait && typeof wait.can_press === 'boolean') {
         startBtn.disabled = !wait.can_press;
-        status.textContent = wait.line || (wait.can_press ? 'Ready to start.' : (wait.why || 'The window is not ready yet.'));
-        if (!wait.can_press) consoleLink('No window can be opened right now.');
+        // can_press is about pressing Start again, not about whether a window exists. While a run is
+        // live the panel says the window is open and offers it, and says nothing about pressing.
+        if (liveRun) {
+          status.textContent = 'The window is open.';
+        } else {
+          status.textContent = wait.line || (wait.can_press ? 'Ready to start.' : (wait.why || 'The window is not ready yet.'));
+          if (!wait.can_press) consoleLink('No window can be opened right now.');
+        }
         if (!wait.can_press && wait.wait_s > 0 && wait.wait_s <= 90) {
           if (recheck) clearTimeout(recheck);
           recheck = setTimeout(function () { call('/provision/state').then(applyState).catch(function () {}); }, (wait.wait_s + 1) * 1000);
         }
       } else if (typeof st.can_start === 'boolean') {
         startBtn.disabled = !st.can_start;
-        status.textContent = st.can_start ? (st.capacity_line || 'Ready to start.') : (st.why_not || st.capacity_line || 'The setup cannot start right now.');
-        if (!st.can_start) consoleLink('No window can be opened right now.');
+        if (liveRun) {
+          status.textContent = 'The window is open.';
+        } else {
+          status.textContent = st.can_start ? (st.capacity_line || 'Ready to start.') : (st.why_not || st.capacity_line || 'The setup cannot start right now.');
+          if (!st.can_start) consoleLink('No window can be opened right now.');
+        }
+      } else if (liveRun) {
+        startBtn.disabled = true;
+        status.textContent = 'The window is open.';
       } else {
         startBtn.disabled = true;
         status.textContent = 'The server did not say whether the setup can start, so the button stays off.';
