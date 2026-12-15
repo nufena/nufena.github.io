@@ -1284,7 +1284,10 @@
     function askCode(prompt, shot){
       if (asked) return;
       asked = true;
-      if (prompt) why.textContent = prompt;
+      // The confirm copy under the title says "Once you agree, I ask you for the code", which is the
+      // wrong sentence once the card is already asking for it and reads as a second agreement. The
+      // server's own prompt wins when it sends one.
+      why.textContent = prompt || 'The site sent a code to the phone. Type it on the safe page and I will finish the change.';
       // The code goes on the safe page, not in the conversation. A code that authorises a password
       // change is the same lesson as a password, one step earlier.
       var open = el('button', 'vault-save', 'Open the safe page for the code');
