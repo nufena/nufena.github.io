@@ -979,13 +979,16 @@
       // One sentence, one place. The failed step and the answer were both printing the same sentence,
       // so a reader saw the failure twice and read it as two failures. The answer owns it; the step
       // keeps the badge, its title and the machine's own output.
-      var ansText = String(node.innerText || '').trim();
-      var dupes = turn.querySelectorAll('ol.steps .err');
-      for (var di = 0; di < dupes.length; di++){
-        var stepText = String(dupes[di].innerText || '').trim();
-        // The answer carries the receipt block too, so its text is longer than the step's sentence:
-        // an exact match never fired and the same red sentence stayed on the page twice.
-        if (stepText.length > 20 && ansText.indexOf(stepText) >= 0) dupes[di].style.display = 'none';
+      // One sentence, one place. The same failure sentence was printed in the failed step AND in the
+      // answer's receipt block, so a reader saw two red boxes and read two failures. Every red block
+      // in this turn is compared by its text; the first one keeps it, the copies go.
+      var seen = {};
+      var reds = turn.querySelectorAll('.err');
+      for (var di = 0; di < reds.length; di++){
+        var redText = String(reds[di].innerText || '').replace(/\s+/g, ' ').trim();
+        if (redText.length < 20) continue;
+        if (seen[redText]) reds[di].style.display = 'none';
+        else seen[redText] = true;
       }
       paintTag();
     }
@@ -2847,6 +2850,6 @@
   }).catch(function(){ hideGate(); });
 })();
 </script>
-<script src="nufena-add.js?v=20261214z"></script>
+<script src="nufena-add.js?v=20261214a1"></script>
 </body>
 </html>
