@@ -739,6 +739,22 @@
       function look() { polling = setInterval(poll, 2500); poll(); }
       call('/provision/run', { method: 'POST', body: {} })
         .then(function (r) {
+          // A refusal the server named is not an unknown answer. It carries its own sentence, and that
+          // sentence is what the person reads - the vendor's error string never reaches this line.
+          if (r && r.state === 'refused') {
+            status.textContent = r.copy || 'The setup did not start, and nothing is waiting on you.';
+            startBtn.disabled = false;
+            look();
+            return;
+          }
+          // A reply that carries a state is an answer this page understands, whatever `dispatched` says.
+          // Before this, a successful start printed 'does not recognise ("provision")', because the
+          // success word is 'provision' and the test below only accepted a leading "ok".
+          if (r && r.ok && r.state) {
+            status.textContent = 'Started. Waiting for the browser picture...';
+            look();
+            return;
+          }
           var d = r && r.dispatched;
           var unknown = typeof d === 'string' && d && !/^ok/i.test(d);
           if (unknown) {
@@ -747,7 +763,7 @@
             return;
           }
           if (!r || !r.ok) {
-            var why = (r && (r.error || r.why)) || 'no reason given';
+            var why = (r && (r.copy || r.error || r.why)) || 'no reason given';
             status.textContent = 'The server refused the setup: "' + String(why) + '". If a picture appears below anyway, then a window is open despite the refusal, and the picture is the truth.';
             look();
             return;
