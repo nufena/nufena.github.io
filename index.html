@@ -942,6 +942,14 @@
     if (!turn || !turn.querySelectorAll || dedupeBusy) return;
     dedupeBusy = true;
     var seen = {};
+    // The machine's words too: a step's stderr and the answer's receipt block carry the same
+    // traceback, and reading it twice is reading two failures where there was one.
+    var ansText = String((turn.querySelector('.answer') || {}).innerText || '').replace(/\s+/g, ' ').trim();
+    var outs = turn.querySelectorAll('.err-out');
+    for (var oi = 0; oi < outs.length; oi++){
+      var ot = String(outs[oi].innerText || '').replace(/\s+/g, ' ').trim();
+      if (ot.length > 30 && ansText && ansText.indexOf(ot) >= 0) outs[oi].style.display = 'none';
+    }
     var reds = turn.querySelectorAll('.err');
     for (var i = 0; i < reds.length; i++){
       var t = String(reds[i].innerText || '').replace(/\s+/g, ' ').trim();
@@ -2872,6 +2880,6 @@
   }).catch(function(){ hideGate(); });
 })();
 </script>
-<script src="nufena-add.js?v=20261214a3"></script>
+<script src="nufena-add.js?v=20261214a4"></script>
 </body>
 </html>
