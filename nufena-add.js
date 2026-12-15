@@ -7,6 +7,27 @@
 
   var API = (typeof API_BASE === 'string' && API_BASE) || 'https://nufena-agent.kodeai.workers.dev';
   var TOKEN_KEY = 'nufena.token';
+  // A key this browser used to keep. It is removed on load and never read back: a browser that
+  // holds one is told so, because losing it without a sentence costs the person the key.
+  var legacyKeyDropped = false;
+  function hadLegacyAppKey() {
+    try {
+      for (var i = 0; i < localStorage.length; i++) if (localStorage.key(i) === 'nufena.apikey') return true;
+    } catch (e) {}
+    return false;
+  }
+  function discardLegacyAppKey() {
+    var had = hadLegacyAppKey();
+    try { localStorage.removeItem('nufena.apikey'); } catch (e) {}
+    return had;
+  }
+  var keyRevealEpoch = 0;
+  window.addEventListener('pagehide', function () {
+    keyRevealEpoch++;
+    var reveal = document.querySelector('[data-nf-key-reveal]');
+    if (reveal) reveal.textContent = '';
+  });
+
 
   function tok() { try { return localStorage.getItem(TOKEN_KEY) || ''; } catch (e) { return ''; } }
   function setTok(v) { try { if (v) localStorage.setItem(TOKEN_KEY, v); else localStorage.removeItem(TOKEN_KEY); } catch (e) {} }
@@ -152,7 +173,7 @@
             return;
           }
           setTok(''); setMail(''); dropConversation();
-          try { localStorage.removeItem('nufena.apikey'); } catch (e) {}
+          discardLegacyAppKey();
           repaint();
           var done = open('Account deleted');
           done.appendChild(el('p', null, 'Your account is deleted, and the session that was open is closed. Signing in with this address now creates a new account with nothing in it.'));
@@ -273,6 +294,13 @@
   // ---------------------------------------------------------------- API keys
   function showKeys() {
     var b = open('API keys');
+    if (legacyKeyDropped) {
+      legacyKeyDropped = false;
+      var dropped = el('div', 'once');
+      dropped.appendChild(el('b', null, 'The key this browser kept is no longer kept here.'));
+      dropped.appendChild(document.createTextNode(' It has been removed from this browser, and this panel does not save a new one. If you still need that key, copy a new one from this page: it is shown once, when you create it.'));
+      b.appendChild(dropped);
+    }
     if (!signedIn()) {
       b.appendChild(el('p', 'muted', 'Sign in first. Keys belong to an account, and nothing is stored until you have one.'));
       var inb = primary('Sign in');
@@ -292,34 +320,14 @@
     var so = el('button', null, 'Sign out');
     so.onclick = function () {
       setTok(''); setMail(''); dropConversation();
-      try { localStorage.removeItem('nufena.apikey'); } catch (e) {}
+      discardLegacyAppKey();
       repaint();
       showSignIn('in');
     };
     who.appendChild(wm); who.appendChild(so);
     b.appendChild(who);
 
-    // usage, read with the key this browser holds
-    var usageBox = el('div');
-    b.appendChild(usageBox);
-    var held = null;
-    try { held = JSON.parse(localStorage.getItem('nufena.apikey') || 'null'); } catch (e) { held = null; }
-    if (held && held.key) {
-      call('/v1/usage', { headers: { authorization: 'Bearer ' + held.key } }).catch(function () { return null; });
-      fetch(API + '/v1/usage', { headers: { authorization: 'Bearer ' + held.key } })
-        .then(function (r) { return r.json(); })
-        .then(function (u) {
-          var stats = el('div', 'stats');
-          var s1 = el('div', 'stat'); s1.appendChild(el('b', null, String(u.calls))); s1.appendChild(el('span', null, 'calls today'));
-          var s2 = el('div', 'stat'); s2.appendChild(el('b', null, String(u.total_tokens))); s2.appendChild(el('span', null, 'tokens today'));
-          stats.appendChild(s1); stats.appendChild(s2);
-          usageBox.appendChild(stats);
-          usageBox.appendChild(el('div', 'note', 'Read with the key this browser holds, counted for the whole account, not per key. ' + (u.day || '')));
-        })
-        .catch(function () {});
-    } else {
-      usageBox.appendChild(el('div', 'note', 'Usage is read with a key and counted for the whole account, not per key. Create a key here and the figures appear.'));
-    }
+    b.appendChild(el('div', 'note', 'Usage is counted per API key. This panel does not show usage totals because it does not save your key.'));
 
     // create
     var nameRow = field('Key name', 'text', 'e.g. laptop');
@@ -328,31 +336,47 @@
     var make = primary('Create a key');
     b.appendChild(make);
     var out = el('div');
+    out.setAttribute('data-nf-key-reveal', '1');
     b.appendChild(out);
     make.onclick = function () {
+      var revealEpoch = keyRevealEpoch;
+      out.textContent = 'Keep this panel open to copy the key once it appears.';
       make.disabled = true;
       make.textContent = 'One moment…';
       call('/keys', { method: 'POST', body: { label: String(nameRow.input.value || '').trim() || 'key' } })
         .then(function (r) {
-          try { localStorage.setItem('nufena.apikey', JSON.stringify({ key: r.key, label: r.label, last4: r.last4 })); } catch (e) {}
+          if (!out.isConnected || revealEpoch !== keyRevealEpoch) return;
+          if (!r || typeof r.key !== 'string' || !r.key) throw new Error('No key returned');
           out.innerHTML = '';
           var warn = el('div', 'once');
           warn.appendChild(el('b', null, 'This key will never be shown again.'));
-          warn.appendChild(document.createTextNode(' Copy it into the program that will use it. The server does not keep it, so it cannot be recovered.'));
+          warn.appendChild(document.createTextNode(' Copy it before closing this panel. Nufena does not save the full key in this browser or on the server.'));
           out.appendChild(warn);
           var code = el('div', 'keycode', r.key);
           out.appendChild(code);
           var cp = el('button', null, 'Copy');
           cp.style.marginTop = '8px';
-          cp.onclick = function () {
-            var done = function () { cp.textContent = 'Copied'; setTimeout(function () { cp.textContent = 'Copy'; }, 1600); };
-            if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(r.key).then(done, done);
-            else done();
+          var copyState = el('div', 'note', '');
+          copyState.setAttribute('role', 'status');
+          cp.onclick = async function () {
+            try {
+              if (!navigator.clipboard || !navigator.clipboard.writeText) throw new Error('No clipboard');
+              await navigator.clipboard.writeText(code.textContent);
+              copyState.textContent = 'Copied.';
+            } catch (e) {
+              copyState.textContent = 'Could not copy automatically. Select the key and copy it before closing this panel.';
+            }
           };
           out.appendChild(cp);
+          out.appendChild(copyState);
           listKeys(list);
         })
-        .catch(function (e) { out.innerHTML = ''; out.appendChild(el('div', 'gate-err', e.message || 'That did not work.')); })
+        .catch(function () {
+          if (!out.isConnected || revealEpoch !== keyRevealEpoch) return;
+          out.textContent = '';
+          out.appendChild(el('div', 'gate-err', 'Could not get a key back. Check the key list before trying again.'));
+          listKeys(list);
+        })
         .then(function () { make.disabled = false; make.textContent = 'Create a key'; });
     };
 
@@ -404,10 +428,7 @@
             why.textContent = '';
             call('/keys?id=' + encodeURIComponent(k.id), { method: 'DELETE' })
               .then(function () {
-                try {
-                  var cur = JSON.parse(localStorage.getItem('nufena.apikey') || 'null');
-                  if (cur && cur.last4 === k.last4) localStorage.removeItem('nufena.apikey');
-                } catch (e) {}
+                out.textContent = '';
                 said.textContent = 'Revoked that key.';
                 listKeys(host);
               })
@@ -777,6 +798,7 @@
   }
 
   function start() {
+    legacyKeyDropped = discardLegacyAppKey();
     injectStyle(); addNav(); offerPanelInGate(); startAccountWatch();
     var gate = document.getElementById('gate');
     if (gate && typeof MutationObserver === 'function') {
