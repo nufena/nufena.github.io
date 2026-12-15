@@ -62,21 +62,34 @@
     return 'The login could not be saved just now, so nothing was saved. Go back to the conversation and press the button again.';
   }
   var AR = (String(navigator.language || '').toLowerCase().indexOf('ar') === 0);
+  // The page speaks the language of the person, not of the ticket: the browser's own before
+  // the link is read, and the ticket's answer after. A page that switches language half way
+  // down, or that stays English on the one screen where a password is typed, is worse than
+  // either language on its own.
+  function applyChrome(){
+    document.documentElement.lang = AR ? 'ar' : 'en';
+    document.documentElement.dir = AR ? 'rtl' : 'ltr';
+    var h1 = document.querySelector('h1');
+    if (h1) h1.textContent = AR ? 'الصندوق' : 'The safe';
+    var foot = document.querySelector('.foot');
+    if (foot) foot.textContent = AR
+      ? 'الصفحة دي للدخول الواحد اللي المحادثة سألت عليه بس. مش بتطلب أي حاجة تانية، واللينك بيقف بعد عشر دقايق.'
+      : 'This page is only for the one login the conversation asked about. It does not ask for anything else, and the link stops working in ten minutes.';
+  }
+  applyChrome();
   function say(text, cls){ var d = document.createElement('div'); d.className = 'msg' + (cls ? ' ' + cls : ''); d.textContent = text; body.appendChild(d); return d; }
 
-  if (!ticket){ sub.textContent = 'This page needs the link from the conversation. Open it from the reply that asked for the login, or press the button in the conversation again.'; return; }
+  if (!ticket){ sub.textContent = AR
+    ? 'الصفحة دي محتاجة اللينك اللي في المحادثة. افتحها من الرد اللي طلب الدخول، أو اضغط الزرار في المحادثة تاني.'
+    : 'This page needs the link from the conversation. Open it from the reply that asked for the login, or press the button in the conversation again.'; return; }
 
   // Nothing is drawn until the server says what the link names. A password page that shows a form
   // before it knows which site it is saving for is the thing this page exists to avoid.
   post('/safe-ticket/read', { ticket: ticket })
     .then(function(info){
       AR = info.lang === 'ar';
-      if (AR){ document.documentElement.lang = 'ar'; document.documentElement.dir = 'rtl'; }
-      var h1 = document.querySelector('h1');
-      if (h1 && AR) h1.textContent = '\u0627\u0644\u0635\u0646\u062f\u0648\u0642';
-      var foot = document.querySelector('.foot');
-      if (foot && AR) foot.textContent = '\u0627\u0644\u0635\u0641\u062d\u0629 \u062f\u064a \u0644\u0644\u062f\u062e\u0648\u0644 \u0627\u0644\u0648\u0627\u062d\u062f \u0627\u0644\u0644\u064a \u0627\u0644\u0645\u062d\u0627\u062f\u062b\u0629 \u0633\u0623\u0644\u062a \u0639\u0644\u064a\u0647 \u0628\u0633. \u0645\u0634 \u0628\u062a\u0637\u0644\u0628 \u0623\u064a \u062d\u0627\u062c\u0629 \u062a\u0627\u0646\u064a\u0629\u060c \u0648\u0627\u0644\u0644\u064a\u0646\u0643 \u0628\u064a\u0642\u0641 \u0628\u0639\u062f \u0639\u0634\u0631 \u062f\u0642\u0627\u064a\u0642.';
-      sub.textContent = AR ? '\u062f\u062e\u0648\u0644 \u0648\u0627\u062d\u062f\u060c \u0645\u062d\u0641\u0648\u0638 \u0641\u064a \u0635\u0646\u062f\u0648\u0642\u0643. \u0645\u0641\u064a\u0634 \u062d\u0627\u062c\u0629 \u0647\u0646\u0627 \u0628\u062a\u062a\u0643\u062a\u0628 \u0641\u064a \u0627\u0644\u0645\u062d\u0627\u062f\u062b\u0629.' : 'One login, saved in your safe. Nothing here is typed into the conversation.';
+      applyChrome();
+      sub.textContent = AR ? 'دخول واحد، محفوط في صندوقك. مفيش حاجة هنا بتتكتب في المحادثة.' : 'One login, saved in your safe. Nothing here is typed into the conversation.';
       var tag = document.createElement('div'); tag.className = 'site'; tag.textContent = info.label || info.site;
       body.appendChild(tag);
       if (info.mode === 'code'){
@@ -84,7 +97,7 @@
         var ci = document.createElement('input'); ci.type = 'text'; ci.autocomplete = 'one-time-code'; ci.inputMode = 'numeric'; ci.maxLength = 6;
         var cb = document.createElement('button'); cb.textContent = info.lang === 'ar' ? '\u0627\u0628\u0639\u062a \u0627\u0644\u0643\u0648\u062f' : 'Send the code';
         body.appendChild(lc); body.appendChild(ci); body.appendChild(cb);
-        sub.textContent = AR ? '\u0627\u0644\u0643\u0648\u062f \u0628\u064a\u0631\u0648\u062d \u0644\u0646\u0648\u0641\u064a\u0646\u0627 \u0645\u0646 \u0647\u0646\u0627 \u0639\u0644\u0649 \u0637\u0648\u0644\u060c \u0645\u0634 \u0639\u0646 \u0637\u0631\u064a\u0642 \u0627\u0644\u0645\u062d\u0627\u062f\u062b\u0629.' : 'The code goes straight to Nufena from here, not through the conversation.';
+        sub.textContent = AR ? 'الكود بيروح لنوفينا من هنا على طول، مش عن طريق المحادثة.' : 'The code goes straight to Nufena from here, not through the conversation.';
         ci.focus();
         cb.addEventListener('click', function(){
           var v = String(ci.value || '').replace(/\D/g, '');
@@ -103,16 +116,16 @@
         });
         return;
       }
-      var lu = document.createElement('label'); lu.textContent = AR ? '\u0627\u0644\u0625\u064a\u0645\u064a\u0644 \u0623\u0648 \u0627\u0633\u0645 \u0627\u0644\u0645\u0633\u062a\u062e\u062f\u0645' : 'Email or username'; lu.setAttribute('for','u');
+      var lu = document.createElement('label'); lu.textContent = AR ? 'الإيميل أو اسم المستخدم' : 'Email or username'; lu.setAttribute('for','u');
       var u = document.createElement('input'); u.id = 'u'; u.type = 'text'; u.autocomplete = 'off'; u.spellcheck = false;
-      var lp = document.createElement('label'); lp.textContent = AR ? '\u0627\u0644\u0628\u0627\u0633\u0648\u0631\u062f' : 'Password'; lp.setAttribute('for','p');
+      var lp = document.createElement('label'); lp.textContent = AR ? 'الباسورد' : 'Password'; lp.setAttribute('for','p');
       var p = document.createElement('input'); p.id = 'p'; p.type = 'password'; p.autocomplete = 'new-password';
-      var btn = document.createElement('button'); btn.textContent = AR ? '\u0627\u062d\u0641\u0638\u0647 \u0641\u064a \u0627\u0644\u0635\u0646\u062f\u0648\u0642' : 'Save to the safe';
+      var btn = document.createElement('button'); btn.textContent = AR ? 'احفظه في الصندوق' : 'Save to the safe';
       body.appendChild(lu); body.appendChild(u); body.appendChild(lp); body.appendChild(p); body.appendChild(btn);
       u.focus();
       btn.addEventListener('click', function(){
         var pw = String(p.value || '');
-        if (!pw){ say(AR ? '\u0627\u0643\u062a\u0628 \u0627\u0644\u0628\u0627\u0633\u0648\u0631\u062f \u0627\u0644\u0623\u0648\u0644.' : 'Type the password first.', 'bad'); p.focus(); return; }
+        if (!pw){ say(AR ? 'اكتب الباسورد الأول.' : 'Type the password first.', 'bad'); p.focus(); return; }
         btn.disabled = true;
         var value = JSON.stringify({ username: String(u.value || '').trim(), password: pw });
         post('/safe', { ticket: ticket, value: value })
