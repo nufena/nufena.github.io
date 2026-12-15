@@ -899,6 +899,7 @@
     if (extra && extra.error) li.appendChild(el('div', 'err', extra.error));
     // The machine's own words: the traceback, not a restatement of the answer. textContent, so a
     // traceback's <module> and & stay the characters Python printed.
+    if (li.closest) dedupeRed(li.closest('.turn') || li.parentNode);
     if (extra && extra.output) {
       var outBox = el('pre', 'err-out', extra.output);
       outBox.style.whiteSpace = 'pre-wrap';
@@ -934,6 +935,20 @@
   // shape he asked for. Do not delete that fold and do not bring back a permanent step log.
   // One prose answer, and the tool output still shows. A sandbox run, its exit status and its
   // printed output are not a second answer, so they render as their own blocks under the answer.
+  // One red sentence per turn. Called from the answer and from the step, because the two arrive in
+  // either order and a copy rendered after the first check was never seen by it.
+  function dedupeRed(turn){
+    if (!turn || !turn.querySelectorAll) return;
+    var seen = {};
+    var reds = turn.querySelectorAll('.err');
+    for (var i = 0; i < reds.length; i++){
+      var t = String(reds[i].innerText || '').replace(/\s+/g, ' ').trim();
+      if (t.length < 20) continue;
+      if (seen[t]) reds[i].style.display = 'none';
+      else seen[t] = true;
+    }
+  }
+
   function renderAnswer(node, text){
     var src = String(text || '');
     // An answer event with nothing in it must not clear what is already on the page: writing an empty
@@ -982,14 +997,7 @@
       // One sentence, one place. The same failure sentence was printed in the failed step AND in the
       // answer's receipt block, so a reader saw two red boxes and read two failures. Every red block
       // in this turn is compared by its text; the first one keeps it, the copies go.
-      var seen = {};
-      var reds = turn.querySelectorAll('.err');
-      for (var di = 0; di < reds.length; di++){
-        var redText = String(reds[di].innerText || '').replace(/\s+/g, ' ').trim();
-        if (redText.length < 20) continue;
-        if (seen[redText]) reds[di].style.display = 'none';
-        else seen[redText] = true;
-      }
+      dedupeRed(turn);
       paintTag();
     }
   }
@@ -2850,6 +2858,6 @@
   }).catch(function(){ hideGate(); });
 })();
 </script>
-<script src="nufena-add.js?v=20261214a1"></script>
+<script src="nufena-add.js?v=20261214a2"></script>
 </body>
 </html>
