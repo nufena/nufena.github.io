@@ -1238,6 +1238,39 @@
     wrap.appendChild(why);
     var msg = el('div', 'vault-msg', '');
     var asked = false;
+    // The answer to the code comes back on the safe page. This asks the worker whether it has said
+    // anything yet, so the card repeats the same sentence instead of sitting there after the person
+    // has done exactly what was asked. The ticket travels with the poll, so a card opened in a browser
+    // with no session still hears the answer - and the poll only reads, it never spends the link.
+    var noteTimer = null;
+    function stopNote(){ if (noteTimer){ clearInterval(noteTimer); noteTimer = null; } }
+    function watchNote(){
+      if (!d.ticket || noteTimer) return;
+      var tries = 0;
+      function look(){
+        tries += 1;
+        if (tries > 150){                      // 150 x 4s: the life of the ticket
+          stopNote();
+          msg.textContent = L
+            ? '\u0627\u0644\u0644\u064a\u0646\u0643 \u062e\u0644\u0635 \u0648\u0645\u0641\u064a\u0634 \u0623\u064a \u062d\u0627\u062c\u0629 \u0627\u062a\u063a\u064a\u0631\u062a. \u0627\u0637\u0644\u0628 \u0643\u0648\u062f \u062c\u062f\u064a\u062f \u0648\u0623\u0646\u0627 \u0623\u0628\u062f\u0623 \u0645\u0646 \u0627\u0644\u0623\u0648\u0644.'
+            : 'The link expired and nothing was changed. Ask me again and I will start a fresh code.';
+          scrollDown();
+          return;
+        }
+        api('/reset-note?site=' + encodeURIComponent(d.site || '') + '&t=' + encodeURIComponent(d.ticket))
+          .then(function(r){ return r.json(); })
+          .then(function(o){
+            if (!o || !o.note) return;
+            stopNote();
+            msg.textContent = o.note;
+            scrollDown();
+          })
+          .catch(function(){});
+      }
+      look();
+      noteTimer = setInterval(look, 4000);
+    }
+    if (d.ticket) watchNote();
     function showShot(b64){
       var clean = String(b64 || '').replace(/^data:image\/[a-z]+;base64,/, '');
       if (!clean) return;
