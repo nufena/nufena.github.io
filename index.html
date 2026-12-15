@@ -1120,6 +1120,10 @@
   function showRunBlocks(t, run){
     if (!t.blocks || !run) return;
     t.blocks.textContent = '';
+    // One run is one object on the page. When the step list is showing, it owns the run: the code,
+    // the output and the exit are in the step, and this row was a third copy of the same facts.
+    var stepsShown = t.root && t.root.querySelector('ol.steps li');
+    if (stepsShown){ t.blocks.hidden = true; return; }
     var hasOut = run.output !== undefined && run.output !== null && String(run.output).trim();
     var asked = askedForCode(t.question);
     // The proof that the run really happened stays, at the weight of a footnote: one quiet line under
@@ -2897,6 +2901,6 @@
   }).catch(function(){ hideGate(); });
 })();
 </script>
-<script src="nufena-add.js?v=20261214a7"></script>
+<script src="nufena-add.js?v=20261214a8"></script>
 </body>
 </html>
