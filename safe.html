@@ -89,7 +89,7 @@
     .then(function(info){
       AR = info.lang === 'ar';
       applyChrome();
-      sub.textContent = AR ? 'دخول واحد، محفوط في صندوقك. مفيش حاجة هنا بتتكتب في المحادثة.' : 'One login, saved in your safe. Nothing here is typed into the conversation.';
+      sub.textContent = AR ? 'دخول واحد، محفوظ في صندوقك. مفيش حاجة هنا بتتكتب في المحادثة.' : 'One login, saved in your safe. Nothing here is typed into the conversation.';
       var tag = document.createElement('div'); tag.className = 'site'; tag.textContent = info.label || info.site;
       body.appendChild(tag);
       if (info.mode === 'code'){
@@ -117,7 +117,7 @@
         return;
       }
       var lu = document.createElement('label'); lu.textContent = AR ? 'الإيميل أو اسم المستخدم' : 'Email or username'; lu.setAttribute('for','u');
-      var u = document.createElement('input'); u.id = 'u'; u.type = 'text'; u.autocomplete = 'off'; u.spellcheck = false;
+      var u = document.createElement('input'); u.id = 'u'; u.type = 'text'; u.autocomplete = 'off'; u.spellcheck = false; u.setAttribute('dir','auto');
       var lp = document.createElement('label'); lp.textContent = AR ? 'الباسورد' : 'Password'; lp.setAttribute('for','p');
       var p = document.createElement('input'); p.id = 'p'; p.type = 'password'; p.autocomplete = 'new-password';
       var btn = document.createElement('button'); btn.textContent = AR ? 'احفظه في الصندوق' : 'Save to the safe';
