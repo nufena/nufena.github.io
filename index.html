@@ -982,7 +982,10 @@
       var ansText = String(node.innerText || '').trim();
       var dupes = turn.querySelectorAll('ol.steps .err');
       for (var di = 0; di < dupes.length; di++){
-        if (String(dupes[di].innerText || '').trim() === ansText) dupes[di].style.display = 'none';
+        var stepText = String(dupes[di].innerText || '').trim();
+        // The answer carries the receipt block too, so its text is longer than the step's sentence:
+        // an exact match never fired and the same red sentence stayed on the page twice.
+        if (stepText.length > 20 && ansText.indexOf(stepText) >= 0) dupes[di].style.display = 'none';
       }
       paintTag();
     }
@@ -2844,6 +2847,6 @@
   }).catch(function(){ hideGate(); });
 })();
 </script>
-<script src="nufena-add.js?v=20261214y"></script>
+<script src="nufena-add.js?v=20261214z"></script>
 </body>
 </html>
