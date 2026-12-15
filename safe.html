@@ -44,11 +44,19 @@
     var t = token();
     if (t) h.authorization = 'Bearer ' + t;
     return fetch(API + path, { method:'POST', headers:h, body: JSON.stringify(data) })
-      .then(function(r){ return r.json().then(function(j){ if (!r.ok) throw new Error((j && j.error) || ('HTTP ' + r.status)); return j; }); });
+      .then(function(r){ return r.json().then(function(j){ if (!r.ok) { var e = new Error('request refused'); e.status = r.status; throw e; } return j; }); });
+  }
+  // A refused link is a sentence about the link, never the server's own words. The body of a 401 is
+  // an internal message ("this sandbox needs a sign-in"), and a person read exactly that as the
+  // headline of this page. Three cases, three sentences, each saying what to do next.
+  function ticketProblem(status){
+    if (status === 401) return 'This browser is not signed in to Nufena, so this link cannot open the safe. Nothing was saved. Open it in the browser where you are signed in, then press the button in the conversation again.';
+    if (status === 400) return 'This link has expired, so nothing was saved. Go back to the conversation and press the button again for a fresh one.';
+    return 'This link could not be checked just now, so nothing was saved. Go back to the conversation and press the button again.';
   }
   function say(text, cls){ var d = document.createElement('div'); d.className = 'msg' + (cls ? ' ' + cls : ''); d.textContent = text; body.appendChild(d); return d; }
 
-  if (!ticket){ sub.textContent = 'This page needs the link from the conversation.'; return; }
+  if (!ticket){ sub.textContent = 'This page needs the link from the conversation. Open it from the reply that asked for the login, or press the button in the conversation again.'; return; }
 
   // Nothing is drawn until the server says what the link names. A password page that shows a form
   // before it knows which site it is saving for is the thing this page exists to avoid.
@@ -110,8 +118,9 @@
       });
     })
     .catch(function(e){
-      sub.textContent = '';
-      say(String((e && e.message) || 'This link is not usable.'), 'bad');
+      // The headline stays: a page whose first line is a bare error reads as broken even when
+      // the flow is fine. The sentence says which of the three cases it is and what to do.
+      sub.textContent = ticketProblem(e && e.status);
     });
 })();
 </script>
