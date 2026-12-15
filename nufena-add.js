@@ -759,7 +759,7 @@
       if (showSaved) {
         s5who.textContent = 'Your own key is on file: '
           + ((ownNow && ownNow.label) || (ownNow && ownNow.provider) || 'your key')
-          + '. Nothing is capped while it is there.';
+          + '.';
       }
       if (st.shared) shared.textContent = st.shared.left + ' of ' + st.shared.per_day + ' messages left today';
       if (st.own_key) kmsg.textContent = 'Using ' + ((st.own_key && st.own_key.label) || st.own_key);
