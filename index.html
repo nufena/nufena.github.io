@@ -184,7 +184,7 @@
   ol.steps:empty{display:none}
   ol.steps[hidden]{display:none}
   ol.steps{max-height:40vh;overflow-y:auto;overscroll-behavior:contain}
-  ol.steps li{padding:2px 0}
+  ol.steps li{padding:6px 14px}
   .row{display:flex;align-items:baseline;gap:9px}
   .dot{width:7px;height:7px;border-radius:50%;background:var(--line);flex:0 0 auto;transform:translateY(-2px)}
   li.running .dot{background:var(--accent);animation:pulse 1.1s infinite}
@@ -976,6 +976,14 @@
       // them, at twenty steps if the run needs twenty. The list scrolls inside its own box so a long
       // run cannot push the answer off the screen - the detail collapses, the steps never do.
       var goal = turn.querySelector('.goal'); if (goal) goal.hidden = true;
+      // One sentence, one place. The failed step and the answer were both printing the same sentence,
+      // so a reader saw the failure twice and read it as two failures. The answer owns it; the step
+      // keeps the badge, its title and the machine's own output.
+      var ansText = String(node.innerText || '').trim();
+      var dupes = turn.querySelectorAll('ol.steps .err');
+      for (var di = 0; di < dupes.length; di++){
+        if (String(dupes[di].innerText || '').trim() === ansText) dupes[di].style.display = 'none';
+      }
       paintTag();
     }
   }
@@ -2836,6 +2844,6 @@
   }).catch(function(){ hideGate(); });
 })();
 </script>
-<script src="nufena-add.js?v=20261214x"></script>
+<script src="nufena-add.js?v=20261214y"></script>
 </body>
 </html>
