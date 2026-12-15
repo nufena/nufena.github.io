@@ -562,6 +562,26 @@
     var polling = null;
     function stopPolling() { if (polling) { clearInterval(polling); polling = null; } }
 
+    // No window of ours is not a dead end. The console is a public page, so the same work can be done
+    // in the person's own browser and the key still lands in the same vault through the same field.
+    // This is also the only part of this panel that depends on no browser of ours existing at all.
+    function consoleLink(why) {
+      if (frameBox.querySelector('a')) return;
+      frameBox.innerHTML = '';
+      var p = el('p', 'note', why || 'No window is open on our side.');
+      p.style.marginTop = '8px';
+      var a = document.createElement('a');
+      a.href = 'https://aistudio.google.com/apikey';
+      a.target = '_blank';
+      a.rel = 'noopener';
+      a.textContent = 'Open AI Studio in your own browser';
+      a.style.cssText = 'display:inline-block;margin-top:4px;font-weight:600';
+      p.appendChild(document.createTextNode(' '));
+      p.appendChild(a);
+      p.appendChild(document.createTextNode(' - make the key there and paste it in the field above. Nothing here needs a window of ours.'));
+      frameBox.appendChild(p);
+    }
+
     // The picture is the only proof that a browser is really there. If it does not come back, the
     // panel says so instead of naming a step that nothing is running.
     var frameState = { ok: false, code: 0 };
@@ -575,6 +595,7 @@
         })
         .then(function (blob) {
           if (!blob) return;
+          if (frameBox.querySelector('a')) frameBox.innerHTML = '';
           var img = frameBox.querySelector('img');
           var url = URL.createObjectURL(blob);
           if (!img) {
@@ -604,11 +625,13 @@
           if (frameState.ok) {
             status.textContent = 'Step ' + (Number(run.step || 0) + 1) + ': ' + name + (run.why ? ' (' + run.why + ')' : '') + '. The window below is yours.';
           } else {
-            // The server says a run exists, but no picture comes back, so no browser is running.
-            // Name that, and never claim a step nobody can see.
-            status.textContent = 'The server accepted the setup, but the browser picture is not coming back'
+            // The server says a run exists, but no picture comes back, so nothing is visible to sign in
+            // to. Name that, never claim a step nobody can see, and give the person the way to do it
+            // themselves - which is the same work, in their own browser, with the same field below.
+            status.textContent = 'Step ' + (Number(run.step || 0) + 1) + ': ' + name + (run.why ? ' (' + run.why + ')' : '') + '.';
+            consoleLink('There is no window of ours to show right now'
               + (frameState.code ? ' (the frame service answered ' + frameState.code + ')' : '')
-              + '. Nothing is visible yet, so there is nothing to sign in to. This line changes by itself the moment the picture arrives.';
+              + '.');
           }
         });
       }).catch(function () {});
@@ -660,6 +683,7 @@
       if (wait && typeof wait.can_press === 'boolean') {
         startBtn.disabled = !wait.can_press;
         status.textContent = wait.line || (wait.can_press ? 'Ready to start.' : (wait.why || 'The window is not ready yet.'));
+        if (!wait.can_press) consoleLink('No window can be opened right now.');
         if (!wait.can_press && wait.wait_s > 0 && wait.wait_s <= 90) {
           if (recheck) clearTimeout(recheck);
           recheck = setTimeout(function () { call('/provision/state').then(applyState).catch(function () {}); }, (wait.wait_s + 1) * 1000);
@@ -667,6 +691,7 @@
       } else if (typeof st.can_start === 'boolean') {
         startBtn.disabled = !st.can_start;
         status.textContent = st.can_start ? (st.capacity_line || 'Ready to start.') : (st.why_not || st.capacity_line || 'The setup cannot start right now.');
+        if (!st.can_start) consoleLink('No window can be opened right now.');
       } else {
         startBtn.disabled = true;
         status.textContent = 'The server did not say whether the setup can start, so the button stays off.';
