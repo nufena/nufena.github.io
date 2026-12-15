@@ -546,7 +546,7 @@
     // the server says configured:true.
     var s4 = el('div', 'runblock');
     s4.appendChild(el('h3', null, 'Start the automatic setup'));
-    s4.appendChild(el('p', null, 'This opens a browser window on our server. You will see it here, and so can we. Only Google receives what you type. The console gets ten minutes once you are signed in, and the clock starts then, not at the press. Stop closes the window now; leaving this page open does not.'));
+    s4.appendChild(el('p', null, 'This opens a browser window on our server. You will see it here, and so can we. Press "Open the window" and sign in there yourself - only Google receives what you type. The console gets thirty minutes once you are signed in, and the clock starts then, not at the press. Stop closes it now.'));
     b.appendChild(s4);
     var runRow = el('div', 'gate-row');
     var startBtn = el('button', null, 'Start');
@@ -565,12 +565,35 @@
     };
     runRow.appendChild(startBtn);
     runRow.appendChild(stopBtn);
-    var stopNote = el('div', 'note', 'The window also closes by itself ten minutes after you sign in.');
+    var stopNote = el('div', 'note', 'The window also closes by itself thirty minutes after you sign in.');
     var status = el('div', 'note', 'Checking whether the setup can start…');
     var frameBox = el('div');
     frameBox.style.marginTop = '10px';
+    // The picture below is a screenshot of the browser. This is the browser: the only surface a person
+    // can type into. Without it there is nothing to sign in to, so it sits directly under Start.
+    var liveRow = el('div', 'gate-row');
+    var liveLink = document.createElement('a');
+    liveLink.textContent = 'Open the window';
+    liveLink.target = '_blank';
+    liveLink.rel = 'noopener';
+    liveLink.style.cssText = 'font-weight:600;text-decoration:underline;text-underline-offset:2px';
+    liveRow.appendChild(liveLink);
+    liveRow.style.display = 'none';
+    s4.appendChild(liveRow);
+    var liveTried = false;
+    function paintLive() {
+      if (liveTried || liveLink.href) return Promise.resolve();
+      liveTried = true;
+      return fetch(API + '/provision/live', { headers: tok() ? { authorization: 'Bearer ' + tok() } : {} })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (j) { if (j && j.url) { liveLink.href = j.url; liveRow.style.display = ''; } })
+        .catch(function () { liveTried = false; });
+    }
+
+    var clockLine = el('div', 'note', '');
     s4.appendChild(runRow);
     s4.appendChild(stopNote);
+    s4.appendChild(clockLine);
     s4.appendChild(status);
     s4.appendChild(frameBox);
 
@@ -644,6 +667,9 @@
     // panel says so instead of naming a step that nothing is running.
     var frameState = { ok: false, code: 0 };
     function paintFrame() {
+      // A screenshot is a computer-controls request, and that is one of the things that keeps the
+      // browser awake and on the meter. A hidden tab is not someone watching, so it asks for nothing.
+      if (document.hidden) return Promise.resolve(null);
       return fetch(API + '/provision/frame?t=' + Date.now(), { headers: tok() ? { authorization: 'Bearer ' + tok() } : {} })
         .then(function (r) {
           frameState.code = r.status;
@@ -692,6 +718,7 @@
               + '.');
           }
         });
+        paintLive();
       }).catch(function () {});
     }
 
@@ -737,6 +764,17 @@
     var recheck = null;
     function applyState(st) {
       if (!st) return;
+      // The deadline comes from the state read, which is what opening the panel does. Minutes, not
+      // seconds: the clock is wall clock and the browser sleeps between actions, so this is a deadline,
+      // not a stopwatch.
+      if (st.run_ends_at) {
+        var left = Math.max(0, Math.round((Number(st.run_ends_at) - Date.now()) / 60000));
+        clockLine.textContent = left > 0
+          ? left + ' minutes left in the window. It sleeps while you think, so reading costs nothing.'
+          : 'The window is at its limit; the next press starts a fresh one.';
+      } else {
+        clockLine.textContent = '';
+      }
       // The run block and the saved block never both show. A live run keeps the run block, because Stop
       // has to stay reachable while a window is open; a finished one with a key on file gets the saved
       // block and no Start button at all.
@@ -792,6 +830,17 @@
       if (document.getElementById('panel').hidden) { stopPolling(); observer.disconnect(); }
     });
     observer.observe(document.getElementById('panel'), { attributes: true, attributeFilter: ['hidden'] });
+
+    // The tab going away is the same as the panel closing: nobody is watching, so nothing is asked for.
+    // The last frame stays on screen rather than going blank, and coming back repaints within a poll.
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden) { stopPolling(); return; }
+      var panel = document.getElementById('panel');
+      if (!panel || panel.hidden) return;
+      stopPolling();
+      poll();
+      polling = setInterval(poll, 2500);
+    });
   }
 
   // ---------------------------------------------------------------- wiring
