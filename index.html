@@ -917,7 +917,9 @@
     // The machine's own words: the traceback, not a restatement of the answer. textContent, so a
     // traceback's <module> and & stay the characters Python printed.
     if (li.closest) dedupeRed(li.closest('.turn') || li.parentNode);
-    if (extra && extra.output) {
+    // Only a failed step prints its raw output here. A step that succeeded already shows its output
+    // in the Output box, and this put the same lines on the card a second time under "Files:".
+    if (extra && extra.output && (status === 'failed' || extra.error)) {
       var outBox = el('pre', 'err-out', extra.output);
       outBox.style.whiteSpace = 'pre-wrap';
       outBox.style.wordBreak = 'break-word';
@@ -2901,6 +2903,6 @@
   }).catch(function(){ hideGate(); });
 })();
 </script>
-<script src="nufena-add.js?v=20261214a8"></script>
+<script src="nufena-add.js?v=20261214a9"></script>
 </body>
 </html>
