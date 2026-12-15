@@ -521,7 +521,11 @@
       kbtn.disabled = true;
       kmsg.textContent = 'Checking the key…';
       call('/provision/key', { method: 'POST', body: { key: String(kin.value || '').trim() } })
-        .then(function () { kin.value = ''; kmsg.textContent = 'Saved. Your key is used first from now on.'; })
+        .then(function () {
+          kin.value = '';
+          kmsg.textContent = 'Saved. Your key is used first from now on.';
+          call('/provision/state').then(applyState).catch(function () {});
+        })
         .catch(function (e) { kmsg.textContent = e.status === 401 ? 'Sign in first.' : (e.message || 'That key did not work.'); })
         .then(function () { kbtn.disabled = false; });
     };
@@ -558,6 +562,44 @@
     s4.appendChild(stopNote);
     s4.appendChild(status);
     s4.appendChild(frameBox);
+
+    // A run exists to make a key. For someone who already has one it has nothing to do, so the block
+    // above is hidden and this one takes its place: no browser, no window, and the two actions that
+    // matter. It is decided here rather than at build time because the panel is built before
+    // /provision/state answers, and a Start button that opens a browser for a finished job is the
+    // surprise this replaces.
+    var s5 = el('div', 'runblock');
+    s5.style.display = 'none';
+    s5.appendChild(el('h3', null, 'Your own key is already set up'));
+    var s5who = el('p', null, '');
+    s5.appendChild(s5who);
+    s5.appendChild(el('p', 'note', 'A setup would only make another one, so there is no Start button here.'));
+    var s5row = el('div', 'gate-row');
+    var replaceBtn = el('button', null, 'Replace my key');
+    var removeBtn = el('button', null, 'Remove my key');
+    s5row.appendChild(replaceBtn);
+    s5row.appendChild(removeBtn);
+    s5.appendChild(s5row);
+    var s5msg = el('div', 'note', '');
+    s5.appendChild(s5msg);
+    b.appendChild(s5);
+    var ownNow = null;
+    replaceBtn.onclick = function () {
+      kin.focus();
+      if (kin.scrollIntoView) kin.scrollIntoView({ block: 'center' });
+      s5msg.textContent = 'Paste the new key in the field above and press Save. It replaces the old one.';
+    };
+    removeBtn.onclick = function () {
+      removeBtn.disabled = true;
+      s5msg.textContent = 'Removing…';
+      call('/provision/key', { method: 'POST', body: { remove: true } })
+        .then(function () {
+          s5msg.textContent = 'Removed. There is no own key on this account now.';
+          return call('/provision/state').then(applyState).catch(function () {});
+        })
+        .catch(function (e) { s5msg.textContent = 'Could not remove it: ' + ((e && e.message) || 'no reply'); })
+        .then(function () { removeBtn.disabled = false; });
+    };
 
     var polling = null;
     function stopPolling() { if (polling) { clearInterval(polling); polling = null; } }
@@ -643,6 +685,10 @@
     // that cannot tell must not assert, so it says what it does not know and points at the picture,
     // which is the only proof either way. The polling below corrects the line the moment a run reports.
     startBtn.onclick = function () {
+      if (ownNow) {
+        status.textContent = 'You already have a key on file, so there is nothing to set up.';
+        return;
+      }
       startBtn.disabled = true;
       status.textContent = 'Starting…';
       stopPolling();
@@ -675,6 +721,20 @@
     var recheck = null;
     function applyState(st) {
       if (!st) return;
+      // The run block and the saved block never both show. A live run keeps the run block, because Stop
+      // has to stay reachable while a window is open; a finished one with a key on file gets the saved
+      // block and no Start button at all.
+      var liveRun = !!(st.state && st.state !== 'idle' && st.state !== 'signed_out'
+        && st.state !== 'done' && st.state !== 'failed' && st.state !== 'stopped');
+      ownNow = st.own_key || null;
+      var showSaved = !!ownNow && !liveRun;
+      s4.style.display = showSaved ? 'none' : '';
+      s5.style.display = showSaved ? '' : 'none';
+      if (showSaved) {
+        s5who.textContent = 'Your own key is on file: '
+          + ((ownNow && ownNow.label) || (ownNow && ownNow.provider) || 'your key')
+          + '. Nothing is capped while it is there.';
+      }
       if (st.shared) shared.textContent = st.shared.left + ' of ' + st.shared.per_day + ' messages left today';
       if (st.own_key) kmsg.textContent = 'Using ' + ((st.own_key && st.own_key.label) || st.own_key);
       // The server decides when the window may open. It says so in `wait` today and said it in
