@@ -1868,7 +1868,7 @@
     chip.className = 'attach-chip';
     var nm = document.createElement('b'); nm.textContent = attached.name;
     chip.appendChild(nm);
-    chip.appendChild(document.createTextNode(bytesLabel(attached.bytes) + (attached.kind === 'image' ? ' · picture' : ' · text')));
+    chip.appendChild(document.createTextNode(bytesLabel(attached.bytes) + (attached.kind === 'image' ? ' · picture' : (attached.kind === 'binary' ? ' · binary, sent as text' : ' · text'))));
     var x = document.createElement('button');
     x.type = 'button'; x.textContent = '\u00d7'; x.setAttribute('aria-label', 'Remove the file');
     x.onclick = function(){ attached = null; paintAttach(); };
@@ -2880,6 +2880,6 @@
   }).catch(function(){ hideGate(); });
 })();
 </script>
-<script src="nufena-add.js?v=20261214a4"></script>
+<script src="nufena-add.js?v=20261214a5"></script>
 </body>
 </html>
