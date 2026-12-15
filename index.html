@@ -1161,17 +1161,15 @@
   // secret is ever typed in a message, and there is no sentence beside a field reassuring anyone
   // about the field: the button says what it does and where the value goes, once.
   function vaultBox(t, d){
-    var L = d.lang === 'ar' || /[\u0600-\u06FF]/.test(String(d.why || ''));
     var wrap = el('div', 'vault');
-    if (L) wrap.setAttribute('dir', 'rtl');
     var vtitle = el('div', 'vault-title');
-    vtitle.appendChild(document.createTextNode(L ? '\u0627\u0644\u062f\u062e\u0648\u0644 \u0639\u0644\u0649 ' : 'Sign in to '));
+    vtitle.appendChild(document.createTextNode('Sign in to '));
     var vname = document.createElement('bdi');
     vname.setAttribute('dir', 'ltr');
     vname.textContent = d.label || 'the site';
     vtitle.appendChild(vname);
     wrap.appendChild(vtitle);
-    var open = el('button', 'vault-save', L ? '\u0627\u0641\u062a\u062d \u0635\u0641\u062d\u0629 \u0627\u0644\u0635\u0646\u062f\u0648\u0642' : 'Open the vault page');
+    var open = el('button', 'vault-save', 'Open the vault page');
     var msg = el('div', 'vault-msg', '');
     wrap.appendChild(open);
     wrap.appendChild(msg);
@@ -1180,7 +1178,7 @@
     // The tab is opened inside the click. Opening it after the ticket arrives is a popup by then,
     // and the browser blocks it, so the click would end in silence. If it is blocked anyway, the
     // message carries a link the person can press: there is always a way to the page.
-    var link = el('a', 'vault-link', L ? '\u0627\u0641\u062a\u062d \u0635\u0641\u062d\u0629 \u0627\u0644\u0635\u0646\u062f\u0648\u0642' : 'Open the vault page');
+    var link = el('a', 'vault-link', 'Open the vault page');
     link.setAttribute('target', '_blank');
     link.setAttribute('rel', 'noopener');
     link.hidden = true;
@@ -1191,7 +1189,7 @@
     var ready = String(d.ticket || '');
     open.addEventListener('click', function(){
       open.disabled = true;
-      msg.textContent = L ? '\u0628\u0641\u062a\u062d \u0635\u0641\u062d\u0629 \u0627\u0644\u0635\u0646\u062f\u0648\u0642\u2026' : 'Opening the vault page\u2026';
+      msg.textContent = 'Opening the vault page\u2026';
       link.hidden = true;
       var tab = window.open('', '_blank');
       function openWith(ticket, minutes){
@@ -1201,9 +1199,9 @@
         if (!opened){
           link.href = url;
           link.hidden = false;
-          msg.textContent = L ? '\u0635\u0641\u062d\u0629 \u0627\u0644\u0635\u0646\u062f\u0648\u0642 \u062c\u0627\u0647\u0632\u0629. \u0627\u0644\u0645\u062a\u0635\u0641\u062d \u0645\u0646\u0639 \u0627\u0644\u062a\u0627\u0628 \u0627\u0644\u062c\u062f\u064a\u062f\u0629\u060c \u0641\u0627\u0641\u062a\u062d\u0647\u0627 \u0645\u0646 \u0647\u0646\u0627:' : 'The vault page is ready. Your browser blocked the new tab, so open it here:';
+          msg.textContent = 'The vault page is ready. Your browser blocked the new tab, so open it here:';
         } else {
-          msg.textContent = L ? ('\u0635\u0641\u062d\u0629 \u0627\u0644\u0635\u0646\u062f\u0648\u0642 \u0628\u062a\u0627\u062e\u062f \u062f\u062e\u0648\u0644 ' + (d.label || d.site) + ' \u0641\u064a \u062a\u0627\u0628 \u0644\u0648\u062d\u062f\u0647\u0627. \u0627\u0644\u0644\u064a\u0646\u0643 \u0628\u064a\u0642\u0641 \u0628\u0639\u062f ' + (minutes || 10) + ' \u062f\u0642\u064a\u0642\u0629.') : 'The vault page takes this sign-in for ' + (d.label || d.site) + ' in its own tab. The link stops working in ' + (minutes || 10) + ' minutes.';
+          msg.textContent = 'The vault page takes this sign-in for ' + (d.label || d.site) + ' in its own tab. The link stops working in ' + (minutes || 10) + ' minutes.';
         }
         open.disabled = false;
       }
@@ -1218,12 +1216,7 @@
         .catch(function(e){
           if (tab && !tab.closed){ try { tab.close(); } catch (err) {} }
           open.disabled = false;
-          // What the person reads is what happened to their login, not what the browser called the
-          // failure. "Failed to fetch" under a box that asks for a password tells them nothing and
-          // makes the product look broken at the exact moment they are deciding whether to trust it.
-          msg.textContent = L
-            ? '\u0645\u0634 \u0642\u0627\u062f\u0631 \u0623\u0641\u062a\u062d \u0635\u0641\u062d\u0629 \u0627\u0644\u0635\u0646\u062f\u0648\u0642 \u062f\u0644\u0648\u0642\u062a\u064a\u060c \u0648\u0645\u0641\u064a\u0634 \u062d\u0627\u062c\u0629 \u0627\u062a\u0633\u062c\u0644\u062a. \u0627\u0636\u063a\u0637 \u0627\u0644\u0632\u0631\u0627\u0631 \u062a\u0627\u0646\u064a.'
-            : 'I could not open the safe page just now, and nothing was saved. Press the button again.';
+          msg.textContent = 'I could not open the safe page just now, and nothing was saved. Press the button again.';
         });
     });
   }
@@ -1232,15 +1225,10 @@
   // when the site has sent one. Both live under the message, neither puts a secret in the chat, and
   // every answer says plainly whether anything changed.
   function resetBox(t, d){
-    var L = d.lang === 'ar';
     var wrap = el('div', 'vault');
-    if (L) wrap.setAttribute('dir', 'rtl');
-    wrap.appendChild(el('div', 'vault-title', L
-      ? (d.label || 'Password') + ' \u00b7 \u062a\u063a\u064a\u064a\u0631'
-      : (d.label || 'Password') + ' reset'));
+    wrap.appendChild(el('div', 'vault-title', (d.label || 'Password') + ' reset'));
     var why = el('div', 'vault-why', d.phase === 'confirm'
-      ? (L ? '\u062f\u0647 \u0647\u064a\u063a\u064a\u0651\u0631 \u0627\u0644\u0628\u0627\u0633\u0648\u0631\u062f \u0648\u064a\u062d\u0641\u0638 \u0627\u0644\u062c\u062f\u064a\u062f \u0641\u064a \u0627\u0644\u0635\u0646\u062f\u0648\u0642\u060c \u0648\u0645\u0634 \u0647\u062a\u0634\u0648\u0641\u0647. \u0644\u0645\u0627 \u062a\u0648\u0627\u0641\u0642\u060c \u0647\u0637\u0644\u0628 \u0645\u0646\u0643 \u0627\u0644\u0643\u0648\u062f \u0627\u0644\u0644\u064a \u0627\u0644\u0645\u0648\u0642\u0639 \u0628\u064a\u0628\u0639\u062a\u0647.'
-           : 'This changes the password and saves the new one in the vault; you will not see it. Once you agree, I ask you for the code the site sends.')
+      ? 'This changes the password and saves the new one in the vault; you will not see it. Once you agree, I ask you for the code the site sends.'
       : (d.why || ''));
     why.style.whiteSpace = 'pre-wrap';
     wrap.appendChild(why);
@@ -1259,9 +1247,7 @@
         tries += 1;
         if (tries > 150){                      // 150 x 4s: the life of the ticket
           stopNote();
-          msg.textContent = L
-            ? '\u0627\u0644\u0644\u064a\u0646\u0643 \u062e\u0644\u0635 \u0648\u0645\u0641\u064a\u0634 \u0623\u064a \u062d\u0627\u062c\u0629 \u0627\u062a\u063a\u064a\u0631\u062a. \u0627\u0637\u0644\u0628 \u0643\u0648\u062f \u062c\u062f\u064a\u062f \u0648\u0623\u0646\u0627 \u0623\u0628\u062f\u0623 \u0645\u0646 \u0627\u0644\u0623\u0648\u0644.'
-            : 'The link expired and nothing was changed. Ask me again and I will start a fresh code.';
+          msg.textContent = 'The link expired and nothing was changed. Ask me again and I will start a fresh code.';
           scrollDown();
           return;
         }
@@ -1294,19 +1280,19 @@
       if (prompt) why.textContent = prompt;
       // The code goes on the safe page, not in the conversation. A code that authorises a password
       // change is the same lesson as a password, one step earlier.
-      var open = el('button', 'vault-save', L ? 'افتح صفحة الصندوق الأمن للكود' : 'Open the safe page for the code');
+      var open = el('button', 'vault-save', 'Open the safe page for the code');
       wrap.appendChild(open); wrap.appendChild(msg);
       t.root.appendChild(wrap); scrollDown();
       if (open.focus) open.focus();
       showShot(shot);
-      var link = el('a', 'vault-link', L ? 'افتح صفحة الصندوق الأمن' : 'Open the safe page for the code');
+      var link = el('a', 'vault-link', 'Open the safe page for the code');
       link.setAttribute('target', '_blank');
       link.setAttribute('rel', 'noopener');
       link.hidden = true;
       wrap.appendChild(link);
       open.addEventListener('click', function(){
         open.disabled = true;
-        msg.textContent = L ? '\u0628\u0641\u062a\u062d \u0627\u0644\u0635\u0641\u062d\u0629\u2026' : 'Opening the safe page\u2026';
+        msg.textContent = 'Opening the safe page\u2026';
         link.hidden = true;
         var tab = window.open('', '_blank');
         api('/safe-ticket', { method: 'POST', headers: { 'content-type': 'application/json' },
@@ -1320,20 +1306,16 @@
             if (!opened){
               link.href = url;
               link.hidden = false;
-              msg.textContent = L ? 'الصفحة جاهزة. افتحها من هنا:' : 'The page is ready. Your browser blocked the new tab, so open it here:';
+              msg.textContent = 'The page is ready. Your browser blocked the new tab, so open it here:';
             } else {
-              msg.textContent = L
-                ? '\u0627\u0644\u0635\u0641\u062d\u0629 \u0628\u062a\u0627\u062e\u062f \u0627\u0644\u0643\u0648\u062f \u0644\u0648\u062d\u062f\u0647\u0627\u060c \u0648\u0627\u0644\u0644\u064a\u0646\u0643 \u0628\u064a\u0642\u0641 \u0628\u0639\u062f ' + (r.minutes || 10) + ' \u062f\u0642\u064a\u0642\u0629.'
-                : 'The page takes the code on its own, and the link stops working in ' + (r.minutes || 10) + ' minutes.';
+              msg.textContent = 'The page takes the code on its own, and the link stops working in ' + (r.minutes || 10) + ' minutes.';
             }
             open.disabled = false;
           })
           .catch(function(e){
             if (tab && !tab.closed){ try { tab.close(); } catch (err) {} }
             open.disabled = false;
-            msg.textContent = L
-              ? '\u0645\u0634 \u0642\u0627\u062f\u0631 \u0623\u0641\u062a\u062d \u0635\u0641\u062d\u0629 \u0627\u0644\u0635\u0646\u062f\u0648\u0642 \u062f\u0644\u0648\u0642\u062a\u064a\u060c \u0648\u0645\u0641\u064a\u0634 \u062d\u0627\u062c\u0629 \u0627\u062a\u063a\u064a\u0631\u062a. \u0627\u0636\u063a\u0637 \u0627\u0644\u0632\u0631\u0627\u0631 \u062a\u0627\u0646\u064a.'
-              : 'I could not open the safe page just now, and nothing has changed. Press the button again.';
+            msg.textContent = 'I could not open the safe page just now, and nothing has changed. Press the button again.';
           });
       });
     }
@@ -1344,12 +1326,12 @@
       return;
     }
     if (d.phase === 'confirm' && d.site){
-      var go = el('button', 'vault-save', L ? '\u0623\u064a\u0648\u0647\u060c \u063a\u064a\u0651\u0631\u0647' : 'Yes, change it');
+      var go = el('button', 'vault-save', 'Yes, change it');
       wrap.appendChild(go); wrap.appendChild(msg);
       t.root.appendChild(wrap); scrollDown();
       go.addEventListener('click', function(){
         go.disabled = true;
-        msg.textContent = L ? '\u062a\u0645\u0627\u0645\u060c \u0628\u063a\u064a\u0651\u0631\u0647 \u062f\u0644\u0648\u0642\u062a\u064a.' : 'Right. I am changing it now.';
+        msg.textContent = 'Right. I am changing it now.';
         api('/reset-start', { method: 'POST', headers: { 'content-type': 'application/json' },
           body: JSON.stringify({ site: d.site, label: d.label || d.site, lang: d.lang || '' }) })
           .then(function(r){ return r.json(); })
@@ -1362,16 +1344,11 @@
               return;
             }
             go.disabled = false;
-            msg.textContent = o.note || (L ? 'ما خلصش، ومفيش حاجة اتغيرت.' : 'That did not finish, and nothing has changed.');
+            msg.textContent = o.note || 'That did not finish, and nothing has changed.';
             showShot(o.shot);
             scrollDown();
           })
-          .catch(function(e){
-            go.disabled = false;
-            msg.textContent = L
-              ? '\u0627\u0644\u0627\u062a\u0635\u0627\u0644 \u0642\u0637\u0639 \u0642\u0628\u0644 \u0645\u0627 \u064a\u0628\u062f\u0623 \u0627\u0644\u062a\u063a\u064a\u064a\u0631\u060c \u0641\u0645\u0641\u064a\u0634 \u0623\u064a \u062d\u0627\u062c\u0629 \u0627\u062a\u063a\u064a\u0631\u062a. \u0627\u0636\u063a\u0637 \u0627\u0644\u0632\u0631\u0627\u0631 \u062a\u0627\u0646\u064a.'
-              : 'The connection dropped before anything started, so nothing has changed. Press the button again.';
-          });
+          .catch(function(e){ go.disabled = false; msg.textContent = 'The connection dropped before anything started, so nothing has changed. Press the button again.'; });
       });
       return;
     }
@@ -1580,15 +1557,13 @@
     else if (ev === 'memory'){
       // What the store kept, in his own words - and only when it kept something. Every turn carries
       // the decision, so the guard is on the field itself: a turn that stored nothing leaves the page
-      // exactly as it is. The judge writes its reasons in Arabic, so its reason is used only on an
-      // Arabic turn; on any other turn the line repeats what was kept in the person's own words.
+      // exactly as it is. The line repeats what was kept in the person's own words.
       var d = data || {};
       var kept = (d.store === true) || (d.stored === true);
       if (kept){
-        var arabicTurn = /[؀-ۿ]/.test(String((t && t.root && t.root.question) || ''));
         var what = String((d.rule && d.rule.text) || (d.exp && d.exp.text) || d.text || d.kept_because || d.reason || '').trim().slice(0, 200);
         if (what){
-          var mem = el('p', 'muted', (arabicTurn ? 'اتعلمت: ' : 'Kept for next time: ') + what);
+          var mem = el('p', 'muted', 'Kept for next time: ' + what);
           mem.setAttribute('dir', 'auto');
           t.root.appendChild(mem);
           scrollDown();
