@@ -743,6 +743,10 @@
       s4.style.display = showSaved ? 'none' : '';
       s5.style.display = showSaved ? '' : 'none';
       s2how.style.display = showSaved ? 'none' : '';
+      // The heading says what is true in this state. "Add ... (optional)" above a sentence saying the
+      // key is already set up is two answers to the same question in one block.
+      var s2h = s2.querySelector('h3');
+      if (s2h) s2h.textContent = showSaved ? 'Your own free key' : 'Add your own free key (optional)';
       if (showSaved) {
         s5who.textContent = 'Your own key is on file: '
           + ((ownNow && ownNow.label) || (ownNow && ownNow.provider) || 'your key')
