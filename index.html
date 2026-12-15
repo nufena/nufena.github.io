@@ -1183,27 +1183,35 @@
     link.setAttribute('rel', 'noopener');
     link.hidden = true;
     wrap.appendChild(link);
+    // The reply carries the ticket with the card, so the button needs nothing but a click: a browser
+    // whose session lapsed since the reply can still open the link it was handed. The ask is kept for
+    // a card that arrives without one, which is what an older reply looks like.
+    var ready = String(d.ticket || '');
     open.addEventListener('click', function(){
       open.disabled = true;
       msg.textContent = 'Opening the vault page\u2026';
       link.hidden = true;
       var tab = window.open('', '_blank');
+      function openWith(ticket, minutes){
+        var url = location.origin + '/safe.html?t=' + encodeURIComponent(ticket);
+        var opened = false;
+        if (tab && !tab.closed){ try { tab.location.href = url; opened = true; } catch (e) { opened = false; } }
+        if (!opened){
+          link.href = url;
+          link.hidden = false;
+          msg.textContent = 'The vault page is ready. Your browser blocked the new tab, so open it here:';
+        } else {
+          msg.textContent = 'The vault page takes this sign-in for ' + (d.label || d.site) + ' in its own tab. The link stops working in ' + (minutes || 10) + ' minutes.';
+        }
+        open.disabled = false;
+      }
+      if (ready){ openWith(ready, d.minutes); return; }
       api('/safe-ticket', { method: 'POST', headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ site: d.site, label: d.label || d.site, scope: d.scope || '' }) })
         .then(function(r){ return r.json(); })
         .then(function(r){
           if (!r || !r.ticket) throw new Error((r && r.error) || 'No ticket for the vault page.');
-          var url = location.origin + '/safe.html?t=' + encodeURIComponent(r.ticket);
-          var opened = false;
-          if (tab && !tab.closed){ try { tab.location.href = url; opened = true; } catch (e) { opened = false; } }
-          if (!opened){
-            link.href = url;
-            link.hidden = false;
-            msg.textContent = 'The vault page is ready. Your browser blocked the new tab, so open it here:';
-          } else {
-            msg.textContent = 'The vault page takes this sign-in for ' + (d.label || d.site) + ' in its own tab. The link stops working in ' + (r.minutes || 10) + ' minutes.';
-          }
-          open.disabled = false;
+          openWith(r.ticket, r.minutes);
         })
         .catch(function(e){
           if (tab && !tab.closed){ try { tab.close(); } catch (err) {} }
@@ -1245,12 +1253,12 @@
       if (prompt) why.textContent = prompt;
       // The code goes on the safe page, not in the conversation. A code that authorises a password
       // change is the same lesson as a password, one step earlier.
-      var open = el('button', 'vault-save', L ? 'Open the vault page' : 'Open the safe page for the code');
+      var open = el('button', 'vault-save', L ? 'افتح صفحة الصندوق الأمن للكود' : 'Open the safe page for the code');
       wrap.appendChild(open); wrap.appendChild(msg);
       t.root.appendChild(wrap); scrollDown();
       if (open.focus) open.focus();
       showShot(shot);
-      var link = el('a', 'vault-link', L ? 'Open the vault page' : 'Open the safe page for the code');
+      var link = el('a', 'vault-link', L ? 'افتح صفحة الصندوق الأمن' : 'Open the safe page for the code');
       link.setAttribute('target', '_blank');
       link.setAttribute('rel', 'noopener');
       link.hidden = true;
@@ -1522,17 +1530,21 @@
       scrollDown();
     }
     else if (ev === 'memory'){
-      // What the store kept, in his own words, and why - but only when it kept something. Every turn
-      // carries the decision, so the guard is on the field itself: an older turn without it, or a
-      // turn that stored nothing, must leave the page exactly as it is.
+      // What the store kept, in his own words - and only when it kept something. Every turn carries
+      // the decision, so the guard is on the field itself: a turn that stored nothing leaves the page
+      // exactly as it is. The judge writes its reasons in Arabic, so its reason is used only on an
+      // Arabic turn; on any other turn the line repeats what was kept in the person's own words.
       var d = data || {};
       var kept = (d.store === true) || (d.stored === true);
-      var why = d.reason || d.kept_because || '';
-      if (kept && why){
-        var mem = el('p', 'muted', 'اتعلمت: ' + why);
-        mem.setAttribute('dir', 'auto');
-        t.root.appendChild(mem);
-        scrollDown();
+      if (kept){
+        var arabicTurn = /[؀-ۿ]/.test(String((t && t.root && t.root.question) || ''));
+        var what = String((d.rule && d.rule.text) || (d.exp && d.exp.text) || d.text || d.kept_because || d.reason || '').trim().slice(0, 200);
+        if (what){
+          var mem = el('p', 'muted', (arabicTurn ? 'اتعلمت: ' : 'Kept for next time: ') + what);
+          mem.setAttribute('dir', 'auto');
+          t.root.appendChild(mem);
+          scrollDown();
+        }
       }
     }
     else if (ev === 'notice'){
