@@ -54,6 +54,13 @@
     if (status === 400) return 'This link has expired, so nothing was saved. Go back to the conversation and press the button again for a fresh one.';
     return 'This link could not be checked just now, so nothing was saved. Go back to the conversation and press the button again.';
   }
+  // A save that failed says which case it is, and never prints a raw message. It is the second
+  // place a person can be told the wrong thing: the first was the ticket read.
+  function saveProblem(status){
+    if (status === 401) return 'This browser is not signed in to Nufena, so the login could not be saved. Nothing was saved. Open the link in the browser where you are signed in, then press the button in the conversation again.';
+    if (status === 400) return 'This link has expired or has already been used, so nothing was saved. Go back to the conversation and press the button again for a fresh one.';
+    return 'The login could not be saved just now, so nothing was saved. Go back to the conversation and press the button again.';
+  }
   function say(text, cls){ var d = document.createElement('div'); d.className = 'msg' + (cls ? ' ' + cls : ''); d.textContent = text; body.appendChild(d); return d; }
 
   if (!ticket){ sub.textContent = 'This page needs the link from the conversation. Open it from the reply that asked for the login, or press the button in the conversation again.'; return; }
@@ -104,17 +111,19 @@
         post('/safe', { ticket: ticket, value: value })
           .then(function(saved){
             var name = (saved && saved.secret && saved.secret.name) || info.site;
-            if (info.scope) return post('/safe-approve', { name: name, scope: info.scope });
-            return null;
-          })
-          .then(function(){
+            // The login is in the safe at this point, and the person is told so. Linking it to
+            // actions is a second, optional step that needs a session; it must never speak for the
+            // save. Before this, a refused approve printed "request refused" under a form whose save
+            // had worked, and linking is offered in the conversation anyway.
             u.value = ''; p.value = '';
             u.parentNode.removeChild(u); p.parentNode.removeChild(p);
             lu.parentNode.removeChild(lu); lp.parentNode.removeChild(lp); btn.parentNode.removeChild(btn);
             say('Saved. Nufena uses it only for what you allowed, and it is never shown back to you.', 'good');
             history.replaceState(null, '', location.pathname);
+            if (info.scope) { post('/safe-approve', { name: name, scope: info.scope }).catch(function(){}); }
+            return null;
           })
-          .catch(function(e){ btn.disabled = false; say(String((e && e.message) || e), 'bad'); });
+          .catch(function(e){ btn.disabled = false; say(saveProblem(e && e.status), 'bad'); });
       });
     })
     .catch(function(e){
