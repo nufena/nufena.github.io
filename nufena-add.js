@@ -491,6 +491,13 @@
     else { var sb = el('button', null, 'Sign in'); sb.onclick = function () { showSignIn('in'); }; s1.appendChild(sb); }
 
     var s2 = step(2, 'Add your own free key (optional)', 'A free key from Google AI Studio or Groq. It stays on your account, and with it there is no daily limit.', false);
+    // A person who already has a key gets that answer here, directly under the heading it answers,
+    // not at the bottom of the sheet. The instructions below exist to make a key this person already
+    // holds, so they are hidden with it rather than left as a recipe for something already done.
+    var s2slot = el('div');
+    var s2how = el('div');
+    s2.appendChild(s2slot);
+    s2.appendChild(s2how);
     // The five steps sit beside the field because the setup no longer presses anything on that page:
     // nobody has seen it signed in, and a wrong click on a real account is worse than an honest wait.
     // Written from Google's own page (ai.google.dev/gemini-api/docs/api-key, read 14 Dec 2026): a new
@@ -505,7 +512,7 @@
       'Press "Create API key" at the top of the page. If it asks which project, pick the one it offers.',
       'Copy the key and paste it in the field below. It starts with AIza or AQ.'
     ].forEach(function (t) { howto.appendChild(el('li', null, t)); });
-    s2.appendChild(howto);
+    s2how.appendChild(howto);
     var row = el('div', 'gate-row');
     row.style.marginTop = '8px';
     var kin = document.createElement('input');
@@ -515,7 +522,7 @@
     var kbtn = el('button', null, 'Save');
     row.appendChild(kin); row.appendChild(kbtn);
     var kmsg = el('div', 'note', '');
-    s2.appendChild(row); s2.appendChild(kmsg);
+    s2how.appendChild(row); s2how.appendChild(kmsg);
     kbtn.onclick = function () {
       if (!signedIn()) { kmsg.textContent = 'Sign in first. Nothing is stored until you do.'; return; }
       kbtn.disabled = true;
@@ -576,13 +583,18 @@
     s5.appendChild(el('p', 'note', 'A setup would only make another one, so there is no Start button here.'));
     var s5row = el('div', 'gate-row');
     var replaceBtn = el('button', null, 'Replace my key');
-    var removeBtn = el('button', null, 'Remove my key');
     s5row.appendChild(replaceBtn);
-    s5row.appendChild(removeBtn);
+    // Remove deletes a key that cannot be got back, so it is not the twin of Replace: outlined and
+    // quieter, on its own line under it, rather than two identical buttons a thumb can confuse.
+    var s5row2 = el('div', 'gate-row');
+    s5row2.style.marginTop = '8px';
+    var removeBtn = el('button', 'key-remove', 'Remove my key');
+    s5row2.appendChild(removeBtn);
     s5.appendChild(s5row);
+    s5.appendChild(s5row2);
     var s5msg = el('div', 'note', '');
     s5.appendChild(s5msg);
-    b.appendChild(s5);
+    s2slot.appendChild(s5);
     var ownNow = null;
     replaceBtn.onclick = function () {
       kin.focus();
@@ -730,6 +742,7 @@
       var showSaved = !!ownNow && !liveRun;
       s4.style.display = showSaved ? 'none' : '';
       s5.style.display = showSaved ? '' : 'none';
+      s2how.style.display = showSaved ? 'none' : '';
       if (showSaved) {
         s5who.textContent = 'Your own key is on file: '
           + ((ownNow && ownNow.label) || (ownNow && ownNow.provider) || 'your key')
@@ -858,7 +871,9 @@
       '#panelBody .lbl{font-size:12.5px;color:var(--ink-3);margin:0 0 5px}',
       '#panelBody input{width:100%;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink);font:inherit;font-size:13px;padding:9px 11px}',
       '#panelBody input:focus{outline:none;border-color:var(--accent)}',
-      '#panelBody .gate-row input{flex:1;width:auto}'
+      '#panelBody .gate-row input{flex:1;width:auto}',
+      '#panelBody .key-remove{background:transparent;border:1px solid var(--line);color:var(--ink-2);font-weight:500}',
+      '#panelBody .key-remove:hover{background:var(--pill);color:var(--ink)}'
     ].join('\n');
     document.head.appendChild(s);
   }
