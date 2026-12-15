@@ -1233,6 +1233,7 @@
   function resetBox(t, d){
     var L = d.lang === 'ar';
     var wrap = el('div', 'vault');
+    if (L) wrap.setAttribute('dir', 'rtl');
     wrap.appendChild(el('div', 'vault-title', L
       ? (d.label || 'Password') + ' \u00b7 \u062a\u063a\u064a\u064a\u0631'
       : (d.label || 'Password') + ' reset'));
