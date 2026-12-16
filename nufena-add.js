@@ -985,15 +985,28 @@
     var gate = document.getElementById('gate');
     if (!gate) return;
     var card = gate.querySelector('.gate-in');
-    if (!card || card.querySelector('[data-nf-panel]')) return;
-    var b = el('button', null, 'Sign in with email and password');
-    b.type = 'button';
-    b.className = 'primary';
-    b.setAttribute('data-nf-panel', '1');
-    b.style.width = '100%';
-    b.style.marginTop = '10px';
-    b.onclick = function () { showSignIn('in'); };
-    card.appendChild(b);
+    if (!card) return;
+    var b = card.querySelector('[data-nf-panel]');
+    if (!b) {
+      b = el('button', null, 'Sign in with email and password');
+      b.type = 'button';
+      b.className = 'primary';
+      b.setAttribute('data-nf-panel', '1');
+      b.style.width = '100%';
+      b.style.marginTop = '10px';
+      b.onclick = function () { showSignIn('in'); };
+      card.appendChild(b);
+    }
+    // The page's own sign-in form is the door now: it shows whenever a door exists, so this button
+    // said the same thing directly under the form it was offering. It stays only for a deployment
+    // where that form cannot appear, which is when /auth/methods reports no door at all. Decided on
+    // every call, not at creation, because the gate is hidden when this first runs and a form inside
+    // a hidden card has no layout to measure.
+    var pageForm = document.getElementById('emailSignIn');
+    var pageGo = document.getElementById('pwGo');
+    var covered = !!(pageForm && !pageForm.hidden && pageGo && pageGo.offsetParent);
+    b.hidden = covered;
+    b.style.display = covered ? 'none' : '';
   }
 
   function start() {
