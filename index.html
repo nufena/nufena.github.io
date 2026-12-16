@@ -1782,6 +1782,47 @@
     convChanged = false;
 
     var idle = null, midStopped = false;
+    // What the worker has said about the computer, for this turn only. Two events carry it, neither
+    // with a queue identifier: "machine" with a pending count, and "run-end" with whether sending the
+    // same request again is safe. They decide one thing - whether the page may offer Try again when
+    // its own clock runs out before the run ended. Silence is not evidence that nothing was sent: the
+    // stream can die before the first event, so without an explicit safe run-end there is no button.
+    var machineView = { pending: 0, terminal: null };
+    function machineEvent(ev, data){
+      var v = { pending: Number(machineView.pending || 0), terminal: machineView.terminal || null };
+      if (ev === 'machine'){
+        var n = Number((data && data.pending) || 0);
+        if (isFinite(n) && n >= 0) v.pending = n;
+      }
+      if (ev === 'run-end'){
+        v.terminal = {
+          machine: (data && data.machine) === 'open' ? 'open' : 'idle',
+          replay: (data && data.replay) === 'safe' ? 'safe' : 'unsafe'
+        };
+      }
+      machineView = v;
+    }
+    // Only a verified failure before any effectful dispatch earns a button: run-end with replay
+    // safe. Anything else keeps the partial or completed answer and offers nothing.
+    function stoppedByClock(reason){
+      var term = machineView.terminal;
+      var pending = Number(machineView.pending || 0);
+      if (term && term.replay === 'safe' && term.machine === 'idle' && pending === 0){
+        return {
+          retry: true,
+          label: reason === 'idle'
+            ? 'The answer started and then went quiet, so the page stopped waiting. What arrived is above, unchanged.'
+            : 'The answer stopped halfway and never finished. What arrived is above; send it again if you need the rest.'
+        };
+      }
+      if (term && term.machine === 'open' || pending > 0){
+        return { retry: false, label: 'The answer stopped before it finished, and this one may still be running on the computer: I cannot tell from here whether it did. I am not offering to send it again, because two copies could run at once.' };
+      }
+      if (term && term.replay === 'unsafe'){
+        return { retry: false, label: 'The answer stopped before it finished, and work from this request has already happened, so I am not offering to run it again. What arrived is above, unchanged.' };
+      }
+      return { retry: false, label: 'The connection stopped before this run ended, so I cannot tell whether it finished or whether anything was sent on. I am not offering to send it again automatically; what arrived is above, unchanged.' };
+    }
     var ctl = (typeof AbortController === 'function') ? new AbortController() : null;
     var watchdog = ctl ? setTimeout(function(){ ctl.stalled = true; ctl.abort(); }, RUN_TIMEOUT) : null;
     function stopWatchdog(){ if (watchdog){ clearTimeout(watchdog); watchdog = null; } }
@@ -1843,16 +1884,19 @@
       function stallOut(){
         var box = el('div', 'working stopped');
         box.setAttribute('role', 'status');
-        box.appendChild(el('span', 'label', 'The answer started and then went quiet, so the page stopped waiting. What arrived is above, unchanged.'));
-        var again = el('button', 'retry', 'Try again');
-        again.type = 'button';
-        // The half answer stays where it is and is marked as stopped. The second attempt is a new
-        // turn, because a new attempt must not write itself into the answer that already failed.
-        again.addEventListener('click', function(){
-          if (box.parentNode) box.parentNode.removeChild(box);
-          run(newTurn(text), text);
-        });
-        box.appendChild(again);
+        var verdict = stoppedByClock('idle');
+        box.appendChild(el('span', 'label', verdict.label));
+        if (verdict.retry){
+          var again = el('button', 'retry', 'Try again');
+          again.type = 'button';
+          // The half answer stays where it is and is marked as stopped. The second attempt is a new
+          // turn, because a new attempt must not write itself into the answer that already failed.
+          again.addEventListener('click', function(){
+            if (box.parentNode) box.parentNode.removeChild(box);
+            run(newTurn(text), text);
+          });
+          box.appendChild(again);
+        }
         t.answer.appendChild(box);
         paintTag();
         scrollDown();
@@ -1897,6 +1941,10 @@
               // be a blank screen at the moment the run started.
               setPlan(t, data);
               paintTag();
+            } else if (ev === 'machine' && data){
+              machineEvent('machine', data);
+            } else if (ev === 'run-end' && data){
+              machineEvent('run-end', data);
             } else if (ev === 'model' && data){
               relayModel(data);
             } else if (data){
@@ -1924,14 +1972,17 @@
         clearTimeout(slow);
         if (dot.parentNode) dot.parentNode.removeChild(dot);
         work.className = 'working stopped';
-        label.textContent = 'The answer stopped halfway and never finished. What arrived is above; send it again if you need the rest.';
-        var again = el('button', 'retry', 'Try again');
-        again.type = 'button';
-        again.addEventListener('click', function(){
-          if (work.parentNode) work.parentNode.removeChild(work);
-          run(t, text);
-        });
-        work.appendChild(again);
+        var verdict = stoppedByClock('watchdog');
+        label.textContent = verdict.label;
+        if (verdict.retry){
+          var again = el('button', 'retry', 'Try again');
+          again.type = 'button';
+          again.addEventListener('click', function(){
+            if (work.parentNode) work.parentNode.removeChild(work);
+            run(t, text);
+          });
+          work.appendChild(again);
+        }
         scrollDown();
       } else {
         clearWork();
