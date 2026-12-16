@@ -504,7 +504,7 @@
     <h3>Sign in</h3>
     <p id="signinUnavailable">New sign-in is paused for now.</p>
     <div id="emailSignIn" hidden>
-    <p>Type your email and we send you a six-digit code. The code signs you in and creates your account, and your chats and files stay with it.</p>
+    <p id="codeBlurb" hidden>Type your email and we send you a six-digit code. The code signs you in and creates your account, and your chats and files stay with it.</p>
     <div class="gate-row">
       <input id="emailIn" dir="auto" type="email" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" placeholder="you@gmail.com">
     </div>
@@ -515,11 +515,12 @@
     <div class="gate-hint" id="pwHint">At least 10 characters. Not all numbers, and not a word everyone uses.</div>
     <div class="gate-row" style="margin-top:8px">
       <button id="pwGo">Sign in</button>
-      <button id="pwSwitch" type="button" class="gsi-link" style="background:none;border:0;text-decoration:underline;cursor:pointer">Create an account</button>
+      <button id="pwSwitch" type="button" class="gsi-link" style="background:none;border:0;color:var(--accent);text-decoration:underline;cursor:pointer">Create an account</button>
     </div>
     <div class="gate-row" id="codeRow" hidden style="margin-top:8px">
       <input id="codeIn" dir="auto" type="text" autocomplete="one-time-code" inputmode="numeric" maxlength="6" placeholder="6-digit code">
       <button id="sendCode">Send the code</button>
+      <button id="signIn">Sign in</button>
     </div>
     <div class="gate-err" id="gateErr" hidden></div>
     </div>
@@ -553,8 +554,14 @@
   // constant while /auth/methods said google:false, a stranger pressed it, and the page answered
   // with "exchange-400". It starts closed and only /auth/methods opens it.
   var GOOGLE_READY = false;
+  // EMAIL_READY means "the six-digit code route is open", and /auth/methods sets it below. It is not
+  // what decides whether the form is on screen. The email-and-password door is on the worker and needs
+  // no mail sender, so hiding the form behind this flag hid the one door that works: the flag was
+  // never assigned, so the password form, the code button and this gate's error line could not appear
+  // on any deployment. The form shows; the code route inside it is what the flag gates.
   var EMAIL_READY = false;
-  document.getElementById('emailSignIn').hidden = !EMAIL_READY; var gateOr=document.querySelector('.gate-or'); if(gateOr) gateOr.hidden = !EMAIL_READY;
+  var emailSignIn = document.getElementById('emailSignIn');
+  if (emailSignIn) emailSignIn.hidden = false;
   // The password door exists whether or not a mail sender or a Google client does, so the "sign-in
   // is not open" note starts hidden and is shown only if /auth/methods reports no door at all.
   document.getElementById('signinUnavailable').hidden = true;
@@ -566,6 +573,10 @@
   // function hands the call over; a full URL means the page is static somewhere else (GitHub
   // Pages) and calls the Worker directly. build-gh.mjs fills this in.
   var API_BASE = 'https://nufena-agent.kodeai.workers.dev';
+  // nufena-add.js is a separate file and reads API_BASE out of the global scope, where a var inside
+  // this function never appears: its typeof check quietly fell back to its own copy of the URL, so the
+  // two could drift apart with no symptom at all. Published for it to read, with the same value.
+  window.API_BASE = API_BASE;
   // A founder number, if this account has one. Filled by /whoami, which the page already asks.
   var founderN = 0, founderShown = false, founderLimit = 25;
   var RUN_URL = API_BASE ? API_BASE + '/run' : '/api/run';
@@ -662,7 +673,7 @@
   function showGate(message){
     if (!message && !armed) return;
     gate.hidden = false;
-    gateErr.hidden = !EMAIL_READY || !message;
+    gateErr.hidden = !message;
     gateErr.textContent = message || '';
     if (EMAIL_READY){
       codeIn.value = '';
@@ -2941,8 +2952,15 @@
       var pw = !!(m && m.password);
       var gB = document.getElementById('googleBlock');
       if (gB) gB.hidden = !google;
-      if (emailRow) emailRow.hidden = !email;
+      // The address field belongs to both doors: the code route sends to it, and the password route
+      // signs in with it. Hiding it whenever the mail sender is off left the password form with a
+      // button that could only answer "Type your email address." and no field to type it in.
+      if (emailRow) emailRow.hidden = !(email || pw);
       if (sendRow) sendRow.hidden = !email;
+      // The one place the code route is switched on, and the sentence that offers it goes with it.
+      EMAIL_READY = email;
+      var blurb = document.getElementById('codeBlurb');
+      if (blurb) blurb.hidden = !email;
       var un = document.getElementById('signinUnavailable');
       if (un) un.hidden = !(!email && !google && !pw);
       if (!email && !google && !pw) {
