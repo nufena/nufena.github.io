@@ -854,7 +854,7 @@
   // and takes every listener wired after it with it, which is how the password form went dead.
   if (sendCodeBtn) sendCodeBtn.addEventListener('click', sendCode);
   if (signInBtn) signInBtn.addEventListener('click', signIn);
-  if (emailIn) emailIn.addEventListener('keydown', function(e){ if (e.key === 'Enter'){ e.preventDefault(); if (sendCodeBtn) sendCode(); } });
+  if (emailIn) emailIn.addEventListener('keydown', function(e){ if (e.key === 'Enter'){ e.preventDefault(); var goBtn = document.getElementById('pwGo'); if (goBtn) goBtn.click(); } });
   if (codeIn) codeIn.addEventListener('keydown', function(e){ if (e.key === 'Enter'){ e.preventDefault(); if (signInBtn) signIn(); } });
 
   // Which saved conversation this page has open. The run is told, so the messages and the files it
