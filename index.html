@@ -725,7 +725,7 @@
   // The door is an email and a code now. The code signs you in and creates the account in one step.
   function sendCode(){
     var address = String(emailIn.value || '').trim();
-    if (!address || address.indexOf('@') < 0){ showGate('Type your email address.'); return; }
+    if (!address){ showGate('Type your username.'); return; }
     sendCodeBtn.disabled = true;
     fetch(API_BASE + '/email/start', {
       method: 'POST',
@@ -1885,7 +1885,7 @@
       if (res.status === 401){
         clearWork();
         dropToken();
-        showGate('Sign in again with your email.');
+        showGate('Sign in again to keep your chats and files.');
         input.value = text; autosize();
         t.root.appendChild(el('div', 'notice', 'You need to sign in to run this request.'));
         finish();
@@ -1901,7 +1901,7 @@
           var note = el('div', 'notice', 'Not run: ' + refusalText(res.status, m));
           if (refusalText(res.status, m) !== m) note.title = m;
           t.root.appendChild(note);
-          if (j && j.need === 'account') showGate('Create an account to run anything: type your email and we send you a code.');
+          if (j && j.need === 'account') showGate('Create an account to run anything: pick a username and a password.');
           if (j && j.blocked === 'automated') showGate('This page is for people. If you are a program, make an API key in Settings.');
           finish();
         });
@@ -2422,7 +2422,7 @@
       return r.json();
     }).then(function(j){
       if (j && j.locked){
-        b.appendChild(el('p', 'muted', 'Sign in with your email first, and then your files show up here.'));
+        b.appendChild(el('p', 'muted', 'Sign in first, and then your files show up here.'));
         return;
       }
       var files = (j && j.files) || [];
@@ -2557,7 +2557,7 @@
       return r.json();
     }).then(function(j){
       if (j && j.locked){
-        b.appendChild(el('p', 'muted', 'Sign in with your email first, and then your chats show up here.'));
+        b.appendChild(el('p', 'muted', 'Sign in first, and then your chats show up here.'));
         return;
       }
       var rows = (j && j.conversations) || [];
@@ -2765,7 +2765,7 @@
         ? 'Signed in as ' + maskMail(email()) + '. Your chats, files and quota follow this account.'
         : (sessionVia === 'google'
           ? 'Signed in with Google on this browser. Your chats, files and quota follow this account.'
-          : 'Signed in with your email on this browser.')));
+          : 'Signed in on this browser.')));
       // Owner only, and absent for everyone else: the button's presence is the claim, so it is
       // rendered from the server's answer and not from anything this page decides. A person who is
       // not the owner never sees a disabled button or a greyed row - they see nothing, because
@@ -2809,7 +2809,7 @@
       out.addEventListener('click', function(){
         dropToken(); setPerson('', ''); paintAccount(); paintGreeting();
         panel.hidden = true; panelBody.innerHTML = '';
-        showGate('Sign in again with your email.');
+        showGate('Sign in again to keep your chats and files.');
       });
       b.appendChild(out);
       if (founderN){
@@ -3169,6 +3169,6 @@
   }).catch(function(){ hideGate(); });
 })();
 </script>
-<script src="nufena-add-2.js?v=20261217a1"></script>
+<script src="nufena-add-3.js?v=20261218a1"></script>
 </body>
 </html>
