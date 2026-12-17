@@ -147,14 +147,22 @@
     kept.style.marginTop = '6px';
     d.appendChild(kept);
 
-    var conf = field('Type ' + (mail() || 'your address') + ' to confirm', 'email', mail() || 'you@example.com');
+    // The account is confirmed by typing what identifies it: its address when it has one, its username
+    // when it does not. The old line compared against the address in this browser's storage, so a
+    // username account could never enable the button and its owner could not delete it.
+    var ident = String(mail() || '');
+    if (window.__nfIdent) ident = String(window.__nfIdent() || ident);
+    var conf = field('Type ' + (ident || 'your username or address') + ' to confirm', 'text', ident);
     d.appendChild(conf.wrap);
     var go = primary('Delete my account');
     go.disabled = true;
     var msg = el('p', 'muted', '');
     msg.hidden = true;
     conf.input.addEventListener('input', function () {
-      go.disabled = conf.input.value.trim().toLowerCase() !== String(mail() || '').toLowerCase();
+      // With a known identity the button opens only on an exact match. Without one it opens on any
+      // text and the worker's answer is the authority - better than a button that never opens.
+      var typed = conf.input.value.trim();
+      go.disabled = !typed || (!!ident && typed.toLowerCase() !== ident.toLowerCase());
     });
     go.onclick = function () {
       go.disabled = true;
@@ -223,6 +231,18 @@
 
   // ---------------------------------------------------------------- sign in / create account
   function showSignIn(mode) {
+    // The page has one sign-in form and this file does not build a second one any more. The two doors
+    // disagreed: the page's asked for a username and handed back a recovery code, this one asked for
+    // an address that nothing is sent to and said an account could not be recovered. Anything here
+    // that wants a sign-in now opens the page's own gate.
+    if (typeof window.nfShowGate === 'function') {
+      var pnl = document.getElementById('panel');
+      if (pnl) pnl.hidden = true;
+      shutDrawer();
+      window.nfShowGate(mode);
+      return;
+    }
+
     var b = open(mode === 'up' ? 'Create an account' : 'Sign in');
     var seg = el('div', 'seg');
     var si = el('button', null, 'Sign in');
@@ -933,7 +953,19 @@
     }
   }
 
-  function startAccountWatch() { watchAccountPanel(); }
+  // Who this session belongs to, as the worker knows it. A username account has no address, so the
+  // browser's stored address is not the answer, and confirming a delete with it never matched.
+  var identCache = { at: 0, value: '' };
+  window.__nfIdent = function () { return identCache.value; };
+  function loadIdent() {
+    if (!signedIn()) { identCache = { at: 0, value: '' }; return Promise.resolve(''); }
+    if (identCache.value && Date.now() - identCache.at < 60000) return Promise.resolve(identCache.value);
+    return fetch(API + '/auth/me', { headers: { authorization: 'Bearer ' + tok() } })
+      .then(function (r) { return r.json(); })
+      .then(function (j) { identCache = { at: Date.now(), value: String((j && (j.username || j.email)) || '') }; return identCache.value; })
+      .catch(function () { return ''; });
+  }
+  function startAccountWatch() { watchAccountPanel(); loadIdent(); }
 
   function injectStyle() {
     if (document.getElementById('nfAddStyle')) return;

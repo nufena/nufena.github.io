@@ -591,6 +591,10 @@
   var gateInvite = document.getElementById('gateInvite');
   var openGateBtn = document.getElementById('openGate');
   if (openGateBtn) openGateBtn.addEventListener('click', function(){ showGate(''); });
+  // One door. Anything else on the page that wants to show a sign-in form asks for this one instead
+  // of building its own: two scripts drawing the same panel is how the page came to offer an email
+  // form beside a username form, each saying the other was wrong.
+  window.nfShowGate = function(mode){ pwMode = mode === 'up' ? 'up' : 'in'; pwPaint(); showGate(''); };
 
   // Where the agent lives. Empty means the page and the agent share this host and the /api/*
   // function hands the call over; a full URL means the page is static somewhere else (GitHub
@@ -3165,6 +3169,6 @@
   }).catch(function(){ hideGate(); });
 })();
 </script>
-<script src="nufena-add.js?v=20261215a12"></script>
+<script src="nufena-add.js?v=20261217a1"></script>
 </body>
 </html>
