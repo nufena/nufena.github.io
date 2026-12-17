@@ -506,7 +506,7 @@
     <div id="emailSignIn" hidden>
     <p id="codeBlurb" hidden>Type your email and we send you a six-digit code. The code signs you in and creates your account, and your chats and files stay with it.</p>
     <div class="gate-row">
-      <input id="emailIn" dir="auto" type="email" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" placeholder="you@gmail.com">
+      <input id="emailIn" dir="auto" type="text" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="your username">
     </div>
     <div class="gate-row" style="margin-top:8px">
       <input id="pwIn" dir="auto" type="password" autocomplete="current-password" placeholder="Your password" aria-describedby="pwHint">
@@ -516,6 +516,29 @@
     <div class="gate-row" style="margin-top:8px">
       <button id="pwGo">Sign in</button>
       <button id="pwSwitch" type="button" class="gsi-link" style="background:none;border:0;color:var(--accent);text-decoration:underline;cursor:pointer">Create an account</button>
+      <button id="pwForgot" type="button" class="gsi-link" style="background:none;border:0;color:var(--accent);text-decoration:underline;cursor:pointer">Forgot your password?</button>
+    </div>
+    <div id="recoverBlock" hidden style="margin-top:10px">
+      <p style="margin:0 0 8px;font-size:13px;color:var(--ink-3);line-height:1.5">Type your username, the recovery code you wrote down, and a new password. You get a fresh code back.</p>
+      <div class="gate-row">
+        <input id="recUser" dir="auto" type="text" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="your username">
+      </div>
+      <div class="gate-row" style="margin-top:8px">
+        <input id="recCode" dir="auto" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX-XXXX">
+      </div>
+      <div class="gate-row" style="margin-top:8px">
+        <input id="recPw" dir="auto" type="password" autocomplete="new-password" placeholder="new password">
+      </div>
+      <div class="gate-row" style="margin-top:8px">
+        <button id="recGo">Set the new password</button>
+        <button id="recCancel" type="button" class="gsi-link" style="background:none;border:0;color:var(--accent);text-decoration:underline;cursor:pointer">Back to sign in</button>
+      </div>
+      <div class="gate-err" id="recErr" hidden></div>
+    </div>
+    <div id="codeShown" hidden style="margin-top:12px;padding:12px;border:1px solid var(--accent);border-radius:12px">
+      <p style="margin:0 0 6px;font-size:13px;font-weight:600">Write this down now.</p>
+      <p id="codeValue" style="margin:0 0 6px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:18px;letter-spacing:1px"></p>
+      <p style="margin:0;font-size:12.5px;color:var(--ink-3);line-height:1.5">It is shown once and it is the only way back in if you forget the password. It is not emailed to you.</p>
     </div>
     <div class="gate-row" id="codeRow" hidden style="margin-top:8px">
       <input id="codeIn" dir="auto" type="text" autocomplete="one-time-code" inputmode="numeric" maxlength="6" placeholder="6-digit code">
@@ -730,6 +753,7 @@
     var hint = document.getElementById('pwHint');
     var pw = document.getElementById('pwIn');
     if (!go || !sw) return;
+    if (pwMode === 'done') { go.textContent = 'Done'; return; }
     go.textContent = pwMode === 'in' ? 'Sign in' : 'Create account';
     sw.textContent = pwMode === 'in' ? 'Create an account' : 'I already have one';
     if (hint) hint.hidden = pwMode === 'in';
@@ -742,44 +766,59 @@
     err.hidden = !text;
   }
   function pwSubmit(){
+    if (pwMode === 'done') {
+      var box0 = document.getElementById('codeShown');
+      if (box0) box0.hidden = true;
+      pwMode = 'in';
+      pwPaint();
+      hideGate();
+      return;
+    }
     var em = document.getElementById('emailIn');
     var pw = document.getElementById('pwIn');
     var go = document.getElementById('pwGo');
+    // A username, not an address: nothing is sent to an address, so nothing asks for one. An account
+    // made before this change types its address in the same field and still gets in.
     var email = (em && em.value || '').trim();
     var pass = (pw && pw.value) || '';
-    if (!email || email.indexOf('@') < 0) { pwSay('Type your email address.'); return; }
+    if (!email) { pwSay('Type your username.'); return; }
+    if (pwMode === 'up' && !/^[A-Za-z0-9][A-Za-z0-9._-]{2,31}$/.test(email)) { pwSay('A username is 3 to 32 characters: letters, digits, dot, dash or underscore, starting with a letter or a digit.'); return; }
     if (pwMode === 'up' && pass.length < 10) { pwSay('The password needs at least 10 characters.'); return; }
     if (!pass) { pwSay('Type your password.'); return; }
     if (go) go.disabled = true;
     fetch((API_BASE || '') + (pwMode === 'in' ? '/auth/login' : '/auth/signup'), {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ email: email, password: pass })
+      body: JSON.stringify({ username: email, password: pass })
     }).then(function(r){
       return r.json().then(function(j){ return { ok: r.ok, status: r.status, j: j || {} }; });
     }).then(function(g){
       if (go) go.disabled = false;
       if (!g.ok || !g.j.token) {
         var msg = g.j.error || 'That did not work. Try again.';
-        if (g.status === 409) msg = 'That address already has an account. Sign in instead.';
+        if (g.status === 409) msg = 'That username is taken. Pick another.';
         pwSay(msg);
         return;
       }
       setToken(g.j.token);
       setPerson('', email);
       pwSay('');
-      hideGate();
       paintAccount();
       paintGreeting();
-      if (pwMode === 'up' && g.j.verified === false) {
-        var t = document.getElementById('thread');
-        if (t) {
-          var n = document.createElement('div');
-          n.className = 'notice';
-          n.textContent = 'Your account works now. We cannot send email yet, so there is no confirmation message and nothing to wait for.';
-          t.appendChild(n);
-        }
+      // The recovery code is the one thing on this form a person must not miss: shown here, once,
+      // with the sentence that says what it is for. The gate stays open until they press Done, so it
+      // cannot be dismissed by the panel closing under them.
+      if (g.j.recovery_code) {
+        var box = document.getElementById('codeShown');
+        var val = document.getElementById('codeValue');
+        if (val) val.textContent = g.j.recovery_code;
+        if (box) box.hidden = false;
+        var done = document.getElementById('pwGo');
+        if (done) { done.textContent = 'Done'; done.disabled = false; }
+        pwMode = 'done';
+        return;
       }
+      hideGate();
     }).catch(function(){ if (go) go.disabled = false; pwSay('The connection dropped before the answer came back.'); });
   }
 
@@ -2614,6 +2653,56 @@
       show.textContent = hidden ? 'Hide' : 'Show';
     });
     if (pw) pw.addEventListener('keydown', function(e){ if (e.key === 'Enter') { e.preventDefault(); pwSubmit(); } });
+    // Recovery: the way back in that needs nothing from us and nothing from an email address.
+    var forgot = document.getElementById('pwForgot');
+    var block = document.getElementById('recoverBlock');
+    var recGo = document.getElementById('recGo');
+    var recCancel = document.getElementById('recCancel');
+    var recErr = document.getElementById('recErr');
+    function recSay(t){ if (recErr) { recErr.textContent = t || ''; recErr.hidden = !t; } }
+    if (forgot && block) forgot.addEventListener('click', function(){
+      block.hidden = !block.hidden;
+      recSay('');
+      var u = document.getElementById('recUser');
+      var e0 = document.getElementById('emailIn');
+      if (u && e0) u.value = e0.value || '';
+    });
+    if (recCancel && block) recCancel.addEventListener('click', function(){ block.hidden = true; recSay(''); });
+    if (recGo) recGo.addEventListener('click', function(){
+      var u = (document.getElementById('recUser') || {}).value || '';
+      var c = (document.getElementById('recCode') || {}).value || '';
+      var np = (document.getElementById('recPw') || {}).value || '';
+      u = String(u).trim(); c = String(c).trim();
+      if (!u) { recSay('Type your username.'); return; }
+      if (!c) { recSay('Type the recovery code you wrote down.'); return; }
+      if (String(np).length < 10) { recSay('The new password needs at least 10 characters.'); return; }
+      recGo.disabled = true;
+      fetch((API_BASE || '') + '/auth/recover', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ username: u, recovery_code: c, password: np })
+      }).then(function(r){ return r.json().then(function(j){ return { ok: r.ok, status: r.status, j: j || {} }; }); })
+        .then(function(g){
+          recGo.disabled = false;
+          if (!g.ok || !g.j.token) { recSay(g.j.error || 'That did not work. Check the code and try again.'); return; }
+          setToken(g.j.token);
+          setPerson('', g.j.username || u);
+          recSay('');
+          if (block) block.hidden = true;
+          var box = document.getElementById('codeShown');
+          var val = document.getElementById('codeValue');
+          if (g.j.recovery_code && box && val) {
+            val.textContent = g.j.recovery_code;
+            box.hidden = false;
+            pwMode = 'done';
+            pwPaint();
+            return;
+          }
+          hideGate();
+          paintAccount();
+          paintGreeting();
+        }).catch(function(){ recGo.disabled = false; recSay('The connection dropped before the answer came back.'); });
+    });
     pwPaint();
   })();
 
