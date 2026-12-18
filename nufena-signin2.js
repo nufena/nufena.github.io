@@ -92,7 +92,7 @@
     var tok = '';
     try { tok = localStorage.getItem(KEY) || ''; } catch (e) { return; }
     if (!tok) { announced = false; window.__nfSignedIn = false; return; }
-    if (announced) return;
+    if (announced) return; if ((function(){var g=document.getElementById("gate"); return !!(g && !g.hidden);})()) return;
     announced = true;
     window.__nfSignedIn = true;
     var msg = { nufena: 'signed-in' };
