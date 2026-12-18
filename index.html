@@ -502,6 +502,7 @@
 
 <div class="gate" id="gate" hidden>
   <div class="gate-in">
+    <button id="gateClose" type="button" aria-label="Close">Close</button>
     <h3>Sign in</h3>
     <p id="signinUnavailable">New sign-in is paused for now.</p>
     <div id="emailSignIn" hidden>
@@ -709,6 +710,8 @@
     }
   }
   function hideGate(){ gate.hidden = true; }
+  // A modal with no way out is a trap: once this opened, the only exit was leaving the site.
+  (function(){ var gc = document.getElementById('gateClose'); if (gc) gc.addEventListener('click', hideGate); })();
   // Sign-in is an offer, not a gate. It is shown after a person has used the page once, where it has
   // something to be useful for - keeping the chat and the files, and going past the free message.
   var usedOnce = false;
@@ -1903,8 +1906,13 @@
           try { j = JSON.parse(txt); if (j && j.error) m = j.error; } catch (e) {}
           // A refusal is never an answer. It says so in its own shape, in the notice style, and the
           // answer slot stays empty.
-          var note = el('div', 'notice', 'Not run: ' + refusalText(res.status, m));
-          if (refusalText(res.status, m) !== m) note.title = m;
+          // The reason goes in the text a person can read. A tooltip is not a reason: on a phone
+          // there is no hover, so the sentence explaining a refusal existed only for a mouse and
+          // every visitor on the device most of them use got a wall with no door (measured 18 Dec).
+          var whyShown = refusalText(res.status, m);
+          var whyMore = (m && String(m).trim() && String(m).trim() !== whyShown) ? ' - ' + String(m).trim() : '';
+          var note = el('div', 'notice', 'Not run: ' + whyShown + whyMore);
+          note.title = String(m || whyShown);
           t.root.appendChild(note);
           if (j && j.need === 'account') showGate('Create an account to run anything: pick a username and a password.');
           if (j && j.blocked === 'automated') showGate('This page is for people. If you are a program, make an API key in Settings.');
