@@ -1,11 +1,11 @@
 {
-  "version": "2.0.0",
+  "version": "2.1.1",
   "notes": "Android 2.0.0 is the native app: it loads nufena.github.io inside the app and lifts the session token into native storage, so the assistant inside it is always the live one and you only download again when this version changes.",
   "files": {
     "android": {
       "name": "nufena.apk",
-      "size": 6447367,
-      "sha256": "d271d566ef9276e215e744df1a3764962fd43b0d95f388d42cdbffe7f88c079f",
+      "size": 6507627,
+      "sha256": "a7bb30e3ef54eb85f4d7c4c8731f30f24c77d19464acab69a364312244673ad6",
       "url": "https://github.com/avelrik/nufena-android/releases/latest/download/nufena.apk"
     },
     "windows": {
