@@ -45,7 +45,7 @@
   .card .sub{color:var(--ink-3);font-size:13px;margin:0 0 16px}
   .facts{display:grid;grid-template-columns:max-content 1fr;gap:6px 16px;font-size:13px;margin:0 0 18px}
   .facts dt{color:var(--ink-3)}
-  .facts dd{margin:0;font-family:var(--mono);font-size:12.5px;word-break:break-all;color:var(--ink-2)}
+  .facts dd{margin:0;font-family:var(--mono);font-size:12.5px;overflow-wrap:break-word;color:var(--ink-2)} @media (max-width:520px){.facts{grid-template-columns:1fr;gap:2px 0}.facts dt{margin-top:10px;font-size:12px}.facts dd{font-size:12.5px}}
   .get{display:inline-block;background:var(--accent);color:#fff;text-decoration:none;font-weight:500;
     font-size:15px;border-radius:999px;padding:11px 22px}
   @media (prefers-color-scheme: dark){ .get{color:#1a1200} }
@@ -85,7 +85,7 @@
       <dt>File</dt><dd>nufena.apk</dd>
       <dt>Version</dt><dd>the latest release - <a href="https://github.com/avelrik/nufena-android/releases/latest">release notes</a></dd>
       <dt>Package</dt><dd>com.nufena.app</dd>
-      <dt>sha256</dt><dd>on the <a href="https://github.com/avelrik/nufena-android/releases/latest">release page</a>, so it always matches the file</dd>
+      <dt>sha256</dt><dd>on the <a href="https://github.com/avelrik/nufena-android/releases/latest">release page</a></dd>
     </dl>
     <a class="get" href="https://github.com/avelrik/nufena-android/releases/latest/download/nufena.apk" download>Download for Android<small>the latest version &middot; .apk</small></a>
     <ol class="steps">
