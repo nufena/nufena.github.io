@@ -1808,7 +1808,11 @@
     function refusalText(status, m){
       if (status === 429) return 'Busy right now, try again in a moment.';
       if (status === 400) return 'The request was not understood.';
-      if (status === 403) return 'The request was refused.';
+      // The server sends the sentence that says WHICH limit was hit and what to do about it
+      // ('You have used the one free message. Sign in with Google and you can keep going.').
+      // Replacing it with 'The request was refused.' is how a stranger's first impression became
+      // a wall with no door: measured 18 Dec, a guest's second message read exactly that.
+      if (status === 403) return (m && String(m).trim().length > 12) ? m : 'The request was refused. Sign in and you can keep going.';
       if (status >= 500) return 'The server went down while running the request.';
       return m;
     }
