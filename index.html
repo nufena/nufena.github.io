@@ -1624,7 +1624,7 @@
         // could not continue the old one and started a new one. Said once, above the answer, in the
         // notice style rather than as an error, because nothing failed.
         convChanged = false;
-        var lost = el('div', 'notice', 'The earlier conversation could not be continued, so this is a new one.');
+        var lost = el('div', 'notice', 'The earlier conversation could not be continued, so this is a new one. Nothing from it is here, and it may have expired or belonged to a different account.');
         if (t.answer.parentNode) t.answer.parentNode.insertBefore(lost, t.answer);
         else t.root.appendChild(lost);
       }
@@ -3169,6 +3169,6 @@
   }).catch(function(){ hideGate(); });
 })();
 </script>
-<script src="nufena-add-3.js?v=20261218a1"></script>
+<script src="nufena-add-4.js?v=20261218b1"></script>
 </body>
 </html>
