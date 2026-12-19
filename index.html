@@ -360,6 +360,12 @@
   font-display:swap;
   unicode-range:U+0600-06FF,U+0750-077F,U+08A0-08FF,U+FB50-FDFF,U+FE70-FEFF,U+200C-200E,U+204F,U+2E41,U+061F,U+0640;
 }
+  .copywrap{position:relative}
+  .copywrap pre{padding-top:40px}
+  .copybtn{position:absolute;top:6px;right:8px;z-index:2;font:inherit;font-size:13px;line-height:1;padding:9px 12px;min-height:34px;border:1px solid #d0d3d6;border-radius:8px;background:#fff;color:#3c4043;cursor:pointer}
+  .copybtn:active{background:#eee}
+  .copybtn[data-state="ok"]{border-color:#1a7f37;color:#1a7f37}
+  .copybtn[data-state="no"]{border-color:#b3261e;color:#b3261e}
 </style>
 </head>
 <body>
@@ -3180,5 +3186,60 @@
 })();
 </script>
 <script src="nufena-add-4.js?v=20261218b1"></script><script src="nufena-signin2.js?v=20261218c1"></script>
+<script>
+// A Copy control on the code block itself: a person reaches for it every time they get code,
+// and it was the one thing on this screen that had been missing since 17 Dec. It sits on the
+// block, top right, with the code padded down so it never covers the first line; on a phone the
+// target is 34px tall and sits inside the block's own edge. The clipboard needs a secure context
+// and can be denied, so a refusal says so in the button instead of pretending it worked.
+(function(){
+  function fallbackCopy(text){
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = text; ta.setAttribute('readonly','');
+      ta.style.position = 'fixed'; ta.style.top = '-1000px'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      var ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      return ok;
+    } catch (e) { return false; }
+  }
+  function say(btn, state, words){
+    btn.textContent = words;
+    btn.setAttribute('data-state', state);
+    clearTimeout(btn._t);
+    btn._t = setTimeout(function(){ btn.textContent = 'Copy'; btn.removeAttribute('data-state'); }, 2200);
+  }
+  function addCopy(pre){
+    if (!pre || pre.dataset.copyAdded === '1') return;
+    if (pre.closest && pre.closest('.copywrap')) { pre.dataset.copyAdded = '1'; return; }
+    pre.dataset.copyAdded = '1';
+    var wrap = document.createElement('div');
+    wrap.className = 'copywrap';
+    pre.parentNode.insertBefore(wrap, pre);
+    wrap.appendChild(pre);
+    var btn = document.createElement('button');
+    btn.type = 'button'; btn.className = 'copybtn'; btn.textContent = 'Copy';
+    btn.setAttribute('aria-label', 'Copy this code');
+    btn.addEventListener('click', function(){
+      var text = pre.innerText;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function(){ say(btn,'ok','Copied'); },
+          function(){ say(btn, fallbackCopy(text) ? 'ok' : 'no', fallbackCopy(text) ? 'Copied' : 'Copy refused - select it'); });
+      } else {
+        var ok = fallbackCopy(text);
+        say(btn, ok ? 'ok' : 'no', ok ? 'Copied' : 'Copy refused - select it');
+      }
+    });
+    wrap.appendChild(btn);
+  }
+  function scan(){
+    var ps = document.querySelectorAll('pre');
+    for (var i = 0; i < ps.length; i++) addCopy(ps[i]);
+  }
+  scan();
+  try { new MutationObserver(scan).observe(document.body, { childList: true, subtree: true }); } catch (e) {}
+})();
+</script>
 </body>
 </html>
