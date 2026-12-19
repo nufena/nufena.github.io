@@ -2446,7 +2446,7 @@
 
   function showFiles(said, tries){
     var b = openPanel('Files');
-    b.appendChild(el('p', 'muted', 'Your files stay here for next time. The machine does not: every run gets a new machine, so what a run writes stays, but nothing keeps running between messages.'));
+    b.appendChild(el('p', 'muted', 'Your files stay here for next time. The machine does not: every run gets a new machine, so what a run writes stays.'));
     if (said) b.appendChild(el('p', 'muted', said));
     // The route that works, said where a person looks for what a run left behind: the drawing tool
     // answers a frame request with one picture or a slideshow, while a program that saves the frames
