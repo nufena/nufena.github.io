@@ -1066,7 +1066,14 @@
         if (!thread) return;
         var notice = document.createElement('div');
         notice.className = 'notice';
-        notice.textContent = 'The earlier conversation could not be continued, so this is a new one. Nothing from it is here, and it may have expired or belonged to a different account.';
+        // Say what is known and stop. The answer said this conversation is not there for this account;
+        // it did not say why, and "expired, or another account's" told people the product had forgotten
+        // them. A reason is added only when the answer actually names one.
+        var why = String((g.j && (g.j.why || g.j.reason || g.j.error)) || '');
+        var extra = /expired/i.test(why) ? ' It had expired.'
+                  : /another account|different account/i.test(why) ? ' It belongs to a different account.'
+                  : '';
+        notice.textContent = 'This conversation could not be opened, so this is a new one. Nothing from it is here.' + extra;
         thread.insertBefore(notice, thread.firstChild);
         var hero = document.getElementById('hero');
         if (hero) hero.classList.add('gone');
