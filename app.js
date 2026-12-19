@@ -1084,13 +1084,22 @@
         setConv('');
         convChanged = false;
       } else if (convChanged){
-        // The server answered in a conversation that is not the one this message was sent to: it
-        // could not continue the old one and started a new one. Said once, above the answer, in the
-        // notice style rather than as an error, because nothing failed.
+        // The server answered in a conversation that is not the one this message was sent to.
+        // Only say that a conversation was lost when one was actually sent: a page that has just
+        // loaded has sent nothing, and a person who has not asked anything cannot have lost anything.
         convChanged = false;
-        var lost = el('div', 'notice', 'The earlier conversation could not be continued, so this is a new one. Nothing from it is here, and it may have expired or belonged to a different account.');
-        if (t.answer.parentNode) t.answer.parentNode.insertBefore(lost, t.answer);
-        else t.root.appendChild(lost);
+        if (convSent){
+          // Name the reason only when the answer names one. A refusal is not a loss, and guessing at
+          // "expired, or another account's" told people the product had forgotten them when it had
+          // simply said no. When nothing says which, the sentence stops before the guess.
+          var said = String(ex.clean || '');
+          var why = /expired/i.test(said) ? ' It had expired.'
+                  : /another account|different account/i.test(said) ? ' It belongs to a different account.'
+                  : '';
+          var lost = el('div', 'notice', 'The earlier conversation could not be continued, so this is a new one. Nothing from it is here.' + why);
+          if (t.answer.parentNode) t.answer.parentNode.insertBefore(lost, t.answer);
+          else t.root.appendChild(lost);
+        }
       }
     }
     else if (ev === 'vault'){ vaultBox(t, data); }
@@ -1360,6 +1369,9 @@
         return;
       }
       if (!res.ok || !res.body){
+        // Nothing was continued, so nothing was lost either: the refusal says what happened and the
+        // lost-conversation notice stays out of it.
+        convChanged = false;
         return res.text().then(function(txt){
           clearWork();
           var m = txt.slice(0, 300), j = null;
