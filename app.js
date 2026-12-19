@@ -489,12 +489,6 @@
     redWatch.observe(scrollBox, { childList: true, subtree: true, characterData: true });
   } catch (e) {}
 
-  // What counts as Arabic here, and what counts as one Latin run: letters, digits, and the
-  // punctuation that lives inside a path or a version, joined by spaces or commas so a sentence
-  // inside brackets stays together.
-  var ARABIC = /[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]/;
-  var LATIN_RUN = /(&(?:amp|lt|gt);)|([A-Za-z0-9][A-Za-z0-9._\/:@#%+\-]*(?:[ \t,]+[A-Za-z0-9][A-Za-z0-9._\/:@#%+\-]*)*)/g;
-
   function renderAnswer(node, text){
     var src = String(text || '');
     // Kept, so a later event can take one line out of this answer and render the rest again, without
@@ -514,22 +508,12 @@
       var lines = parts[i].split('\n');
       for (var j = 0; j < lines.length; j++){
         var line = lines[j].replace(/^\s*[*\u2022-]\s+/, '\u2022 ');
-        // numbers, versions, paths and Latin fragments keep their own direction inside right-to-left text
-        // The text was escaped above, so "<module>" is now "&lt;module&gt;". The pattern must step over
-        // those entities: matching the "lt" inside "&lt;" wrapped it in a tag and the person read
-        // "&lt;module&gt;" in their own traceback.
-        // A Latin run stays one unit, not one word per unit. Isolating every word made an Arabic line
-        // read backwards - the words kept their own direction and the right-to-left line put them in
-        // its own order: "product this repository nufena/nufena.github.io the from published". A line
-        // with no Arabic in it is a single unit as well, so its words keep their order inside an
-        // answer that is otherwise right-to-left.
-        if (ARABIC.test(line)){
-          line = line.replace(LATIN_RUN, function(m, ent, frag){
-            return ent ? ent : '<bdi dir="ltr">' + frag + '</bdi>';
-          });
-        } else if (line.trim()){
-          line = '<bdi dir="ltr">' + line + '</bdi>';
-        }
+        // The line gets its own direction and its own isolation, and nothing inside it is isolated.
+        // Wrapping every Latin word separately made an Arabic line read backwards: each word kept its
+        // own direction and the line put them in its own order. Left alone, the bidi algorithm treats a
+        // Latin sequence as one run, keeps its words in order, and keeps the brackets around it whole -
+        // while the line still starts on the right because the line's first strong letter is Arabic.
+        if (line.trim()) line = '<bdi>' + line + '</bdi>';
         line = line.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
         line = line.replace(/`([^`]+)`/g, '<code>$1</code>');
         html += line + (j === lines.length - 1 ? '' : '\n');
