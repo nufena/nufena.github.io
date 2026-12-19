@@ -1616,11 +1616,31 @@
     renderAnswer(node, kept.join('\n'));
   }
 
+  // The live line: what the turn is doing right now, replaced by the answer. The worker sends
+  // "thinking" while it works (item 3, 19 Dec); before this the page had no handler, so the person
+  // watched a still screen for the whole build.
+  function showThinking(t, text){
+    if (!t.__think){
+      t.__think = document.createElement('div');
+      t.__think.className = 'think-line';
+      t.__think.style.cssText = 'margin:10px 0;padding:8px 12px;border-radius:10px;background:#f4f1ea;color:#5a5348;font-size:13px;line-height:1.5;';
+      t.root.appendChild(t.__think);
+    }
+    t.__think.textContent = text || '';
+    scrollDown();
+  }
+  function clearThinking(t){
+    if (t.__think && t.__think.parentNode){ t.__think.parentNode.removeChild(t.__think); }
+    t.__think = null;
+  }
+
   function handle(t, ev, data){
     if (ev === 'status'){ paintTag(); }
+    else if (ev === 'thinking'){ showThinking(t, data && data.text); }
     else if (ev === 'plan'){ setPlan(t, data); paintTag(); }
     else if (ev === 'code' || ev === 'step' || ev === 'retry' || ev === 'timing'){ return; }
     else if (ev === 'answer'){
+      clearThinking(t);
       var ex = extractDataImages(data.text);
       renderAnswer(t.answer, ex.clean);
       if (t.__reset) dropGuardLine(t);
