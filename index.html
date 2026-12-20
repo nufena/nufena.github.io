@@ -591,8 +591,25 @@
     <div id="codeShown" hidden style="margin-top:12px;padding:12px;border:1px solid var(--accent);border-radius:12px">
       <p style="margin:0 0 6px;font-size:13px;font-weight:600">Write this down now.</p>
       <p id="codeValue" style="margin:0 0 6px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:18px;letter-spacing:1px"></p>
+      <button id="codeCopy" type="button" style="margin:0 0 8px;font-size:13px;padding:6px 12px;border-radius:8px;border:1px solid var(--line);background:transparent;cursor:pointer">Copy</button>
       <p style="margin:0;font-size:12.5px;color:var(--ink-3);line-height:1.5">It is shown once and it is the only way back in if you forget the password. It is not emailed to you.</p>
     </div>
+    <script>
+    // The recovery code is shown once and cannot be recovered, so it gets the same Copy control the
+    // API key does. If the clipboard is refused the button says so rather than pretending it copied.
+    (function(){
+      var b=document.getElementById('codeCopy'), v=document.getElementById('codeValue');
+      if(!b||!v) return;
+      b.addEventListener('click', function(){
+        var t=String(v.textContent||'');
+        if(!t) return;
+        var ok=function(){ b.textContent='Copied'; setTimeout(function(){ b.textContent='Copy'; },2200); };
+        var no=function(){ b.textContent='Select it and copy'; setTimeout(function(){ b.textContent='Copy'; },2600); };
+        if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(t).then(ok,no); return; }
+        try{ var r=document.createRange(); r.selectNodeContents(v); var s=getSelection(); s.removeAllRanges(); s.addRange(r); document.execCommand('copy'); s.removeAllRanges(); ok(); }catch(e){ no(); }
+      });
+    })();
+    </script>
     <div class="gate-row" id="codeRow" hidden style="margin-top:8px">
       <input id="codeIn" dir="auto" type="text" autocomplete="one-time-code" inputmode="numeric" maxlength="6" placeholder="6-digit code">
       <button id="sendCode">Send the code</button>
@@ -608,8 +625,8 @@
   </div>
 </div>
 
-<script src="app.js?v=20261219d2"></script>
-<script src="nufena-add-4.js?v=20261219d2"></script><script src="nufena-signin2.js?v=20261218c1"></script>
+<script src="app.js?v=20261220a1"></script>
+<script src="nufena-add-4.js?v=20261220a1"></script><script src="nufena-signin2.js?v=20261218c1"></script>
 <script>
 // A Copy control on the code block itself: a person reaches for it every time they get code,
 // and it was the one thing on this screen that had been missing since 17 Dec. It sits on the

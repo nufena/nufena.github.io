@@ -423,7 +423,7 @@
     who.appendChild(wm); who.appendChild(so);
     b.appendChild(who);
 
-    b.appendChild(el('div', 'note', 'Usage is counted per API key. This panel does not show usage totals because it does not save your key.'));
+    b.appendChild(el('div', 'note', 'Usage is counted per API key, from the same records the API reports. Each key below says what it has used. The full key is never stored, so it cannot be shown here again - only its last four characters are kept.'));
 
     // create
     var nameRow = field('Key name', 'text', 'e.g. laptop');
@@ -517,6 +517,17 @@
           var nm = el('div', 'nm');
           nm.appendChild(document.createTextNode((k.label || 'key') + ' ···· ' + (k.last4 || '')));
           var when = el('span', 'sz', (k.last_used ? 'used ' + String(k.last_used).slice(0, 10) : 'never used'));
+          // What the key has actually spent, from the counters the API reports for it. A key with no
+          // record says so instead of showing zeros, because zeros read as a claim about usage.
+          var u = k.usage || {};
+          var callsToday = Number(u.calls_today || 0);
+          var callsTotal = Number(u.calls_total || 0);
+          var toks = Number(u.total_tokens || 0);
+          var useTxt = (callsTotal || callsToday)
+            ? (callsToday + (callsToday === 1 ? ' call today · ' : ' calls today · ') + callsTotal + ' total'
+              + (toks ? ' · ' + toks + (toks === 1 ? ' token' : ' tokens') + (u.tokens_estimated ? ' (estimated)' : '') : ''))
+            : 'no calls recorded';
+          var use = el('span', 'sz', useTxt);
           var del = el('button', null, 'Revoke');
           var why = el('span', 'sz bad', '');
           del.onclick = function () {
@@ -533,7 +544,7 @@
                 why.textContent = 'That was not revoked' + (e && e.message ? ': ' + e.message : '.') + ' Nothing changed. Try again.';
               });
           };
-          row.appendChild(nm); row.appendChild(when); row.appendChild(del); row.appendChild(why);
+          row.appendChild(nm); row.appendChild(when); row.appendChild(use); row.appendChild(del); row.appendChild(why);
           host.appendChild(row);
         });
       }).catch(function (e) {
