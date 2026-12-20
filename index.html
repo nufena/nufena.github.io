@@ -594,52 +594,6 @@
       <button id="codeCopy" type="button" style="margin:0 0 8px;font-size:13px;padding:6px 12px;border-radius:8px;border:1px solid var(--line);background:transparent;cursor:pointer">Copy</button>
       <p style="margin:0;font-size:12.5px;color:var(--ink-3);line-height:1.5">It is shown once and it is the only way back in if you forget the password. It is not emailed to you.</p>
     </div>
-    <script>
-    // The recovery code is shown once and cannot be recovered, so it gets the same Copy control the
-    // API key does. The promise is what decides the label: "Copied" only when the write actually
-    // resolved. If it refuses, or never answers at all, the code is selected in place and the button
-    // says so - a control that silently does nothing is worse than no control, and a browser can sit
-    // on the permission prompt forever.
-    (function(){
-      var b=document.getElementById('codeCopy'), v=document.getElementById('codeValue');
-      if(!b||!v) return;
-      var busy=false, timer=null;
-      function selectIt(){
-        try{
-          var r=document.createRange(); r.selectNodeContents(v);
-          var s=window.getSelection(); s.removeAllRanges(); s.addRange(r);
-          return String(s.toString()||'') === String(v.textContent||'');
-        }catch(e){ return false; }
-      }
-      function say(text, ms){ b.textContent=text; setTimeout(function(){ b.textContent='Copy'; busy=false; }, ms); }
-      b.addEventListener('click', function(){
-        var t=String(v.textContent||'');
-        if(!t || busy) return;
-        busy=true;
-        var fellBack=false;
-        var fallback=function(){
-          if(fellBack) return; fellBack=true;
-          var sel=selectIt();
-          say(sel ? 'Selected - press copy' : 'Copy it by hand', 3200);
-        };
-        // If the clipboard promise has not resolved in 900ms, stop waiting and hand the person the
-        // text instead. The promise may still resolve later; that is fine, the label is already honest.
-        timer=setTimeout(fallback, 900);
-        if(navigator.clipboard && navigator.clipboard.writeText){
-          navigator.clipboard.writeText(t).then(function(){
-            clearTimeout(timer);
-            if(!fellBack) say('Copied', 2200);
-          }, function(){
-            clearTimeout(timer); fallback();
-          });
-          return;
-        }
-        clearTimeout(timer);
-        try{ if(selectIt() && document.execCommand('copy')){ say('Copied', 2200); return; } }catch(e){}
-        fallback();
-      });
-    })();
-    </script>
     <div class="gate-row" id="codeRow" hidden style="margin-top:8px">
       <input id="codeIn" dir="auto" type="text" autocomplete="one-time-code" inputmode="numeric" maxlength="6" placeholder="6-digit code">
       <button id="sendCode">Send the code</button>
@@ -656,7 +610,7 @@
 </div>
 
 <script src="app.js?v=20261220a1"></script>
-<script src="nufena-add-4.js?v=20261220a2"></script><script src="nufena-signin2.js?v=20261218c1"></script>
+<script src="nufena-add-4.js?v=20261220a2"></script><script src="nufena-signin2.js?v=20261218c1"></script><script src="nufena-copy.js?v=20261220a1"></script>
 <script>
 // A Copy control on the code block itself: a person reaches for it every time they get code,
 // and it was the one thing on this screen that had been missing since 17 Dec. It sits on the
